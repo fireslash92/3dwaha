@@ -43,6 +43,7 @@
  "src/story/chapter6.js",
  "src/story/chapter7.js",
  "src/story/chapter8.js",
+ "src/story/chapter9.js",
  "src/ui/minimap.js",
  "src/core/save.js",
  "src/ui/menu.js",

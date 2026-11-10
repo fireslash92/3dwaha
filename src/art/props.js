@@ -15,7 +15,7 @@ function drawHouseStatic(g,h){
   g.fillStyle='#857b70';g.fillRect(-2,-9,W+4,9);
   g.strokeStyle='rgba(60,48,38,.45)';g.lineWidth=.9;g.beginPath();g.moveTo(-2,-4.5);g.lineTo(W+2,-4.5);
   for(let x=4;x<W;x+=14){g.moveTo(x,-9);g.lineTo(x,-4.5);g.moveTo(x+7,-4.5);g.lineTo(x+7,0);}g.stroke();
-  const wg=g.createLinearGradient(0,top,0,-9);wg.addColorStop(0,'#f6e7c8');wg.addColorStop(1,'#e2c99c');
+  const wg=g.createLinearGradient(0,top,0,-9);wg.addColorStop(0,h.wall?h.wall[0]:'#f6e7c8');wg.addColorStop(1,h.wall?h.wall[1]:'#e2c99c');
   g.fillStyle=wg;g.fillRect(0,top,W,h.wallH-9);
   g.fillStyle=T;g.fillRect(0,top,6,h.wallH-9);g.fillRect(W-6,top,6,h.wallH-9);g.fillRect(0,top,W,6);g.fillRect(0,top+50,W,5);
   g.strokeStyle=T;g.lineWidth=4;g.beginPath();g.moveTo(6,top+50);g.lineTo(22,top+6);g.moveTo(W-6,top+50);g.lineTo(W-22,top+6);g.stroke();

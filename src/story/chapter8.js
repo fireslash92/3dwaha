@@ -9,8 +9,8 @@ const PET_MAX=8;
 const tameable=e=>!!e.d.art&&e.d.art!=='warrior'&&!e.d.boss;
 function petLevel(p){return clamp(Math.max(ENEMIES[p.type].lv,levelOf(P.xp)-2),1,MAX_LEVEL);}
 function petStats(p){
-  const d=ENEMIES[p.type],L=petLevel(p),R=ROLES[d.role||'brute'];
-  return {hp:Math.round((16+6*L)*R.hp*(1+L/60)*.55),atk:Math.round((3+1.45*L)*R.atk*.95),def:Math.round((1+1.15*L)*R.def*.9),mag:Math.round((4+1.15*L)*R.mag),agi:Math.round((5+.45*L)*R.agi),wis:Math.round((4+1.15*L)*R.mag*.6),luk:3,mp:0};
+  const d=ENEMIES[p.type],L=petLevel(p),R=ROLES[d.role||'brute'],gk=1+.06*(p.gen||0);
+  return {hp:Math.round((16+6*L)*R.hp*(1+L/60)*.55*gk),atk:Math.round((3+1.45*L)*R.atk*.95*gk),def:Math.round((1+1.15*L)*R.def*.9*gk),mag:Math.round((4+1.15*L)*R.mag*gk),agi:Math.round((5+.45*L)*R.agi),wis:Math.round((4+1.15*L)*R.mag*.6),luk:3,mp:0};
 }
 const activePet=()=>P.pets&&P.pets[P.petActive]||null;
 function setupPet(){ // called when a battle begins

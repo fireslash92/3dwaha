@@ -83,6 +83,7 @@ function startArena(id){
 function arenaBout(){const R=RANKS[ARENA_RUN.id];showToast('note',`${R.name}<small>المباراة ${AR(ARENA_RUN.i+1)} من ${AR(R.bouts.length)}</small>`,1.6);setTimeout(()=>startEncounter({types:R.bouts[ARENA_RUN.i].slice(),arena:ARENA_RUN.id}),700);}
 function arenaAfter(result){
   state='play';talkCooldown=.5;fadeEl.classList.remove('on');
+  if(ARENA_RUN&&ARENA_RUN.war)return warAfter(result);
   const run=ARENA_RUN;if(!run)return;const R=RANKS[run.id];
   if(result!=='win'){ARENA_RUN=null;P.hp=null;P.mp=null;P.ally={hp:null,mp:null};P.gauge=0;healPets();notify(`خسرتم في المباراة ${AR(run.i+1)}<small>عالج الأطباء جراحكم. ارفعوا مستواكم وعودوا</small>`,3.6);return;}
   run.i++;

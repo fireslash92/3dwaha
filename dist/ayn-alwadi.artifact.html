@@ -983,7 +983,7 @@ function drawHouseStatic(g,h){
   g.fillStyle='#857b70';g.fillRect(-2,-9,W+4,9);
   g.strokeStyle='rgba(60,48,38,.45)';g.lineWidth=.9;g.beginPath();g.moveTo(-2,-4.5);g.lineTo(W+2,-4.5);
   for(let x=4;x<W;x+=14){g.moveTo(x,-9);g.lineTo(x,-4.5);g.moveTo(x+7,-4.5);g.lineTo(x+7,0);}g.stroke();
-  const wg=g.createLinearGradient(0,top,0,-9);wg.addColorStop(0,'#f6e7c8');wg.addColorStop(1,'#e2c99c');
+  const wg=g.createLinearGradient(0,top,0,-9);wg.addColorStop(0,h.wall?h.wall[0]:'#f6e7c8');wg.addColorStop(1,h.wall?h.wall[1]:'#e2c99c');
   g.fillStyle=wg;g.fillRect(0,top,W,h.wallH-9);
   g.fillStyle=T;g.fillRect(0,top,6,h.wallH-9);g.fillRect(W-6,top,6,h.wallH-9);g.fillRect(0,top,W,6);g.fillRect(0,top+50,W,5);
   g.strokeStyle=T;g.lineWidth=4;g.beginPath();g.moveTo(6,top+50);g.lineTo(22,top+6);g.moveTo(W-6,top+50);g.lineTo(W-22,top+6);g.stroke();
@@ -3395,6 +3395,7 @@ function renderShop(reset){
   }else if(shopTab==='dive'){html+=diveBoard();
   }else if(shopTab==='arena'){html+=arenaBoard();
   }else if(shopTab==='expo'){html+=expoBoard();
+  }else if(shopTab==='breed'){html+=breedBoard();
   }else if(shopTab==='sell'){
     const ids=Object.keys(P.inv).filter(id=>ITEMS[id]&&P.inv[id]>0&&!ITEMS[id].key&&sellValue(id)>0&&P.inv[id]>equippedCount(id)&&(!SHOP[shopId].sellFilter||SHOP[shopId].sellFilter(id)));
     html+=ids.length?`<div class="list">${ids.map(id=>row(id,`<button type="button" class="btn ghost" data-sell="${id}">بيع بـ${baisa(shopSell(id))}</button>`)).join('')}</div>`
@@ -3418,6 +3419,7 @@ shopEl.addEventListener('click',e=>{
   if(d.dive){startDive();return;}
   if(d.arena){startArena(d.arena);return;}
   if(d.expo){runExpo();return;}
+  if(breedClick(d))return;
   if(d.stab){SFX.play('tab');shopTab=d.stab;shopMsg='';renderShop(true);return;}
   if(d.buy){const it=ITEMS[d.buy];if(P.money<it.price){SFX.play('error');return;}P.money-=it.price;P.inv[d.buy]=(P.inv[d.buy]||0)+1;if(shopId==='peddler')achUnlock('peddler');if(SHOP[shopId].stock&&['sweets','scent','fishmonger'].includes(shopId))achUnlock('souq');SFX.play('coin');shopMsg=`اشتريت ${it.name}.${it.slot?' تجده في القائمة ← العتاد.':''}`;renderShop();saveGame();return;}
   if(d.sell){const v=shopSell(d.sell);P.inv[d.sell]--;P.money+=v;SFX.play('coin');shopMsg=`بعت ${ITEMS[d.sell].name} بـ${baisa(v)}.`;renderShop();saveGame();return;}
@@ -3645,7 +3647,7 @@ function makeMonster(id,o){
   const L=o.lv,R=ROLES[o.boss?'boss':o.role||'brute'];
   ENEMIES[id]=Object.assign({
     name:o.name,lv:L,art:o.art,role:o.boss?'boss':o.role||'brute',pal:o.pal,opt:o.opt||{},
-    hp:Math.round((16+6*L)*R.hp*(o.hpK||1)*(o.boss?1:1+L/60)),atk:Math.round((3+1.45*L)*R.atk),mag:Math.round((4+1.15*L)*R.mag),def:Math.round((1+1.15*L)*R.def),agi:Math.round((5+.45*L)*R.agi),
+    hp:Math.round((16+6*L)*R.hp*(o.hpK||1)*(o.boss?1:1+L/80)),atk:Math.round((3+1.45*L)*R.atk),mag:Math.round((4+1.15*L)*R.mag),def:Math.round((1+1.15*L)*R.def),agi:Math.round((5+.45*L)*R.agi),
     xp:Math.round((.55*Math.pow(L,1.78)+8)*3*(o.boss?12:1)),gold:Math.round((4+1.6*L)*(o.boss?20:1)),
     evade:R.evade||0,fly:!!o.fly,boss:!!o.boss,weak:o.weak,resist:o.resist,ai:o.ai||'phys',move:o.move||['هجمة قوية',.25,1.35],drop:o.drop,status:o.ai==='poison'?'poison':o.ai==='sleep'?'sleep':undefined,
     sfx:o.sfx,intro:o.intro,onWin:o.onWin,after:o.after,moves:o.moves,
@@ -3816,6 +3818,20 @@ function artIfrit(g,t,p,o,e){
   g.fillStyle='#1a0a0a';ell(g,0,-136+y,8,3+Math.abs(Math.sin(t*2))*2);g.fill();
 }
 Object.assign(MONSTER_ART,{scorp:artScorp,ifrit:artIfrit});
+
+function artSultan(g,t,p,o,e){
+  const y=Math.sin(t*1.3)*3,hot=e&&e.enraged,pu=.6+.4*Math.sin(t*2);
+  g.save();g.translate(0,-170+y);g.fillStyle=`rgba(255,${hot?60:110},${hot?40:90},${.35*pu})`;g.beginPath();g.arc(0,0,58,0,TAU);g.fill();g.fillStyle='#0a0406';g.beginPath();g.arc(8,-2,50,0,TAU);g.fill();
+  g.strokeStyle=`rgba(255,180,140,${.8*pu})`;g.lineWidth=3;g.beginPath();g.arc(0,0,52,-.9,.9);g.stroke();g.restore();
+  g.fillStyle=p.cape;g.beginPath();g.moveTo(-50,0);g.quadraticCurveTo(-60,-80+y,-30,-130+y);g.lineTo(30,-130+y);g.quadraticCurveTo(60,-80+y,50,0);g.closePath();g.fill();
+  g.fillStyle=p.body;rr(g,-26,-128+y,52,100,10);g.fill();g.fillStyle=p.trim;g.fillRect(-26,-80+y,52,6);g.fillRect(-4,-128+y,8,100);
+  g.fillStyle=p.body;ell(g,-34,-112+y,14,10);g.fill();ell(g,34,-112+y,14,10);g.fill();
+  g.fillStyle=p.dark;g.fillRect(-18,-28,14,28);g.fillRect(4,-28,14,28);
+  g.fillStyle=p.helm;ell(g,0,-146+y,18,20);g.fill();g.fillStyle='#0a0406';g.fillRect(-12,-150+y,24,6);g.fillStyle=hot?'#ffe36a':p.eye;g.fillRect(-9,-149+y,6,3);g.fillRect(3,-149+y,6,3);
+  g.fillStyle=p.trim;poly(g,[-18,-160+y,0,-182+y,18,-160+y,10,-164+y,0,-174+y,-10,-164+y]);
+  g.save();g.translate(40,-100+y);g.rotate(-.5+Math.sin(t*2)*.1);g.fillStyle='#2a1218';g.fillRect(-3,-4,6,20);g.fillStyle=`rgba(255,90,90,${.9*pu})`;poly(g,[-4,-4,0,-90,4,-4]);g.restore();
+}
+Object.assign(MONSTER_ART,{sultan:artSultan});
 
 // ---- src/world/wadi.js ----
 // وادي الفلج (الفصل الثالث)
@@ -5262,6 +5278,12 @@ const BIOMES={
     bt:{s0:'#b8956a',s1:'#f3e2b8',r0:'#8a7a5a',r1:'#a8956a',g0:'#cfb888',g1:'#a8915e',grass:'rgba(120,110,60,.45)'}},
   grotto:{base:['#22382c','#1e3228','#2a4434'],speck:['#3f6a4e','#6fa07a','#14241a'],floor:['#3a5a46','#33503e'],wall:['#14241a','#2f4f3a','#5f8a6a'],step:'stone',music:'fort',dark:true,crystal:'mushroom',
     bt:{s0:'#0e1c14',s1:'#2a4a36',r0:'#142a1c',r1:'#24402e',g0:'#3a5a46',g1:'#22382c',grass:'rgba(140,220,160,.3)'}},
+  steppe:{base:['#b8b06a','#a8a05a','#c9c07a'],speck:['#8a8a4a','#d9d08a','#7a7a3e'],path:'#c9b88a',pathEdge:'rgba(90,80,40,.3)',grass:'rgba(110,110,40,.6)',tree:'ghaf',rock:'mesa',bare:'shrub',step:'grass',music:'wadi',townMusic:'village',
+    bt:{s0:'#8aa0b4',s1:'#e9e2c4',r0:'#7a7a5a',r1:'#a8a07a',g0:'#c9c07a',g1:'#8a8a4a',grass:'rgba(110,110,40,.6)'}},
+  city:{base:['#e9e2d2','#dcd4c2','#f3ede0'],speck:['#c9bfa8','#ffffff','#b8ad94'],path:'#efe7d6',pathEdge:'rgba(120,110,90,.25)',grass:'rgba(140,140,90,.35)',plaza:'tiles',tree:'palm',rock:'pillar',bare:'shrub',step:'stone',music:'wadi',townMusic:'village',
+    bt:{s0:'#8fb4d0',s1:'#f3ede0',r0:'#c9bfa8',r1:'#e9e2d2',g0:'#e9e2d2',g1:'#c9bfa8',grass:'rgba(140,130,90,.35)'}},
+  eclipse:{base:['#1a0e12','#160a0e','#22121a'],speck:['#4a1a22','#8a2a3a','#0e0608'],floor:['#3a1a22','#32161e'],wall:['#0e0608','#2a1218','#8a2a3a'],step:'stone',music:'boss',dark:true,crystal:'eshard',
+    bt:{s0:'#0a0406',s1:'#3a0e18',r0:'#140608',r1:'#2a0e14',g0:'#3a1a22',g1:'#1a0e12',grass:'rgba(255,80,80,.25)'}},
   ice:{base:['#3b4c5e','#33424f','#46596b'],speck:['#5f7890','#8fb4d0','#2a3642'],floor:['#5a7088','#4f6478'],wall:['#24303c','#3b5064','#6f8fa8'],step:'stone',music:'fort',dark:true,
     bt:{s0:'#121c28',s1:'#2a4258',r0:'#1b2a3a',r1:'#2c4256',g0:'#5d7a92',g1:'#34485a',grass:'rgba(160,210,240,.35)'}},
 };
@@ -5308,6 +5330,11 @@ function areaSprites(){
   A.mossrock=[0,1].map(i=>makeSprite(S,56,40,28,34,g=>{drawMudRock(g,i);g.fillStyle='#5f8a44';ell(g,-2,-24,14,4);g.fill();}));
   A.mushroom=[0,1,2].map(i=>makeSprite(S,40,48,20,44,g=>drawGlowShroom(g,i)));
   A.expo=makeSprite(S,120,90,60,84,g=>drawFestivalTent(g,'معرض الوحوش','#2f5f8f'));
+  A.ghaf=[0,1,2].map(i=>makeSprite(S,110,100,55,94,g=>drawGhaf(g,i)));
+  A.eshard=[0,1,2].map(i=>makeSprite(S,40,60,20,56,g=>drawEclipseShard(g,i)));
+  A.camp=makeSprite(S,160,110,80,100,drawWarCamp);
+  A.castle=makeSprite(S,220,220,110,210,drawEclipseGate);
+  A.pen=makeSprite(S,160,90,80,80,drawBreedPen);
   A.cave=makeSprite(S,140,120,70,110,g=>{drawMineMouth(g);g.fillStyle='rgba(60,110,60,.55)';ell(g,-40,-70,20,8);g.fill();ell(g,36,-80,18,7);g.fill();});
   return ASPR=A;
 }
@@ -5343,6 +5370,21 @@ function drawDrownedIdol(g){g.fillStyle='rgba(0,0,0,.35)';ell(g,0,0,36,9);g.fill
   const p=.6+.4*Math.sin(time*2);g.fillStyle=`rgba(150,255,210,${p})`;circ(g,-6,-72,3);circ(g,6,-72,3);
   g.fillStyle='#5f8a44';for(let k=0;k<5;k++){ell(g,-16+k*8,-30+((k*7)%10),4,7);g.fill();}
   const gr=g.createRadialGradient(0,-60,0,0,-60,46);gr.addColorStop(0,`rgba(120,255,200,${.25*p})`);gr.addColorStop(1,'rgba(120,255,200,0)');g.fillStyle=gr;g.fillRect(-46,-106,92,92);}
+function drawGhaf(g,i){g.strokeStyle='#5a4636';g.lineCap='round';g.lineWidth=5;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(-2,-24,-6,-40);g.moveTo(-3,-26);g.quadraticCurveTo(10,-34,16,-44);g.stroke();
+  const c=[['#6a7a3a','#8a9a4e'],['#5f7038','#7d8e48'],['#72823e','#94a456']][i];g.fillStyle=c[0];ell(g,0,-56,44,22);g.fill();g.fillStyle=c[1];ell(g,-4,-62,34,14);g.fill();
+  g.strokeStyle=c[0];g.lineWidth=1.4;for(let k=-36;k<=36;k+=6){g.beginPath();g.moveTo(k,-46);g.lineTo(k+Math.sin(k)*2,-30-((k*7)%8));g.stroke();}}
+function drawEclipseShard(g,i){g.fillStyle='rgba(0,0,0,.3)';ell(g,0,0,14,4);g.fill();const c=['#8a2a3a','#a8323f','#6a1a2a'][i],p=.6+.4*Math.sin(time*2+i);
+  [[-7,-26,5],[3,-44,7],[10,-20,4]].forEach(([x,h,w],k)=>{g.fillStyle=k===1?c:'#2a1218';poly(g,[x-w,0,x,h,x+w,0]);});g.fillStyle=`rgba(255,90,90,${.5*p})`;poly(g,[1,-6,3,-40,5,-6]);}
+function drawWarCamp(g){g.fillStyle='rgba(0,0,0,.25)';ell(g,0,0,74,12);g.fill();
+  [[-40,'#a8322a'],[30,'#2f5f8f']].forEach(([x,c])=>{g.fillStyle=c;poly(g,[x-34,-2,x,-56,x+34,-2]);g.fillStyle='rgba(0,0,0,.25)';poly(g,[x,-56,x+34,-2,x+8,-2]);g.fillStyle='#2a1e16';poly(g,[x-6,-2,x,-18,x+6,-2]);});
+  g.fillStyle='#6b4a2b';g.fillRect(-4,-96,3,96);g.fillStyle='#f3ead8';poly(g,[-1,-96,30,-88,-1,-78]);g.fillStyle='#a8322a';poly(g,[-1,-90,14,-87,-1,-84]);}
+function drawEclipseGate(g){g.fillStyle='rgba(0,0,0,.4)';ell(g,0,0,104,16);g.fill();
+  g.fillStyle='#1a0e12';poly(g,[-100,0,-90,-170,-40,-200,40,-200,90,-170,100,0]);g.fillStyle='#2a1218';poly(g,[-90,-170,-40,-200,40,-200,90,-170,60,-150,-60,-150]);
+  const p=.6+.4*Math.sin(time*1.4);g.fillStyle='#0a0406';g.beginPath();g.moveTo(-34,0);g.lineTo(-34,-80);g.arc(0,-80,34,Math.PI,0);g.lineTo(34,0);g.closePath();g.fill();
+  g.strokeStyle=`rgba(255,80,80,${.6*p})`;g.lineWidth=3;g.beginPath();g.arc(0,-150,26,0,TAU);g.stroke();g.fillStyle='#000';circ(g,6,-150,22);g.fillStyle=`rgba(255,120,120,${.4*p})`;g.beginPath();g.arc(0,-150,26,-.5,.5);g.lineTo(0,-150);g.fill();}
+function drawBreedPen(g){g.fillStyle='rgba(0,0,0,.2)';ell(g,0,0,76,12);g.fill();g.fillStyle='#d9c08e';ell(g,0,-6,66,16);g.fill();
+  g.strokeStyle='#6b4a2b';g.lineWidth=3;g.beginPath();g.ellipse(0,-6,70,18,0,Math.PI,TAU);g.stroke();for(let a=0;a<=10;a++){const x=-70+a*14,y=-6-Math.sqrt(Math.max(0,1-(x/70)**2))*18;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-22);g.stroke();}
+  g.beginPath();g.ellipse(0,-22,70,18,0,Math.PI,TAU);g.stroke();g.fillStyle='#e9c86a';ell(g,-30,-10,14,6);g.fill();g.fillStyle='#f3ead8';ell(g,26,-12,8,10);g.fill();ell(g,40,-10,7,9);g.fill();}
 function drawFrankTree(g,i){g.strokeStyle='#8a7a6a';g.lineCap='round';g.lineWidth=4;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(-6,-20,-16,-34);g.moveTo(-3,-14);g.quadraticCurveTo(8,-26,16,-40);g.moveTo(-10,-28);g.lineTo(-22,-40);g.stroke();
   g.fillStyle=['#7a8a4a','#6a7a3e','#8a9a52'][i];[[-18,-40,10],[16,-42,11],[-24,-44,7],[2,-50,9]].forEach(([x,y,r])=>{ell(g,x,y,r,r*.6);g.fill();});g.fillStyle='#f3ead8';circ(g,-6,-24,1.6);circ(g,6,-30,1.4);}
 function drawFern(g,i){g.strokeStyle=i?'#3f7a34':'#4f8a3a';g.lineWidth=1.6;g.lineCap='round';for(let k=-3;k<=3;k++){const a=-Math.PI/2+k*.32;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(Math.cos(a)*12,Math.sin(a)*18,Math.cos(a)*22,Math.sin(a)*26+6);g.stroke();for(let j=1;j<5;j++){const t=j/5,x=Math.cos(a)*22*t,y=Math.sin(a)*26*t+6*t*t;g.beginPath();g.moveTo(x,y);g.lineTo(x+3,y-3);g.moveTo(x,y);g.lineTo(x-3,y-2);g.stroke();}}}
@@ -5471,7 +5513,7 @@ function buildAreaGround(sc,S){
     return cv;
   }
   const gr=g.createLinearGradient(0,0,0,sc.H);gr.addColorStop(0,B0.base[0]);gr.addColorStop(.5,B0.base[2]);gr.addColorStop(1,B0.base[1]);g.fillStyle=gr;g.fillRect(0,0,sc.W,sc.H);
-  for(let i=0;i<sc.W*sc.H/9000;i++){const x=R()*sc.W,y=R()*sc.H,r=20+R()*60,q=g.createRadialGradient(x,y,0,x,y,r);const bl=sc.biome==='lush'?['rgba(120,170,80,.2)','rgba(20,40,15,.18)']:sc.biome==='snow'?['rgba(255,255,255,.45)','rgba(150,170,185,.18)']:sc.biome==='swamp'?['rgba(140,150,90,.22)','rgba(50,45,25,.18)']:['rgba(255,240,210,.22)','rgba(110,60,30,.12)'];q.addColorStop(0,R()<.5?bl[0]:bl[1]);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2);}
+  for(let i=0;i<sc.W*sc.H/9000;i++){const x=R()*sc.W,y=R()*sc.H,r=20+R()*60,q=g.createRadialGradient(x,y,0,x,y,r);const bl=sc.biome==='city'?['rgba(255,255,255,.25)','rgba(150,140,120,.1)']:sc.biome==='steppe'?['rgba(220,220,140,.2)','rgba(80,80,30,.15)']:sc.biome==='lush'?['rgba(120,170,80,.2)','rgba(20,40,15,.18)']:sc.biome==='snow'?['rgba(255,255,255,.45)','rgba(150,170,185,.18)']:sc.biome==='swamp'?['rgba(140,150,90,.22)','rgba(50,45,25,.18)']:['rgba(255,240,210,.22)','rgba(110,60,30,.12)'];q.addColorStop(0,R()<.5?bl[0]:bl[1]);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2);}
   for(let i=0;i<sc.W*sc.H/700;i++){g.fillStyle=B0.speck[(R()*3)|0];circ(g,R()*sc.W,R()*sc.H,.5+R()*1.3);}
   if(cfg.terraces)cfg.terraces.forEach(y=>{g.fillStyle='rgba(120,110,95,.35)';g.fillRect(0,y,sc.W,5);g.fillStyle='rgba(255,255,255,.6)';g.fillRect(0,y-3,sc.W,3);for(let x=0;x<sc.W;x+=22){g.fillStyle='rgba(110,100,85,.4)';g.fillRect(x,y,1.2,5);}});
   if(cfg.sea){const sg=g.createLinearGradient(0,0,0,cfg.sea);sg.addColorStop(0,'#2f7896');sg.addColorStop(1,'#5fb0c8');g.fillStyle=sg;g.fillRect(0,0,sc.W,cfg.sea);g.fillStyle='rgba(255,255,255,.7)';for(let x=0;x<sc.W;x+=18){ell(g,x+9,cfg.sea-2,10,3);g.fill();}
@@ -5511,7 +5553,7 @@ function areaStatics(sc){
     L.push({y:h.base,x:h.x+h.w/2,b:[h.x-30,h.base-h.wallH-h.roofH-40,h.x+h.w+30,h.base+10],draw:g=>blit(g,ASPR.houses[key],h.x,h.base)});});
   (sc.area.lamps||[]).forEach(l=>add(l[0],l[1],24,70,g=>blit(g,SPR.lamp,l[0],l[1])));
   (sc.area.features||[]).forEach(f=>{
-    const spr=f.spr||{post:'post',stairs:'stairs',stairsUp:'stairsUp',observatory:'observatory',heart:'heart',dhow:'dhow',festival:'festival',boat:'dhow',tomb:'tomb',arena:'arena',mine:'mine',cart:'cart',column:'pillar',expo:'expo',cave:'cave'}[f.kind];
+    const spr=f.spr||{post:'post',stairs:'stairs',stairsUp:'stairsUp',observatory:'observatory',heart:'heart',dhow:'dhow',festival:'festival',boat:'dhow',tomb:'tomb',arena:'arena',mine:'mine',cart:'cart',column:'pillar',expo:'expo',cave:'cave',camp:'camp',castle:'castle',pen:'pen'}[f.kind];
     if(spr){const sp=Array.isArray(ASPR[spr])?ASPR[spr][f.v||0]:ASPR[spr];L.push({y:f.kind==='stairs'||f.kind==='stairsUp'?f.y-40:f.y,x:f.x,b:[f.x-100,f.y-200,f.x+100,f.y+20],draw:g=>blit(g,sp,f.x,f.y)});}
     if(f.kind==='waterfall')L.push({y:f.y,x:f.x,b:[f.x-60,f.y-160,f.x+60,f.y+20],draw:(g,t)=>drawWaterfall(g,f,t)});
     if(f.kind==='chest')L.push({y:f.y,x:f.x,b:[f.x-30,f.y-40,f.x+30,f.y+10],draw:g=>{blit(g,SPR.chest,f.x,f.y);if(P.flags['chest_'+f.id]){g.fillStyle='rgba(30,20,10,.55)';g.fillRect(f.x-18,f.y-30,36,10);}}});
@@ -5548,7 +5590,7 @@ function areaTarget(){
   const sc=scene;
   for(const f of sc.area.features||[]){
     const d=Math.hypot(hero.x-f.x,hero.y-f.y);
-    if((f.kind==='boat'&&d<90)||(f.kind==='festival'&&d<56)||(f.kind==='arena'&&d<70)||(f.kind==='expo'&&d<56)||(f.kind==='cave'&&d<64)||(f.kind==='tomb'&&f.onAct&&d<64)||(f.kind==='post'&&d<42)||(f.kind==='chest'&&d<36&&!P.flags['chest_'+f.id])||((f.kind==='stairs'||f.kind==='stairsUp')&&d<44)||(f.kind==='heart'&&d<60)||(f.kind==='sign'&&d<40))return {kind:'area',f,x:f.x,y:f.y-(f.kind==='post'?40:20)};
+    if((f.kind==='boat'&&d<90)||(f.kind==='festival'&&d<56)||(f.kind==='arena'&&d<70)||(f.kind==='expo'&&d<56)||(f.kind==='cave'&&d<64)||(f.kind==='camp'&&d<80)||(f.kind==='castle'&&d<90)||(f.kind==='pen'&&d<80)||(f.kind==='tomb'&&f.onAct&&d<64)||(f.kind==='post'&&d<42)||(f.kind==='chest'&&d<36&&!P.flags['chest_'+f.id])||((f.kind==='stairs'||f.kind==='stairsUp')&&d<44)||(f.kind==='heart'&&d<60)||(f.kind==='sign'&&d<40))return {kind:'area',f,x:f.x,y:f.y-(f.kind==='post'?40:20)};
   }
   return null;
 }
@@ -5559,7 +5601,7 @@ function areaAct(tg){
     SFX.play('doorOpen');SFX.play('itemGet',{d:.15});showToast('note',`فتحت الصندوق<small>${got.join('، ')}</small>`,3);$('menuDot').hidden=false;saveGame();return;}
   if(f.kind==='stairs'||f.kind==='stairsUp'){SFX.play('doorOpen');resetMeter();enterArea(f.to,f.at,f.dir||'down');return;}
   if(f.kind==='sign'){showToast('note',f.text,3.4);return;}
-  if(['boat','festival','arena','tomb','expo','cave'].includes(f.kind)&&f.onAct){f.onAct();return;}
+  if(['boat','festival','arena','tomb','expo','cave','camp','castle','pen'].includes(f.kind)&&f.onAct){f.onAct();return;}
   if(f.kind==='heart'&&f.onAct)f.onAct();
 }
 function areaEncOk(){
@@ -6164,6 +6206,7 @@ function startArena(id){
 function arenaBout(){const R=RANKS[ARENA_RUN.id];showToast('note',`${R.name}<small>المباراة ${AR(ARENA_RUN.i+1)} من ${AR(R.bouts.length)}</small>`,1.6);setTimeout(()=>startEncounter({types:R.bouts[ARENA_RUN.i].slice(),arena:ARENA_RUN.id}),700);}
 function arenaAfter(result){
   state='play';talkCooldown=.5;fadeEl.classList.remove('on');
+  if(ARENA_RUN&&ARENA_RUN.war)return warAfter(result);
   const run=ARENA_RUN;if(!run)return;const R=RANKS[run.id];
   if(result!=='win'){ARENA_RUN=null;P.hp=null;P.mp=null;P.ally={hp:null,mp:null};P.gauge=0;healPets();notify(`خسرتم في المباراة ${AR(run.i+1)}<small>عالج الأطباء جراحكم. ارفعوا مستواكم وعودوا</small>`,3.6);return;}
   run.i++;
@@ -6266,8 +6309,8 @@ const PET_MAX=8;
 const tameable=e=>!!e.d.art&&e.d.art!=='warrior'&&!e.d.boss;
 function petLevel(p){return clamp(Math.max(ENEMIES[p.type].lv,levelOf(P.xp)-2),1,MAX_LEVEL);}
 function petStats(p){
-  const d=ENEMIES[p.type],L=petLevel(p),R=ROLES[d.role||'brute'];
-  return {hp:Math.round((16+6*L)*R.hp*(1+L/60)*.55),atk:Math.round((3+1.45*L)*R.atk*.95),def:Math.round((1+1.15*L)*R.def*.9),mag:Math.round((4+1.15*L)*R.mag),agi:Math.round((5+.45*L)*R.agi),wis:Math.round((4+1.15*L)*R.mag*.6),luk:3,mp:0};
+  const d=ENEMIES[p.type],L=petLevel(p),R=ROLES[d.role||'brute'],gk=1+.06*(p.gen||0);
+  return {hp:Math.round((16+6*L)*R.hp*(1+L/60)*.55*gk),atk:Math.round((3+1.45*L)*R.atk*.95*gk),def:Math.round((1+1.15*L)*R.def*.9*gk),mag:Math.round((4+1.15*L)*R.mag*gk),agi:Math.round((5+.45*L)*R.agi),wis:Math.round((4+1.15*L)*R.mag*.6),luk:3,mp:0};
 }
 const activePet=()=>P.pets&&P.pets[P.petActive]||null;
 function setupPet(){ // called when a battle begins
@@ -6454,6 +6497,194 @@ areaNpc('wadha','وضحى','luban',215,380,LK('f',{dress:'#a8322a',dressSh:'#7a2
 areaNpc('makhbout','مبخوت','luban',885,380,LK('m',{robe:'#cdb08a',robeSh:'#a98c66',hw:['#a8322a','#e9c86a','#f3ead8'],skin:'#8a5a3a'}),{shop:'luban_smith',lines:['لبان حوجري ونجدي وشزري! وعندي عتاد ما تلقاه إلا هنا.']});
 areaNpc('judge','حَكَم المعرض','luban',640,250,LK('m',{age:'old',robe:'#f3ead8',hw:['#2f5f8f','#e9c86a','#f3ead8'],hair:'#efebe2',beard:'#f2eee6'}),{
   linesFn:()=>['معرض الوحوش يجمع أمهر المروّضين. أحضروا أقوى وحوشكم.','لا نحكم على القوة وحدها، بل على الندرة وتنوّع ما روّضتم.']});
+
+// ---- src/story/chapter9.js ----
+// الفصل التاسع والأخير: حرب المدن — حصن الريح، سهل الرياح، المدينة البيضاء، معارك الحرب، تربية الوحوش، قلعة الكسوف، وسلطان الكسوف
+
+/* ---------- items & shops ---------- */
+Object.assign(ITEMS,{
+  windkey:{name:'مفتاح الريح',key:true,icon:'key',col:'#9aa6ae',desc:'نصف مفتاح قلعة الكسوف، أعطاه القائد مسلّم.'},
+  whitekey:{name:'مفتاح البياض',key:true,icon:'key',col:'#efe7d6',desc:'النصف الآخر، أعطته الحاكمة عُليا.'},
+  eclipsecore:{name:'قلب الكسوف',key:true,icon:'gem',col:'#8a2a3a',desc:'ما بقي من سلطان الكسوف. صار حجرًا باردًا لا يضر.'},
+  kabsa:{name:'مندي',use:'hp',amount:900,icon:'dates',col:'#c98a2a',price:600,desc:'لحم ورز مدفون في الجمر. يعيد ٩٠٠ من الصحة.'},
+  kahwa3:{name:'قهوة الملوك',use:'mp',amount:240,icon:'cup',col:'#6b3f22',price:520,desc:'تعيد ٢٤٠ من الطاقة.'},
+  ambergris:{name:'عنبر',use:'cure',amount:400,icon:'honey',col:'#c9a046',price:700,desc:'يزيل السم والنعاس ويعيد ٤٠٠ من الصحة.'},
+  victorycrown:{name:'تاج العُقد العشر',slot:'head',icon:'cap',col:'#ffe9a8',stats:{def:30,wis:20,luk:10,hp:200},price:0,desc:'صنعه أهل المدن العشر معًا لمن أعاد إليهم السلام.'},
+});
+Object.assign(SHOP,{
+  rih_inn:{title:'نُزُل حليمة',sub:'دافئ رغم الريح',tabs:[['inn','الراحة'],['buy','شراء'],['sell','بيع']],stock:['kabsa','kahwa3','ambergris','madhbi','luban2'],inn:{price:160,town:'rih'}},
+  rih_smith:{title:'مخزن الحصن',sub:'سلاح الجنود وعتادهم',tabs:[['buy','شراء'],['sell','بيع']],stock:tierStock(15,16)},
+  bayda_inn:{title:'دار رضيّة',sub:'بيت أبيض على البحر',tabs:[['inn','الراحة'],['buy','شراء'],['sell','بيع']],stock:['kabsa','kahwa3','ambergris','tamebait'],inn:{price:200,town:'bayda'}},
+  bayda_smith:{title:'سوق الصاغة',sub:'أرفع عتاد في المدن العشر',tabs:[['buy','شراء'],['sell','بيع']],stock:tierStock(16,17,18)},
+  breed:{title:'حظيرة جواهر',sub:'تربية الوحوش المروّضة',tabs:[['breed','التربية']],stock:[]},
+});
+
+/* ---------- monsters ---------- */
+const P9={
+  warhound:{body:'#5a4a3a',dark:'#2a2018',belly:'#8a7a6a',eye:'#ff5a3a',horn:'#1a1410'},
+  rihsoldier:{body:'#4a5a6a',trim:'#c9d1d6',head:'#2f3f4f',dark:'#1f2a34',skin:'#a8714a',weapon:'#c9d1d6',shield:'#6a7a8a'},
+  baydasoldier:{body:'#efe7d6',trim:'#c9a046',head:'#ffffff',dark:'#8a7a5a',skin:'#a8714a',weapon:'#e9c86a',shield:'#c9bfa8'},
+  warhawk:{body:'#6b4a2b',belly:'#d9c9a6',wing:'#4a3420',dark:'#2a1e14',eye:'#ffcc33',beak:'#e9a23a'},
+  siegegolem:{body:'#7a6a5a',light:'#a8968a',dark:'#3f3428',crystal:'#a8322a',eyeGlow:'255,90,60'},
+  eclipsewisp:{core:'255,200,190',glow:'200,40,60',eye:'#1a0408'},
+  warcaptain:{body:'#2a1a1a',trim:'#a8322a',head:'#4a1a1a',dark:'#111',skin:'#8a5a3a',weapon:'#ffe9a8',shield:'#4a1a1a'},
+  eclipseknight:{body:'#2a1218',trim:'#8a2a3a',head:'#1a0e12',dark:'#0a0406',skin:'#4a2a2a',weapon:'#ff8a8a',shield:'#3a1a22'},
+  voidbeast:{body:'#2a1a22',dark:'#0e0608',belly:'#4a2a34',eye:'#ff3a4a',horn:'#8a2a3a'},
+  eclipsespirit:{core:'255,170,190',glow:'140,20,50',eye:'#0a0004'},
+  obsidiangiant:{body:'#1a1014',light:'#4a2a34',dark:'#0a0406',crystal:'#ff5a6a',eyeGlow:'255,60,80'},
+  shadowdrake:{body:'#3a1a22',belly:'#6a2a3a',wing:'#2a0e14',dark:'#140608',eye:'#ffcc33',beak:'#8a2a3a'},
+  eclipseguard:{body:'#140608',trim:'#ff5a6a',head:'#2a0e14',dark:'#000',skin:'#3a1a1a',weapon:'#ffb0b0',shield:'#2a0e14'},
+  sultan:{body:'#2a0e14',cape:'#140608',trim:'#c9a046',dark:'#0a0406',helm:'#3a1a22',eye:'#ff5a5a'},
+  griffin:{body:'#d9a23a',belly:'#f6e7c8',wing:'#a8692e',dark:'#6b3f22',eye:'#3a8aff',beak:'#e9c86a'},
+  starbeast:{body:'#2f4f7a',dark:'#1f3554',belly:'#8fb4e0',eye:'#ffe36a',spot:'#ffe9a8',mane:'#c9d6ee'},
+  stargolem:{body:'#5a6a9a',light:'#c9d6ee',dark:'#2f3a5a',crystal:'#ffe9a8',eyeGlow:'255,240,160'},
+};
+makeMonster('warhound',{name:'كلب الحرب',art:'beast',pal:P9.warhound,opt:{horns:'spike'},lv:72,role:'brute',weak:'fire',move:['عضّة الحرب',.3,1.6],drop:['kabsa',.1],sfx:'growl'});
+makeMonster('rihsoldier',{name:'جندي حصن الريح',art:'warrior',pal:P9.rihsoldier,lv:73,role:'tank',move:['طعنة الرمح',.3,1.5],drop:['kahwa3',.1]});
+makeMonster('baydasoldier',{name:'جندي المدينة البيضاء',art:'warrior',pal:P9.baydasoldier,lv:74,role:'brute',move:['ضربة السيف',.3,1.55],drop:['kabsa',.1]});
+makeMonster('warhawk',{name:'صقر الحرب',art:'flyer',pal:P9.warhawk,lv:75,role:'swift',fly:true,weak:'sand',move:['انقضاض',.3,1.7]});
+makeMonster('siegegolem',{name:'آلة الحصار',art:'elemental',pal:P9.siegegolem,opt:{crystals:true,scale:1.35},lv:76,role:'tank',weak:'fire',resist:'phys',move:['ضربة الحصار',.3,1.6],hpK:1.2});
+makeMonster('eclipsewisp',{name:'شرارة الكسوف',art:'spirit',pal:P9.eclipsewisp,lv:77,role:'caster',fly:true,weak:'phys',resist:'fire',ai:'magic',move:['شعاع أحمر',.55,1.05],drop:['kahwa3',.2]});
+makeMonster('warcaptain',{name:'قائد الكتيبة',art:'warrior',pal:P9.warcaptain,opt:{scale:1.3},lv:80,role:'brute',move:['ضربة القائد',.35,1.7],hpK:1.8});
+makeMonster('eclipseknight',{name:'فارس الكسوف',art:'warrior',pal:P9.eclipseknight,opt:{scale:1.2},lv:81,role:'tank',weak:'phys',move:['سيف الظلام',.3,1.6],drop:['ambergris',.15],hpK:1.1});
+makeMonster('voidbeast',{name:'وحش العدم',art:'beast',pal:P9.voidbeast,opt:{horns:'curl',scale:1.15},lv:82,role:'brute',weak:'fire',ai:'drain',move:['عضّة العدم',.3,1],sfx:'growl'});
+makeMonster('eclipsespirit',{name:'روح الكسوف',art:'spirit',pal:P9.eclipsespirit,lv:83,role:'caster',fly:true,weak:'phys',resist:'fire',ai:'sleep',move:['ظلام ينوّم',.35,1]});
+makeMonster('obsidiangiant',{name:'عملاق السَّبَج',art:'elemental',pal:P9.obsidiangiant,opt:{crystals:true,scale:1.4},lv:84,role:'tank',weak:'sand',resist:'phys',move:['زلزال أحمر',.3,1.6],hpK:1.2});
+makeMonster('shadowdrake',{name:'تنين الظل',art:'flyer',pal:P9.shadowdrake,opt:{scale:1.3},lv:85,role:'swift',fly:true,weak:'sand',ai:'drain',move:['نفَس الظل',.3,1]});
+makeMonster('eclipseguard',{name:'حارس الكسوف',art:'warrior',pal:P9.eclipseguard,opt:{scale:1.35},lv:87,role:'brute',weak:'phys',move:['ضربة الحارس',.35,1.7],hpK:1.4});
+makeMonster('griffin',{name:'عنقاء الصحراء',art:'flyer',pal:P9.griffin,opt:{scale:1.2},lv:75,role:'swift',fly:true,move:['ريح العنقاء',.35,1.7]});
+makeMonster('starbeast',{name:'وحش النجوم',art:'beast',pal:P9.starbeast,opt:{spots:true,mane:true,scale:1.15},lv:75,role:'brute',move:['ضربة النجم',.35,1.7]});
+makeMonster('stargolem',{name:'تمثال النجوم',art:'elemental',pal:P9.stargolem,opt:{crystals:true,scale:1.2},lv:75,role:'tank',ai:'magic',move:['شعاع النجوم',.5,1.1]});
+makeMonster('sultan',{name:'سلطان الكسوف',art:'sultan',pal:P9.sultan,lv:88,boss:true,weak:'phys',resist:'fire',hpK:.75,
+  intro:['يُطفأ ضوء المشاعل كلها، ويرتفع فوق العرش قرص أسود يحيط به لهب أحمر.','«زرعتُ البذور في الجبال والبحار والغابات… وجئتم وحدكم إليّ. حسنًا.»','«سأطفئ نجمتكم كما أطفأت كل شيء!»'],
+  moves:{hit:{name:'سيف الكسوف',k:.98},big:{name:'ظلام الكسوف',k:.88,fx:'sand',sfx:'eMagic',status:'sleep',say:'السلطان يُطبق الظلام على الفريق!'},every:3,rage:'«مستحيل!» يصرخ السلطان، ويتوهج القرص الأسود بالأحمر!'},
+  onWin:()=>{P.flags.c9boss=1;['eclipsecore','victorycrown'].forEach(id=>P.inv[id]=(P.inv[id]||0)+1);P.inv.kabsa=(P.inv.kabsa||0)+5;return ' تحطّم القرص الأسود، وعاد الضوء إلى القلعة. سقط قلب الكسوف حجرًا باردًا.';},
+  after:()=>openCard('أسرار عين الوادي','النهاية الكبرى','انكسر الكسوف، وتفتّحت البذور السوداء في كل مكان زهورًا بيضاء.<br>تصالحت المدينتان، وعادت القوافل تجمع المدن العشر من الجبال إلى البحر.<br>وفي عين الوادي، كانت النجمة تلمع أكثر من أي ليلة مضت.<br><br>شكرًا لأنك لعبت. الحلبة والمعرض والغوص والسباق والتربية بانتظارك، والمستوى ٩٠ لمن يصبر.',
+    ()=>{notify('عودا إلى الحاكمة عُليا في المدينة البيضاء<small>المدن العشر تحتفل بكما</small>',4.4);achUnlock('finale');}),
+});
+
+/* ---------- great battles of the war ---------- */
+const WARS={
+  plain:{name:'معركة سهل الرياح',waves:[['rihsoldier','baydasoldier'],['warhound','rihsoldier','baydasoldier'],['siegegolem','warhawk'],['warcaptain','rihsoldier']],flag:'c9_war1',prize:6000,
+    win:'توقفت المعركة! تحطّمت البذور السوداء في صدور القادة، ونظر الجنود حولهم كمن يستيقظ من حلم.'},
+  siege:{name:'حصار المدينة البيضاء',waves:[['baydasoldier','baydasoldier','warhound'],['siegegolem','siegegolem'],['warhawk','warhawk','eclipsewisp'],['warcaptain','siegegolem'],['eclipseguard','warcaptain']],flag:'c9_war2',prize:9000,
+    win:'صمدت الأسوار! وانقلب جيش الظلال الذي أرسله السلطان على أعقابه.'},
+};
+function startWar(id){
+  if(state!=='play')return;resetInput();
+  P.hp=null;P.mp=null;P.ally={hp:null,mp:null};ARENA_RUN={war:true,id,i:0};SFX.play('bossIntro');
+  openCard('الحرب',WARS[id].name,`${AR(WARS[id].waves.length)} موجات متتالية. بين كل موجة وأخرى يرجع إليكم نصف صحتكم وربع طاقتكم.<br>لا هروب في الحرب.`,()=>warBout());
+}
+function warBout(){const W=WARS[ARENA_RUN.id];showToast('note',`${W.name}<small>الموجة ${AR(ARENA_RUN.i+1)} من ${AR(W.waves.length)}</small>`,1.6);setTimeout(()=>startEncounter({types:W.waves[ARENA_RUN.i].slice(),arena:'war'}),700);}
+function warAfter(result){
+  const run=ARENA_RUN,W=WARS[run.id];
+  if(result!=='win'){ARENA_RUN=null;areaLose(false);notify(`تراجعتم في ${W.name}<small>ارتاحوا وجهّزوا أنفسكم، ثم عودوا إلى المعسكر</small>`,4);return;}
+  run.i++;
+  if(run.i<W.waves.length){for(const m of members()){const mx=mStat(m,'hp');if(m==='hero')P.hp=Math.min(mx,(P.hp??mx)+Math.round(mx/2));else P.ally.hp=Math.min(mx,(P.ally.hp??mx)+Math.round(mx/2));const mm=mStat(m,'mp');if(m==='hero')P.mp=Math.min(mm,(P.mp??mm)+Math.round(mm/4));else P.ally.mp=Math.min(mm,(P.ally.mp??mm)+Math.round(mm/4));}
+    SFX.play('crowd');warBout();return;}
+  ARENA_RUN=null;P.flags[W.flag]=1;P.money+=W.prize;SFX.play('fanfare');
+  openCard('الحرب',`انتصار: ${W.name}`,W.win+`<br>غنمتم ${baisa(W.prize)}.`,()=>notify(run.id==='plain'?'الطريق إلى المدينة البيضاء مفتوح<small>شرق سهل الرياح</small>':'تحدّثوا إلى الحاكمة عُليا<small>المدينتان صارتا يدًا واحدة</small>',4));
+  saveGame();
+}
+
+/* ---------- breeding ---------- */
+const HYBRIDS={'beast+flyer':'griffin','beast+spirit':'starbeast','elemental+spirit':'stargolem'};
+const BREED_FEE=2000,BREED_TIME=720;
+function breedBoard(){
+  const ps=P.pets||[],B2=P.breed;
+  if(!P.flags.tamer)return '<p class="muted">التربية لمن يعرف الترويض.</p>';
+  if(B2){const left=B2.ready-(P.clock??540);
+    return `<div class="quest"><b>بيضة في الحظيرة</b><p class="muted" style="margin:4px 0 8px">من ${ENEMIES[ps[B2.a]?.type]?.name||'؟'} و${ENEMIES[ps[B2.b]?.type]?.name||'؟'}. ${left>0?`تفقس بعد ${AR(Math.ceil(left/60))} ساعة من وقت اللعبة.`:'فقست! تعال واستلم وحشك.'}</p>${left>0?'':'<div class="actions"><button type="button" class="btn" data-hatch="1">استلم الوحش الجديد</button></div>'}</div>`;}
+  const sel=P.breedSel||[];
+  return `<p class="muted">اختر وحشين من وحوشك. لا يذهب الوالدان، لكن الصغير يأتي أقوى منهما بجيل. وبعض الأزواج المختلفة تنجب وحوشًا نادرة لا توجد في البرية. الرسوم ${baisa(BREED_FEE)}، والبيضة تفقس بعد اثنتي عشرة ساعة من وقت اللعبة.</p>
+  ${ps.length<2?'<p class="muted">تحتاج وحشين مروّضين على الأقل.</p>':`<div class="list">${ps.map((p,i)=>`<button type="button" class="row${sel.includes(i)?' sel':''}" data-bsel="${i}"><img class="pic" style="width:56px;height:44px;border-radius:8px;background:#3c4a2c" src="${beastPic(p.type)}" alt=""><span class="grow"><span class="val">${ENEMIES[p.type].name}${p.gen?` <span class="chip up">الجيل ${AR(p.gen)}</span>`:''}</span><span class="lbl">المستوى ${AR(petLevel(p))}</span></span></button>`).join('')}</div>
+  <div class="actions" style="margin-top:10px"><button type="button" class="btn" data-breed="1"${sel.length===2&&P.money>=BREED_FEE&&ps.length<PET_MAX?'':' disabled'}>ابدأ التربية</button></div>${ps.length>=PET_MAX?'<p class="muted">معك ثمانية وحوش. أطلق واحدًا ليتسع المكان.</p>':''}`}${P.breedLast?`<div class="quest" style="margin-top:10px">${P.breedLast}</div>`:''}`;
+}
+function breedClick(d){
+  if(d.bsel!=null){const i=+d.bsel;P.breedSel=P.breedSel||[];const k=P.breedSel.indexOf(i);if(k>=0)P.breedSel.splice(k,1);else{P.breedSel.push(i);if(P.breedSel.length>2)P.breedSel.shift();}SFX.play('tap');renderShop();return true;}
+  if(d.breed){const s=P.breedSel||[];if(s.length!==2||P.money<BREED_FEE)return true;P.money-=BREED_FEE;P.breed={a:s[0],b:s[1],ready:(P.clock??540)+BREED_TIME};P.breedSel=[];SFX.play('coin');renderShop();saveGame();return true;}
+  if(d.hatch){const B2=P.breed,a=P.pets[B2.a],b=P.pets[B2.b];if(!a||!b){P.breed=null;renderShop();return true;}
+    const key=[ENEMIES[a.type].art,ENEMIES[b.type].art].sort().join('+'),hy=HYBRIDS[key];
+    const type=hy&&Math.random()<.45?hy:Math.random()<.5?a.type:b.type,gen=Math.min(5,Math.max(a.gen||0,b.gen||0)+1);
+    P.pets.push({type,gen,hp:null});P.breed=null;SFX.play('fanfare');achUnlock('breed1');if(HYBRIDS[key]===type)achUnlock('hybrid');
+    P.breedLast=`<b>فقست البيضة عن ${ENEMIES[type].name}!</b><p class="muted" style="margin:4px 0 0">من الجيل ${AR(gen)}${HYBRIDS[key]===type?'، وهو وحش نادر لا يوجد في البرية':''}. تجده في صفحة الوحوش.</p>`;
+    $('menuDot').hidden=false;renderShop();saveGame();return true;}
+  return false;
+}
+
+/* ---------- the areas ---------- */
+const HW=(x,base,w,trim)=>({x,base,w,wallH:96,roofH:50,door:.5,trim,roof:['#8a8a8a','#5a5a5a'],wall:['#ffffff','#e6e0d4']});
+defineArea({id:'rih',name:'حصن الريح',kind:'town',biome:'steppe',W:1040,H:780,seed:91,
+  plaza:{x:520,y:440,rx:130,ry:84},
+  paths:[{pts:[[650,440],[1040,440]],w:54},{pts:[[390,440],[120,440]],w:46},{pts:[[520,524],[520,720]],w:50},{pts:[[520,356],[520,200]],w:44}],
+  houses:[{x:150,base:340,w:170,wallH:96,roofH:50,door:.5,trim:'#4a5a6a',roof:['#6a6a6a','#4a4a4a']},{x:720,base:340,w:170,wallH:96,roofH:50,door:.5,trim:'#4a5a6a',roof:['#6a6a6a','#4a4a4a']},{x:150,base:690,w:170,wallH:96,roofH:50,door:.5,trim:'#a8322a',roof:['#6a6a6a','#4a4a4a']},{x:730,base:690,w:170,wallH:96,roofH:50,door:.5,trim:'#2f6b4f',roof:['#6a6a6a','#4a4a4a']}],
+  lamps:[[450,370],[590,370],[450,510],[590,510]],
+  features:[{kind:'column',x:470,y:190,v:1,col:12},{kind:'column',x:570,y:190,v:1,col:12},{kind:'post',x:580,y:710,col:10},{kind:'chest',id:'rih1',x:960,y:720,loot:[['kabsa',2]],money:1500,col:12}],
+  exits:[{edge:'e',x:1040,y:440,r:40,to:'sahl',at:{x:40,y:460},dir:'right',need:'c9_musallam',block:'القائد مسلّم يريد أن يكلمكما قبل الخروج'}],
+  keep:[[520,190,80],[580,710,50],[960,720,40]],density:12,rockShare:.4,bareShare:.4,
+  inn:{x:490,y:590},innName:'نُزُل حليمة',arrive:{x:520,y:660,dir:'up'}});
+defineArea({id:'sahl',name:'سهل الرياح',kind:'field',biome:'steppe',W:1800,H:860,seed:92,
+  paths:[{pts:[[0,460],[300,460],[520,360],[880,380],[1060,560],[1320,560],[1520,400],[1800,470]],w:64}],
+  features:[{kind:'camp',x:880,y:300,col:60},{kind:'chest',id:'sahl1',x:300,y:760,loot:[[gearId('acc',16),1],['kabsa',2]],col:12},{kind:'chest',id:'sahl2',x:1520,y:760,loot:[[gearId('feet',16),1]],money:2500,col:12},
+    {kind:'sign',x:80,y:410,col:10,text:'سهل الرياح<small>بين حصن الريح والمدينة البيضاء. هنا تلتقي الجيوش</small>'}],
+  exits:[{edge:'w',x:0,y:460,r:50,to:'rih',at:{x:1000,y:440},dir:'left'},{edge:'e',x:1800,y:470,r:50,to:'bayda',at:{x:40,y:470},dir:'right',need:'c9_war1',block:'الجيشان يسدّان الطريق. أوقفا المعركة عند المعسكر أولًا'}],
+  keep:[[880,300,120],[300,760,40],[1520,760,40],[80,410,30]],density:70,rockShare:.3,bareShare:.4,
+  enc:{groups:[['warhound'],['rihsoldier','baydasoldier'],['warhawk','warhawk'],['siegegolem'],['warhound','warhound'],['baydasoldier','warhawk']],night:[['eclipsewisp'],['eclipsewisp','warhound'],['eclipsewisp','eclipsewisp']]}});
+defineArea({id:'bayda',name:'المدينة البيضاء',kind:'town',biome:'city',W:1200,H:820,seed:93,
+  plaza:{x:600,y:480,rx:160,ry:96},
+  paths:[{pts:[[440,480],[0,480]],w:54},{pts:[[760,480],[1140,480]],w:54},{pts:[[600,576],[600,780]],w:54},{pts:[[600,384],[600,210]],w:50}],
+  houses:[HW(130,350,180,'#2f5f8f'),HW(880,350,180,'#2f6b4f'),HW(140,740,180,'#a8322a'),HW(880,750,180,'#c9a046')],
+  lamps:[[500,400],[700,400],[500,560],[700,560]],
+  features:[{kind:'castle',x:600,y:200,col:80},{kind:'pen',x:330,y:540,col:40},{kind:'column',x:420,y:330,v:1,col:12},{kind:'column',x:780,y:330,v:1,col:12},{kind:'post',x:660,y:760,col:10}],
+  exits:[{edge:'w',x:0,y:480,r:44,to:'sahl',at:{x:1760,y:470},dir:'left'}],
+  keep:[[600,200,140],[330,540,90],[660,760,40]],density:10,rockShare:.3,bareShare:.3,
+  inn:{x:560,y:640},innName:'دار رضيّة',arrive:{x:600,y:700,dir:'up'}});
+const ECL_ENC=[
+  {groups:[['eclipseknight'],['voidbeast'],['eclipsespirit','eclipseknight'],['voidbeast','eclipsespirit']]},
+  {groups:[['obsidiangiant'],['eclipseknight','voidbeast'],['shadowdrake'],['eclipsespirit','eclipsespirit','voidbeast']]},
+  {groups:[['obsidiangiant','eclipsespirit'],['shadowdrake','shadowdrake'],['eclipseknight','eclipseknight'],['voidbeast','shadowdrake']]},
+  {groups:[['eclipseguard'],['eclipseguard','eclipsespirit'],['obsidiangiant','shadowdrake'],['eclipseguard','voidbeast']]},
+];
+const ECL_LOOT=[[[gearId('head',17),1],['kabsa',2]],[[gearId('body',17),1]],[[gearId('feet',17),1],['ambergris',2]],[[gearId('acc',17),1]],[[gearId('weapon',18),1],['kabsa',3]],[[gearId('head',18),1]],[[gearId('body',18),1],['kahwa3',3]],[[gearId('feet',18),1],[gearId('acc',18),1]]];
+['eclipse1','eclipse2','eclipse3','eclipse4'].forEach((id,i)=>defineArea({id,name:`قلعة الكسوف، الطابق ${['الأول','الثاني','الثالث','الرابع'][i]}`,kind:'dungeon',biome:'eclipse',W:1400,H:1000,seed:211+i*29,rooms:i===3?7:9,enc:ECL_ENC[i],bossRoom:i===3,
+  features:[],place(sc){
+    const F=sc.area.features;
+    F.push({kind:'stairsUp',x:sc.start.x,y:sc.start.y-20,to:i?['eclipse1','eclipse2','eclipse3'][i-1]:'bayda',at:null,dir:'down'});
+    if(i<3)F.push({kind:'stairs',x:sc.end.x,y:sc.end.y-20,to:['eclipse2','eclipse3','eclipse4'][i],at:null,dir:'down'});
+    else F.push({kind:'heart',spr:'idol',x:sc.end.x,y:sc.end.y-10,col:26,onAct:()=>{if(P.flags.c9boss){showToast('note','العرش فارغ، والضوء يملأ القلعة',2.6);return;}startEncounter({types:['sultan','eclipseguard'],boss:true});}});
+    sc.mid.slice(0,2).forEach((m,k)=>F.push({kind:'chest',id:`${id}_${k}`,x:m.x+30,y:m.y,loot:ECL_LOOT[i*2+k],money:3000+i*800,col:12}));
+    sc.spawn={x:sc.start.x,y:sc.start.y+36};
+  }}));
+{const f=id=>AREAS[id].area.features,st=id=>AREAS[id].start,en=id=>AREAS[id].end;
+  f('eclipse1')[0].at={x:600,y:280};
+  for(let i=1;i<=3;i++){f('eclipse'+i)[1].at={x:st('eclipse'+(i+1)).x,y:st('eclipse'+(i+1)).y+36};f('eclipse'+(i+1))[0].at={x:en('eclipse'+i).x,y:en('eclipse'+i).y+30};}
+  AREAS.sahl.area.features.find(q=>q.kind==='camp').onAct=()=>{if(P.flags.c9_war1){showToast('note','المعسكر هادئ الآن. الجنود يتقاسمون الخبز',2.6);return;}if(!P.flags.c9_musallam){showToast('note','معسكر حرب. لا تقتربوا قبل أن تعرفوا ما يجري',2.6);return;}startWar('plain');};
+  AREAS.bayda.area.features.find(q=>q.kind==='pen').onAct=()=>openShop('breed');
+  AREAS.bayda.area.features.find(q=>q.kind==='castle').onAct=()=>{if(!P.flags.c9_keys){showToast('note','بوابة قلعة الكسوف<small>تُفتح بمفتاحين: مفتاح الريح ومفتاح البياض</small>',3);SFX.play('blocked');return;}SFX.play('doorOpen');enterArea('eclipse1',{x:st('eclipse1').x,y:st('eclipse1').y+36},'down');};}
+
+/* ---------- people & story ---------- */
+{const M=NPCS.find(n=>n.id==='marzouq'),prevL=M.linesFn,prevS=M.onSaid;
+  M.linesFn=()=>P.flags.c8boss&&!P.flags.ch9?['الغابة تتنفس من جديد! والمها البيضاء رجعت ترعى عند الشلال.','خذوا هذا، فالضباب الطيب لا يأتي إلا مع الطيبين.','لكن الخبر السيئ وصل: حصن الريح والمدينة البيضاء، المدينتان الأختان، أعلنتا الحرب على بعض.','والبذور السوداء نفسها رآها الرعاة في قصورهما. اذهبا قبل أن يسيل الدم.']:prevL();
+  M.onSaid=said=>{prevS(said);if(P.flags.c8boss&&P.flags.c8_reward&&!P.flags.ch9){P.flags.ch9=1;P.flags.town_rih=1;
+    openCard('الفصل التاسع','حرب المدن','في الشمال مدينتان كانتا أختين: حصن الريح والمدينة البيضاء.<br>وصلت البذور السوداء إلى قصورهما، فصار الأخ يرفع السيف على أخيه.<br>ومن وراء الجبال، يراقب سلطان الكسوف.',()=>notify('سافرا بالقافلة إلى حصن الريح<small>من محطة القوافل في أي مدينة</small>',4));}};}
+areaNpc('musallam','القائد مسلّم','rih',520,372,LK('m',{robe:'#4a5a6a',robeSh:'#34404c',hw:['#c9d1d6','#a8322a','#f3ead8'],beard:'#2a1e16',skin:'#8a5a3a'}),{
+  linesFn:()=>P.flags.c9boss?['السلام عاد بين المدينتين، ولن ننسى أنكما من أعاده.','مفاتيح الحصن لكما متى أردتما.']:P.flags.c9_war1&&!P.flags.c9_keys?['ما الذي فعلناه؟ كدنا نقتل إخوتنا…','اذهبا إلى المدينة البيضاء. إن قبلت الحاكمة عُليا الصلح، أعطيتكما مفتاح الريح.']:P.flags.c9_musallam?['المعسكر في وسط سهل الرياح شرق الحصن. أوقفا الحرب إن استطعتما.']:
+    ['أنا مسلّم، قائد حصن الريح. جيش المدينة البيضاء خرج إلى السهل، وجيشنا خرج لملاقاته.','لا أدري كيف بدأ كل هذا… كأن في صدري غضبًا ليس مني.','إن كنتما حقًّا من أعاد الربيع والبحر والغابة، فاذهبا إلى المعسكر في سهل الرياح، وأوقفا المعركة.'],
+  onSaid:()=>{if(!P.flags.c9_musallam){P.flags.c9_musallam=1;SFX.play('quest');notify('فُتح طريق سهل الرياح شرق الحصن<small>المعسكر في وسط السهل</small>',3.6);}}});
+areaNpc('halima','حليمة','rih',236,380,LK('f',{dress:'#4a5a6a',dressSh:'#34404c',scarf:'#a8322a',scarfSh:'#7a2018'}),{shop:'rih_inn',lines:['ادخلوا عن الريح! هنا الدفء والطعام.']});
+areaNpc('qassab','قصّاب الحصن','rih',805,380,LK('m',{robe:'#5a5a5a',robeSh:'#3f3f3f',head:'kumma',hw:['#f7f3ea','#4a5a6a']}),{shop:'rih_smith',lines:['هذا عتاد الجنود. خذوا منه ما يحميكم.']});
+const ULYA=areaNpc('ulya','الحاكمة عُليا','bayda',600,412,LK('f',{dress:'#efe7d6',dressSh:'#d6cbb3',emb:'#c9a046',emb2:'#ffffff',scarf:'#ffffff',scarfSh:'#e6e0d4',scarfTrim:'#c9a046',sirwal:'#c9a046'}),{
+  linesFn:()=>P.flags.c9boss?['المدن العشر كلها تتحدث عنكما. هذا تاج صنعه أهلها معًا… هو لكما.','عين الوادي صغيرة، لكنها أنجبت أعظم من رأينا.']:P.flags.c9_keys?['المفتاحان معكما. بوابة القلعة شمال الساحة. ليكن الله معكما.']:P.flags.c9_war2?['مسلّم أرسل مفتاح الريح! وهذا مفتاح البياض.','قلعة الكسوف ظهرت شمال المدينة منذ الحصار. ادخلاها بالمفتاحين، وأنهيا هذا الظلام.']:P.flags.c9_ulya?['الأسوار شمال الساحة. ساعدونا في صد جيش الظلال!']:
+    ['أنتما من أوقف المعركة في السهل؟ عيوننا رأتكم.','الحقيقة أن جيشنا لم يكن يريد الحرب. كان هناك من يهمس في آذاننا… سلطان الكسوف.','والآن أرسل جيشًا من الظلال ليحاصر المدينة. إن صمدنا معًا، ربما يصدّق مسلّم أننا لسنا أعداءه.'],
+  onSaid:()=>{if(!P.flags.c9_ulya){P.flags.c9_ulya=1;SFX.play('bossIntro');setTimeout(()=>startWar('siege'),300);}
+    else if(!P.flags.c9_war2){setTimeout(()=>startWar('siege'),300);}
+    else if(!P.flags.c9_keys){P.flags.c9_keys=1;P.inv.windkey=1;P.inv.whitekey=1;SFX.play('itemGet');notify('حصلتم على مفتاح الريح ومفتاح البياض<small>بوابة قلعة الكسوف شمال الساحة</small>',4);$('menuDot').hidden=false;}
+    else if(P.flags.c9boss&&!P.flags.c9_reward){P.flags.c9_reward=1;P.money+=20000;SFX.play('fanfare');notify('أهدتكم المدن العشر ٢٠٠٠٠ بيسة<small>والتاج في حقيبتكم</small>',4);}}});
+areaNpc('radiya','رضيّة','bayda',220,390,LK('f',{dress:'#2f5f8f',dressSh:'#244a70',scarf:'#ffffff',scarfSh:'#e6e0d4'}),{shop:'bayda_inn',lines:['حيّاكم في المدينة البيضاء. البيت بيتكم.']});
+areaNpc('sagha','كبير الصاغة','bayda',970,390,LK('m',{robe:'#efe7d6',hw:['#c9a046','#ffffff','#2f5f8f']}),{shop:'bayda_smith',lines:['أرفع عتاد في المدن العشر. من النجوم والشمس والقمر.']});
+areaNpc('jawaher','المربّية جواهر','bayda',440,610,LK('f',{dress:'#5f8a44',dressSh:'#46703a',scarf:'#c9a046',scarfSh:'#a8862e'}),{
+  linesFn:()=>['أربّي الوحوش من عشرين سنة. اختاروا اثنين من وحوشكم، وأعطيكم بيضة منهما.','الصغير يأتي أقوى من والديه. وبعض الأزواج المختلفة… تأتي بالعجائب.'],
+  onSaid:()=>setTimeout(()=>{if(state==='play')openShop('breed');},150)});
 
 // ---- src/ui/minimap.js ----
 // الخريطة الصغيرة
@@ -6837,6 +7068,10 @@ const ACH=[
   {id:'tame1',name:'أول رفيق',desc:'روّض أول وحش.',flag:true},
   {id:'tame5',name:'صديق البرية',desc:'روّض خمسة أنواع مختلفة من الوحوش.',flag:true},
   {id:'expo',name:'نجم المعرض',desc:'افز بالمركز الأول في معرض الوحوش.',flag:true},
+  {id:'finale',name:'نهاية الكسوف',desc:'اهزم سلطان الكسوف وأعد السلام إلى المدن العشر.',flag:true},
+  {id:'breed1',name:'المربّي',desc:'افقس أول بيضة في حظيرة جواهر.',flag:true},
+  {id:'hybrid',name:'العجيبة',desc:'اربِّ وحشًا نادرًا لا يوجد في البرية.',flag:true},
+  {id:'lv90',name:'أسطورة الوادي',desc:'بلغ المستوى التسعين.',test:()=>levelOf(P.xp)>=90},
   {id:'dana',name:'صيّاد الدانة',desc:'اعثر على دانة في مهرجان الغوص.',flag:true},
   {id:'fish1',name:'أول صيد',desc:'اصطد أول سمكة.',test:()=>fishCount()>=1},
   {id:'fish25',name:'صيّاد الفلج',desc:'اصطد ٢٥ سمكة.',test:()=>fishCount()>=25,prog:()=>[Math.min(25,fishCount()),25]},
@@ -6918,7 +7153,7 @@ function start(data){
 }
 window.claude?.hot?.snapshot?.(()=>snapshot());
 window.__game={get state(){return state;},get scene(){return scene.id;},get target(){return target;},get met(){return met.size;},get quest(){return questStarted;},get chapter(){return chapterDone;},
-  hero,keys,NPCS,MAP,SCENES,resolve,act,collidersFor,drawPerson,drawHero,LOOKS,openMenu,closeMenu,stat,heroSpeed,startEncounter,get B(){return B;},FOREST,setChapter(v){chapterDone=v;questStarted=true;syncAisha();},FORT,WADI,get gateSeq(){return gateSeq;},openGate,nightAmount,SFX,get FG(){return FG;},petStats,activePet,get ARENA_RUN(){return ARENA_RUN;},startArena,get DIVE(){return DIVE;},startDive,AREAS,enterArea,openWorldMap,travelTo,PLACES,ENEMIES,levelOf,LEVELS,gearId,canWear,marketDay,marketOpen,haggleState,haggleOffer,STALLS,get RACE(){return RACE;},get time(){return time;},startRace,racePress,MUBARAK,openShop,setHold(v){fishHold=v;},fishWater,achUnlock,ACH,WX,wxNow,wxPlan,get P(){return P;},OPT,get toast(){return toastKey;},get view(){return view;},
+  hero,keys,NPCS,MAP,SCENES,resolve,act,collidersFor,drawPerson,drawHero,LOOKS,openMenu,closeMenu,stat,heroSpeed,startEncounter,get B(){return B;},FOREST,setChapter(v){chapterDone=v;questStarted=true;syncAisha();},FORT,WADI,get gateSeq(){return gateSeq;},openGate,nightAmount,SFX,get FG(){return FG;},startWar,get WARRUN(){return ARENA_RUN;},petStats,activePet,get ARENA_RUN(){return ARENA_RUN;},startArena,get DIVE(){return DIVE;},startDive,AREAS,enterArea,openWorldMap,travelTo,PLACES,ENEMIES,levelOf,LEVELS,gearId,canWear,marketDay,marketOpen,haggleState,haggleOffer,STALLS,get RACE(){return RACE;},get time(){return time;},startRace,racePress,MUBARAK,openShop,setHold(v){fishHold=v;},fishWater,achUnlock,ACH,WX,wxNow,wxPlan,get P(){return P;},OPT,get toast(){return toastKey;},get view(){return view;},
   step(dt,n=1){for(let i=0;i<n;i++)update(dt);}};
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 

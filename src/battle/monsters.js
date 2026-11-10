@@ -15,7 +15,7 @@ function makeMonster(id,o){
   const L=o.lv,R=ROLES[o.boss?'boss':o.role||'brute'];
   ENEMIES[id]=Object.assign({
     name:o.name,lv:L,art:o.art,role:o.boss?'boss':o.role||'brute',pal:o.pal,opt:o.opt||{},
-    hp:Math.round((16+6*L)*R.hp*(o.hpK||1)*(o.boss?1:1+L/60)),atk:Math.round((3+1.45*L)*R.atk),mag:Math.round((4+1.15*L)*R.mag),def:Math.round((1+1.15*L)*R.def),agi:Math.round((5+.45*L)*R.agi),
+    hp:Math.round((16+6*L)*R.hp*(o.hpK||1)*(o.boss?1:1+L/80)),atk:Math.round((3+1.45*L)*R.atk),mag:Math.round((4+1.15*L)*R.mag),def:Math.round((1+1.15*L)*R.def),agi:Math.round((5+.45*L)*R.agi),
     xp:Math.round((.55*Math.pow(L,1.78)+8)*3*(o.boss?12:1)),gold:Math.round((4+1.6*L)*(o.boss?20:1)),
     evade:R.evade||0,fly:!!o.fly,boss:!!o.boss,weak:o.weak,resist:o.resist,ai:o.ai||'phys',move:o.move||['هجمة قوية',.25,1.35],drop:o.drop,status:o.ai==='poison'?'poison':o.ai==='sleep'?'sleep':undefined,
     sfx:o.sfx,intro:o.intro,onWin:o.onWin,after:o.after,moves:o.moves,
@@ -186,3 +186,17 @@ function artIfrit(g,t,p,o,e){
   g.fillStyle='#1a0a0a';ell(g,0,-136+y,8,3+Math.abs(Math.sin(t*2))*2);g.fill();
 }
 Object.assign(MONSTER_ART,{scorp:artScorp,ifrit:artIfrit});
+
+function artSultan(g,t,p,o,e){
+  const y=Math.sin(t*1.3)*3,hot=e&&e.enraged,pu=.6+.4*Math.sin(t*2);
+  g.save();g.translate(0,-170+y);g.fillStyle=`rgba(255,${hot?60:110},${hot?40:90},${.35*pu})`;g.beginPath();g.arc(0,0,58,0,TAU);g.fill();g.fillStyle='#0a0406';g.beginPath();g.arc(8,-2,50,0,TAU);g.fill();
+  g.strokeStyle=`rgba(255,180,140,${.8*pu})`;g.lineWidth=3;g.beginPath();g.arc(0,0,52,-.9,.9);g.stroke();g.restore();
+  g.fillStyle=p.cape;g.beginPath();g.moveTo(-50,0);g.quadraticCurveTo(-60,-80+y,-30,-130+y);g.lineTo(30,-130+y);g.quadraticCurveTo(60,-80+y,50,0);g.closePath();g.fill();
+  g.fillStyle=p.body;rr(g,-26,-128+y,52,100,10);g.fill();g.fillStyle=p.trim;g.fillRect(-26,-80+y,52,6);g.fillRect(-4,-128+y,8,100);
+  g.fillStyle=p.body;ell(g,-34,-112+y,14,10);g.fill();ell(g,34,-112+y,14,10);g.fill();
+  g.fillStyle=p.dark;g.fillRect(-18,-28,14,28);g.fillRect(4,-28,14,28);
+  g.fillStyle=p.helm;ell(g,0,-146+y,18,20);g.fill();g.fillStyle='#0a0406';g.fillRect(-12,-150+y,24,6);g.fillStyle=hot?'#ffe36a':p.eye;g.fillRect(-9,-149+y,6,3);g.fillRect(3,-149+y,6,3);
+  g.fillStyle=p.trim;poly(g,[-18,-160+y,0,-182+y,18,-160+y,10,-164+y,0,-174+y,-10,-164+y]);
+  g.save();g.translate(40,-100+y);g.rotate(-.5+Math.sin(t*2)*.1);g.fillStyle='#2a1218';g.fillRect(-3,-4,6,20);g.fillStyle=`rgba(255,90,90,${.9*pu})`;poly(g,[-4,-4,0,-90,4,-4]);g.restore();
+}
+Object.assign(MONSTER_ART,{sultan:artSultan});

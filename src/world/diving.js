@@ -65,6 +65,7 @@ function drawDiver(g,x,y,s,swim,t){
   g.restore();
 }
 function renderDive(){
+  if(glDive())return;
   const D=DIVE,g=ctx,d=view.dpr,W=view.w,H=view.h,k=time-D.t0,surf=H*.24,bed=H*.9,Y=dp=>surf+(bed-surf)*dp;
   g.setTransform(d,0,0,d,0,0);
   const sky=g.createLinearGradient(0,0,0,surf);sky.addColorStop(0,'#8fc4e0');sky.addColorStop(1,'#f3e2b8');g.fillStyle=sky;g.fillRect(0,0,W,surf);
@@ -84,7 +85,10 @@ function renderDive(){
   g.fillStyle='rgba(255,255,255,.25)';ell(g,0,surf,W,3);g.fill();
   for(const b of D.bubbles){const q=(time-b.t0)/1.6;g.strokeStyle=`rgba(230,250,255,${.7*(1-q)})`;g.lineWidth=1;g.beginPath();g.arc(b.x*W+Math.sin(time*5+b.t0)*4,Y(b.d)-q*80-14,2+q*2,0,TAU);g.stroke();}
   drawDiver(g,dx,dy,1.4,fishHold,time);
-  // HUD
+  drawDiveHud(g,W,H,surf);
+}
+function drawDiveHud(g,W,H,surf){
+  const D=DIVE;
   const font=(w,s)=>`${w} ${s}px system-ui,-apple-system,"SF Arabic",sans-serif`;g.textAlign='center';g.textBaseline='middle';
   g.fillStyle='rgba(30,18,8,.6)';rr(g,insets.l+12,insets.t+10,170,52,12);g.fill();
   g.fillStyle='#fdf3dc';g.font=font(700,12);g.textAlign='right';g.fillText(`الوقت ${AR(Math.max(0,Math.ceil(D.left)))} ثانية`,insets.l+170,insets.t+24);g.fillText(`في الديين ${AR(D.basket.length)} محار`,insets.l+170,insets.t+44);

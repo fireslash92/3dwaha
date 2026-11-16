@@ -5015,6 +5015,7 @@ function drawRaceCamel(g,x,y,s,ph,col,rider,whip){
 function shade(hex,k){const n=parseInt(hex.slice(1),16),f=c=>clamp(Math.round(c*(1+k)),0,255);return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`;}
 function ridge(x,amp,seed){return Math.sin(x*.011+seed)*amp+Math.sin(x*.027+seed*2.3)*amp*.45+Math.sin(x*.063+seed*.7)*amp*.2;}
 function renderRace(){
+  if(glRace())return;
   const R=RACE,g=ctx,d=view.dpr,W=view.w,H=view.h,ppm=Math.max(9,Math.min(14,W/60)),k=time-R.t0;
   g.setTransform(d,0,0,d,0,0);
   const night=nightAmount(),hz=H*.42;
@@ -5907,6 +5908,7 @@ function drawDiver(g,x,y,s,swim,t){
   g.restore();
 }
 function renderDive(){
+  if(glDive())return;
   const D=DIVE,g=ctx,d=view.dpr,W=view.w,H=view.h,k=time-D.t0,surf=H*.24,bed=H*.9,Y=dp=>surf+(bed-surf)*dp;
   g.setTransform(d,0,0,d,0,0);
   const sky=g.createLinearGradient(0,0,0,surf);sky.addColorStop(0,'#8fc4e0');sky.addColorStop(1,'#f3e2b8');g.fillStyle=sky;g.fillRect(0,0,W,surf);
@@ -5926,7 +5928,10 @@ function renderDive(){
   g.fillStyle='rgba(255,255,255,.25)';ell(g,0,surf,W,3);g.fill();
   for(const b of D.bubbles){const q=(time-b.t0)/1.6;g.strokeStyle=`rgba(230,250,255,${.7*(1-q)})`;g.lineWidth=1;g.beginPath();g.arc(b.x*W+Math.sin(time*5+b.t0)*4,Y(b.d)-q*80-14,2+q*2,0,TAU);g.stroke();}
   drawDiver(g,dx,dy,1.4,fishHold,time);
-  // HUD
+  drawDiveHud(g,W,H,surf);
+}
+function drawDiveHud(g,W,H,surf){
+  const D=DIVE;
   const font=(w,s)=>`${w} ${s}px system-ui,-apple-system,"SF Arabic",sans-serif`;g.textAlign='center';g.textBaseline='middle';
   g.fillStyle='rgba(30,18,8,.6)';rr(g,insets.l+12,insets.t+10,170,52,12);g.fill();
   g.fillStyle='#fdf3dc';g.font=font(700,12);g.textAlign='right';g.fillText(`الوقت ${AR(Math.max(0,Math.ceil(D.left)))} ثانية`,insets.l+170,insets.t+24);g.fillText(`في الديين ${AR(D.basket.length)} محار`,insets.l+170,insets.t+44);
@@ -7541,6 +7546,8 @@ let glLast=0;
 function glFrame(){
   const now=performance.now(),dt=Math.min(.05,Math.max(.001,(now-glLast)/1000));glLast=now;
   if(GLB.B)glBattleEnd();
+  if(GLR.R)glRaceEnd();
+  if(GLD.D)glDiveEnd();
   GL.cam.fov=FOV;
   if(GL.shadowQ!==glQuality()){glShadows();glResize();}
   if(W3.id!==scene.id||W3.cv!==scene.ground)glBuildScene(scene);
@@ -7627,7 +7634,7 @@ function battleSpriteDraw(sp,x,y,SW,draw){
 // returns true when the arena was drawn in 3D (the caller then draws only sparks and numbers on top)
 function glBattle(t,so,z,fx0,fy0){
   if(!GL.ok)return false;
-  if(GLB.B!==B){glBattleEnd();glBattleBuild();}
+  if(GLB.B!==B){glBattleEnd();if(GLR.R)glRaceEnd();if(GLD.D)glDiveEnd();glBattleBuild();}
   const {sc,ox,oy,SW}=stageDims(),cam=GL.cam,Z0=GLB.Z0;
   // camera: line the arena up with the stage coordinates
   const k=sc*z,xc=(view.w/2-(ox+so[0])-sc*fx0*(1-z))/k,yc=(view.h/2-(oy+so[1])-sc*fy0*(1-z))/k,D=view.h/(2*k*Math.tan(BFOV/2));
@@ -7668,6 +7675,205 @@ function glBattle(t,so,z,fx0,fy0){
   if(B.pet&&(B.pet.hp>0||time-B.m.pet.hitT<.6)){const sp=battleSprite('pet',90,90,130,16);seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,B.px,B.py,SW,g=>drawPetStage(g,t));}
   for(const sp of GLB.en.values())if(!seen.has(sp))sp.mesh.setEnabled(false);
   GL.scene.render();
+  return true;
+}
+
+// ---- src/gl/race3d.js ----
+// سباق الهجن ثلاثي الأبعاد: مضمار رملي بثلاثة مسارات، نوق مجسّمة تعدو، جبال الحجر في الأفق، والكاميرا تلاحق «الريح»
+
+/* =========================================================
+   3D CAMEL RACE
+   The race logic is untouched (distance in metres, three lanes). Here one metre is RM units along X,
+   lanes are spread along Z, and the 2D layer keeps the HUD, name tags and the rhythm ring.
+   ========================================================= */
+const GLR={R:null,own:[],mats:[],camels:[],Z0:80000,labels:[]};
+const RM=12,LANE_Z=44;
+const raceZ=lane=>GLR.Z0+(1-lane)*LANE_Z;
+function camelProtos(col,rider){
+  const key='camel'+col+rider,dk=shade3(col,-.18),lt=shade3(col,.12);
+  return {body:protoOf(key,()=>[
+    shp(sph(1,10),col,0,36,0,{s:[40,19,17]}),shp(sph(1,8),lt,-3,47,0,{s:[19,16,13]}),
+    shp(cyl(28,6,9,7),col,22,49,0,{r:[0,0,-.62]}),shp(sph(1,8),col,32,63,0,{s:[13,8,8]}),shp(sph(1,6),lt,38,61,0,{s:[8,6,6]}),
+    shp(sph(1.8,5),'#2a1d18',35,64.5,3.4),shp(sph(1.8,5),'#2a1d18',35,64.5,-3.4),shp(cyl(4,0,2.6,4),dk,28,68,3),shp(cyl(4,0,2.6,4),dk,28,68,-3),
+    shp(cyl(15,1.2,2.4,5),dk,-21,34,0,{r:[0,0,.5]}),shp(sph(3.4,5),dk,-25,27,0),
+    shp(boxm(17,3,19),rider,-3,55.5,0),shp(boxm(19,1.4,21),'#e9c86a',-3,53.6,0),
+    shp(cyl(15,7,10,8),'#f4efe4',-3,65,0),shp(sph(8.5,8),'#c48a5e',-3,77,0),shp(sph(1,8),rider,-3,81,0,{s:[11,6,11]}),
+    shp(cyl(9,2.6,2.8,5),'#f4efe4',2,66,5,{r:[0,0,-1]}),shp(cyl(9,2.6,2.8,5),'#f4efe4',2,66,-5,{r:[0,0,-1]})],false),
+    leg:protoOf('cleg'+col,()=>[shp(cyl(17,5.4,4,6),col,0,-8,0),shp(cyl(15,3.4,3,6),dk,0,-22,0),shp(sph(1,6),dk,1,-30.5,0,{s:[7,3.4,6]})],false)};
+}
+function shade3(h,k){const c=hex3(h);return '#'+c.map(v=>Math.round(clamp(v*(1+k),0,1)*255).toString(16).padStart(2,'0')).join('');}
+function makeCamel(col,rider){
+  const pr=camelProtos(col,rider),sc=GL.scene,root=new BABYLON.TransformNode('camel',sc),lift=new BABYLON.TransformNode('cl',sc);lift.parent=root;
+  const body=protoMesh(pr.body,'cbody',GL.mats.people);body.parent=lift;glCast(body);
+  const legs=[[14,5],[14,-5],[-14,5],[-14,-5]].map(([x,z])=>{const m=protoMesh(pr.leg,'cleg',GL.mats.people);m.parent=lift;m.position.set(x,32,z);glCast(m);return m;});
+  return {root,lift,legs};
+}
+function poseCamel(c,x,z,ph,run,wob){
+  c.root.position.set(x,0,z);c.root.rotation.z=wob||0;
+  const a=ph*TAU,k=run?.62:.04;
+  c.legs[0].rotation.z=Math.sin(a)*k;c.legs[1].rotation.z=Math.sin(a+Math.PI)*k;c.legs[2].rotation.z=Math.sin(a+Math.PI*.9)*k;c.legs[3].rotation.z=Math.sin(a-.3)*k;
+  c.lift.position.y=run?Math.abs(Math.sin(a))*2.6:0;c.lift.rotation.z=run?Math.sin(a*2)*.03:0;
+}
+function glRaceEnd(){
+  if(!GLR.R)return;
+  for(const m of GLR.own)m.dispose();for(const m of GLR.mats)m.dispose(true,true);for(const c of GLR.camels)c.root.dispose(false,false);
+  GLR.own=[];GLR.mats=[];GLR.camels=[];GLR.labels=[];GLR.R=null;W3.snap=true;
+}
+function glRaceBuild(){
+  const R=RACE,s=GL.scene,Z0=GLR.Z0,len=R.r.len*RM,night=nightAmount()>.5;GLR.R=R;
+  const sink=GL.matSink;GL.matSink=GLR.mats;
+  // sand
+  const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d'),Rn=mulberry(77);
+  g.fillStyle='#dcb682';g.fillRect(0,0,256,256);for(let i=0;i<900;i++){g.fillStyle=i%3?'rgba(120,80,40,.10)':'rgba(255,240,200,.14)';g.fillRect(Rn()*256,Rn()*256,1+Rn()*3,1+Rn()*1.5);}
+  for(let i=0;i<14;i++){g.strokeStyle='rgba(150,105,60,.12)';g.lineWidth=2;g.beginPath();const y=Rn()*256;g.moveTo(0,y);g.bezierCurveTo(80,y+8,170,y-8,256,y);g.stroke();}
+  const t=new BABYLON.DynamicTexture('sand',cv,s,true);t.update();t.uScale=(len+3200)/260;t.vScale=3000/260;
+  const sm=new BABYLON.StandardMaterial('sand',s);sm.diffuseTexture=t;sm.specularColor=BABYLON.Color3.Black();GLR.mats.push(sm);
+  const ground=MB().CreateGround('rground',{width:len+3200,height:3000},s);ground.position.set(len/2,0,Z0+700);ground.material=sm;ground.receiveShadows=true;GLR.own.push(ground);
+  const geo=new Geo(),flat=(x0,x1,z0,z1,c)=>geo.quad([x0,.5,z1],[x1,.5,z1],[x1,.5,z0],[x0,.5,z0],c);
+  // packed track, lane dashes, start line and the chequered finish
+  flat(-500,len+700,Z0-LANE_Z*1.65,Z0+LANE_Z*1.65,'#cfa46c');
+  for(let i=0;i<4;i++){const z=Z0+(1.5-i)*LANE_Z;for(let x=-200;x<len+400;x+=30)geo.quad([x,.9,z+1.1],[x+14,.9,z+1.1],[x+14,.9,z-1.1],[x,.9,z-1.1],'#f6e8c8');}
+  for(let i=0;i<12;i++)for(let j=0;j<2;j++)geo.quad([len+j*6,1,Z0+LANE_Z*1.5-i*LANE_Z*.25],[len+j*6+6,1,Z0+LANE_Z*1.5-i*LANE_Z*.25],[len+j*6+6,1,Z0+LANE_Z*1.5-(i+1)*LANE_Z*.25],[len+j*6,1,Z0+LANE_Z*1.5-(i+1)*LANE_Z*.25],(i+j)%2?'#1d1a1c':'#ffffff');
+  geo.box(len+6,0,Z0+LANE_Z*1.75,7,96,7,'#7a5636');geo.box(len+6,0,Z0-LANE_Z*1.75,7,96,7,'#7a5636');geo.box(len+6,84,Z0,10,22,LANE_Z*3.6,'#a8322a','#c0453a');
+  GLR.labels.push({x:len+6,y:95,z:Z0-LANE_Z*1.75,txt:'خط النهاية',big:true});
+  // fence, distance posts, the crowd at both ends
+  const fz=Z0+LANE_Z*1.9;
+  for(let x=-480;x<len+680;x+=46)geo.box(x,0,fz,4,20,4,'#7a5636');
+  geo.box(len/2+100,14,fz,len+1160,3,2.4,'#8a6440');geo.box(len/2+100,7,fz,len+1160,3,2.4,'#8a6440');
+  for(let m=100;m<R.r.len;m+=100){geo.box(m*RM,0,fz+10,4,44,4,'#6b4a2b');geo.box(m*RM,40,fz+10,44,17,3,'#fff6e2');GLR.labels.push({x:m*RM,y:49,z:fz+10,txt:`${AR(m)} م`});}
+  const robe=['#f4efe4','#f4efe4','#1d1a1c','#c0392b','#2f6b4f','#e9c86a'],head=protoOf('rhead',()=>[shp(sph(8,6),'#b97d52',0,0,0)]);
+  for(let m=-36;m<R.r.len+56;m+=1.5){if(!(m<30||m>R.r.len-50))continue;const R2=mulberry(Math.round(m*10)+3);
+    for(let row=0;row<3;row++){const x=m*RM+R2()*8,z=fz+18+row*17+R2()*6,c=robe[(R2()*robe.length)|0],h=22+R2()*6;geo.box(x,row*5,z,9,h,7,c);geo.add(head,x,row*5+h+4,z,0,1);}}
+  // obstacles
+  for(const o of R.obs){const x=(o.d+1.2)*RM,z=raceZ(o.lane);if(o.kind==='rock')geo.add(rockProto('wadi',(o.d|0)),x,0,z,o.d,.62,.6,.62,[1.1,1.1,1.12]);else geo.add(tuftProto('shrub',(o.d|0)),x,0,z,o.d,1.5);}
+  // palms and rocks beside the course, dunes and the Hajar range behind
+  for(let x=-400;x<len+900;x+=170+Rn()*200){const z=fz+95+Rn()*150;if(Rn()<.6)geo.add(palmProto((Rn()*3)|0),x,0,z,Rn()*TAU,1.6+Rn()*.5);else geo.add(rockProto('mesa',(Rn()*4)|0),x,0,z,Rn()*TAU,1.5+Rn()*1.2);}
+  for(let x=-600;x<len+900;x+=240+Rn()*260)geo.add(tuftProto('shrub',(Rn()*4)|0),x,0,Z0-LANE_Z*2.3-Rn()*90,Rn()*TAU,1.4+Rn());
+  const hill=protoOf('hill',()=>[shp(ico(1,1),'#ffffff',0,0,0)]),mc=hex3(night?'#4a3f52':'#b98d6c'),m2=hex3(night?'#5a4a48':'#cfa077'),dn=hex3(night?'#6a5642':'#e2b980');
+  for(let x=-1200;x<len+2200;x+=330){geo.add(hill,x+Rn()*200,-20,Z0+1500+Rn()*260,Rn()*TAU,330+Rn()*220,230+Rn()*240,240,mc);geo.add(hill,x+160+Rn()*200,-20,Z0+1080+Rn()*160,Rn()*TAU,280+Rn()*160,120+Rn()*130,200,m2);
+    geo.add(hill,x+Rn()*260,-14,Z0+520+Rn()*180,Rn()*TAU,260+Rn()*160,34+Rn()*40,150,dn);}
+  GLR.own.push(...geo.finish(true));
+  GL.matSink=sink;
+  GLR.camels=[makeCamel('#c49a62','#a8322a'),...R.riv.map(o=>makeCamel(o.col,o.rider))];
+}
+// returns true when the race was drawn in 3D; the caller then stops (HUD is drawn here too)
+function glRace(){
+  if(!GL.ok)return false;
+  const R=RACE;if(GLR.R!==R){glRaceEnd();if(GLB.B)glBattleEnd();if(GLD.D)glDiveEnd();glRaceBuild();}
+  const Z0=GLR.Z0,cam=GL.cam,asp=view.w/Math.max(1,view.h),k=time-R.t0,X=R.d*RM,so=shakeOffset(),pull=Math.max(1,1.25/asp),run=R.phase!=='count';
+  cam.fov=.5;cam.position.set(X-70*pull+so[0],215*pull+so[1],Z0-400*pull);cam.setTarget(V3(X+(asp<1?30:95),30,Z0+6));
+  const n=nightAmount()*.75,du=duskAmount(),sun=GL.sun,d=sun.direction;
+  sun.intensity=.72*(1-n)+.06;sun.diffuse.set(1,mix(.93,.66,du),mix(.8,.42,du));
+  GL.hemi.intensity=mix(.62,.44,n);GL.hemi.diffuse.set(mix(1,.5,n),mix(.96,.58,n),mix(.88,.95,n));GL.hemi.groundColor.set(mix(.66,.2,n),mix(.56,.22,n),mix(.42,.36,n));
+  GL.sg.darkness=mix(.36,.75,n);
+  sun.position.set(X-d.x*1500,-d.y*1500,Z0-d.z*1500);sun.orthoLeft=-560;sun.orthoRight=560;sun.orthoTop=560;sun.orthoBottom=-560;
+  if(W3.lantern)W3.lantern.setEnabled(false);
+  const sky=n>.4?[.16,.18,.3]:[mix(.98,.95,du),mix(.86,.66,du),mix(.66,.44,du)];
+  GL.scene.clearColor.set(sky[0],sky[1],sky[2],1);GL.scene.fogColor.set(sky[0],sky[1],sky[2]);GL.scene.fogStart=900;GL.scene.fogEnd=2600;
+  const st=time-R.stumble<.6;
+  poseCamel(GLR.camels[0],X,raceZ(R.lane),R.gait||0,run,st?Math.sin((time-R.stumble)*20)*.1:0);
+  R.riv.forEach((o,i)=>poseCamel(GLR.camels[i+1],o.d*RM,raceZ(o.lane),o.phase||0,run,0));
+  GL.scene.render();
+  // 2D layer: signs, name tags, HUD
+  const g=ctx,dp=view.dpr,W=view.w,H=view.h;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.setTransform(dp,0,0,dp,0,0);
+  g.textAlign='center';g.textBaseline='middle';
+  const pj=(x,y,z)=>{const e=GL.engine,p=BABYLON.Vector3.Project(V3(x,y,z),BABYLON.Matrix.IdentityReadOnly,GL.scene.getTransformMatrix(),cam.viewport.toGlobal(e.getRenderWidth(),e.getRenderHeight())),q=view.w/e.getRenderWidth();return [p.x*q,p.y*q,p.z];};
+  for(const L of GLR.labels){if(Math.abs(L.x-X)>900)continue;const p=pj(L.x,L.y,L.z);if(p[2]<0||p[2]>1||p[0]<-60||p[0]>W+60)continue;
+    g.font=`700 ${L.big?13:11}px system-ui,-apple-system,"SF Arabic",sans-serif`;g.fillStyle=L.big?'#fff6e2':'#6b4a2b';g.fillText(L.txt,p[0],p[1]);}
+  g.font='700 10px system-ui,-apple-system,"SF Arabic",sans-serif';
+  const tag=(x,z,name,mine)=>{const p=pj(x,96,z);if(p[0]<-30||p[0]>W+30)return p;g.fillStyle=mine?'rgba(169,71,42,.9)':'rgba(30,18,8,.55)';rr(g,p[0]-20,p[1]-7,40,14,6);g.fill();g.fillStyle=mine?'#fff':'#fdf3dc';g.fillText(name,p[0],p[1]);return p;};
+  R.riv.forEach(o=>tag(o.d*RM,raceZ(o.lane),o.name,false));
+  const me=tag(X,raceZ(R.lane),'الريح',true);
+  drawRaceHud(g,W,H,me[0],me[1]-7,k);
+  return true;
+}
+
+// ---- src/gl/dive3d.js ----
+// الغوص على اللؤلؤ ثلاثي الأبعاد: قاع رملي بشعاب ومحار، السنبوك على السطح، غوّاص مجسّم وحبل، وأسماك وأشعة ضوء
+
+/* =========================================================
+   3D PEARL DIVE
+   The dive keeps its own numbers (x across 0..1, depth 0..1). Here the sea is a side-on 3D tank:
+   X across, Y down from the surface, and a little depth along Z for the reef behind the diver.
+   ========================================================= */
+const GLD={D:null,own:[],mats:[],oy:[],fish:[],shafts:[],diver:null,rope:null,WD:600,Z0:120000};
+const DIVE_H=340;
+function glDiveEnd(){
+  if(!GLD.D)return;
+  for(const m of GLD.own)m.dispose();for(const m of GLD.mats)m.dispose(true,true);
+  if(GLD.diver)GLD.diver.root.dispose(false,false);if(GLD.rope)GLD.rope.dispose();
+  GLD.own=[];GLD.mats=[];GLD.oy=[];GLD.fish=[];GLD.shafts=[];GLD.diver=null;GLD.rope=null;GLD.D=null;W3.snap=true;
+}
+function diverFigure(){
+  const sc=GL.scene,skin='#a8714a',root=new BABYLON.TransformNode('diver',sc),mk=(items,x,y)=>{const m=protoMesh(makeProto(items,false),'dv',GL.mats.people);m.parent=root;m.position.set(x,y,0);glCast(m);return m;};
+  const body=mk([shp(sph(1,10),skin,0,0,0,{s:[15,24,11]}),shp(cyl(9,15,16,10),'#f3ead8',0,-9,0),shp(sph(13,10),skin,0,18,0),shp(sph(1,8),'#1f1712',0,21.5,1.5,{s:[13.4,8,13]}),
+    shp(sph(2,5),'#2a1d18',-2.6,18.6,-5.8),shp(sph(2,5),'#2a1d18',2.6,18.6,-5.8),shp(boxm(5,1.6,2),'#e9dcc0',0,16.4,-6.2),shp(cyl(9,8,6,8),'#8a6a3a',8,2,-5)],0,0);
+  const arm=()=>[shp(cyl(16,3.6,3.2,6),skin,0,-8,0),shp(sph(4,5),skin,0,-17,0)],leg=()=>[shp(cyl(18,4.4,3.6,6),skin,0,-9,0),shp(sph(1,5),skin,0,-19,-2,{s:[4,3,8]})];
+  return {root,body,aL:mk(arm(),-8,8),aR:mk(arm(),8,8),lL:mk(leg(),-3.4,-12),lR:mk(leg(),3.4,-12),tilt:0};
+}
+function glDiveBuild(){
+  const D=DIVE,s=GL.scene,Z0=GLD.Z0,WD=GLD.WD,sink=GL.matSink,Rn=mulberry(515);GLD.D=D;GL.matSink=GLD.mats;
+  const geo=new Geo();
+  // sky above, deep water behind, the sandy bed
+  geo.quad([-3000,900,Z0+900],[3000,900,Z0+900],[3000,0,Z0+900],[-3000,0,Z0+900],'#8fc4e0','#f3e2b8');
+  geo.quad([-3000,0,Z0+900],[3000,0,Z0+900],[3000,-DIVE_H-200,Z0+900],[-3000,-DIVE_H-200,Z0+900],'#3f9fc0','#0c3346');
+  const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');g.fillStyle='#c9b08a';g.fillRect(0,0,256,256);
+  for(let i=0;i<700;i++){g.fillStyle=i%3?'rgba(90,70,40,.12)':'rgba(255,245,215,.16)';g.fillRect(Rn()*256,Rn()*256,1+Rn()*3,1+Rn()*2);}
+  for(let i=0;i<10;i++){g.strokeStyle='rgba(120,95,60,.16)';g.lineWidth=2;g.beginPath();const y=Rn()*256;g.moveTo(0,y);g.bezierCurveTo(80,y+10,170,y-10,256,y);g.stroke();}
+  const t=new BABYLON.DynamicTexture('bed',cv,s,true);t.update();t.uScale=14;t.vScale=5;
+  const bm=new BABYLON.StandardMaterial('bed',s);bm.diffuseTexture=t;bm.specularColor=BABYLON.Color3.Black();GLD.mats.push(bm);
+  const bed=MB().CreateGround('bed',{width:4200,height:1500},s);bed.position.set(0,-DIVE_H-8,Z0+450);bed.material=bm;bed.receiveShadows=true;GLD.own.push(bed);
+  // reef: coral, rocks and sea grass behind the diver, and ledges under the oysters that sit higher up
+  for(let i=0;i<70;i++){const x=(Rn()-.5)*1700,z=Z0+40+Rn()*560,r=Rn(),sz=1.3+Rn()*1.6;
+    if(r<.45)geo.add(crystalProto('coralp',(r*40)|0),x,-DIVE_H-8,z,Rn()*TAU,sz*1.3);else if(r<.75)geo.add(rockProto('coral',(r*40)|0),x,-DIVE_H-8,z,Rn()*TAU,sz);else geo.add(tuftProto('reeds',(r*40)|0),x,-DIVE_H-8,z,Rn()*TAU,sz,sz,sz,[.5,1,.8]);}
+  const ledge=protoOf('ledge',()=>[shp(cyl(1,34,60,7),'#8a7a66',0,-.5,0),shp(cyl(.06,40,34,7),'#b8a888',0,.02,0)]);
+  for(const o of D.oy){const x=(o.x-.5)*WD,y=-o.d*DIVE_H-7,h=DIVE_H+8+y;if(h>26)geo.add(ledge,x,y,Z0+16,o.ph,1,h,1,[.9+Rn()*.2,.9+Rn()*.2,1]);}
+  // the dhow overhead, with its mast and sail
+  geo.add(protoOf('hull',()=>[shp(sph(1,12),'#7a4a2a',0,0,0,{s:[250,54,74]}),shp(boxm(200,5,56),'#9a6a3d',0,22,0),shp(cyl(120,4,5,6),'#4a3a26',0,82,0),shp(boxm(8,22,8),'#f3ead8',-56,36,0),shp(sph(9,6),'#a8714a',-56,52,0)]),0,2,Z0+6,0,1);
+  geo.quad([4,136,Z0+6],[44,94,Z0+6],[84,48,Z0+6],[4,48,Z0+6],'#e9dcc0');
+  GLD.own.push(...geo.finish(true));
+  // water surface, seen from below
+  const wm=new BABYLON.StandardMaterial('surf',s);wm.diffuseColor=col3('#bfe6f2');wm.emissiveColor=col3('#5fb4cf');wm.alpha=.5;wm.specularColor=BABYLON.Color3.Black();wm.backFaceCulling=false;GLD.mats.push(wm);
+  const surf=MB().CreateGround('surf',{width:4200,height:1100},s);surf.position.set(0,0,Z0+350);surf.material=wm;GLD.own.push(surf);
+  // light shafts
+  const lm=new BABYLON.StandardMaterial('shaft',s);lm.emissiveColor=new BABYLON.Color3(.78,.94,1);lm.disableLighting=true;lm.alpha=.085;lm.alphaMode=BABYLON.Engine.ALPHA_ADD;lm.backFaceCulling=false;lm.disableDepthWrite=true;lm.fogEnabled=false;GLD.mats.push(lm);
+  for(let i=0;i<6;i++){const m=texQuad('shaft',[-22,0,0],[22,0,0],[70,-DIVE_H-10,0],[26,-DIVE_H-10,0],[0,0,1,1],lm);m.position.set((i-2.5)*WD*.2,0,Z0+120+i*30);GLD.own.push(m);GLD.shafts.push(m);}
+  // oysters and fish
+  const oyP=protoOf('oyster',()=>[shp(sph(1,8),'#6f6a5a',0,0,0,{s:[20,7,15]}),shp(sph(1,8),'#9a9280',0,3,0,{s:[18,5,13]}),shp(sph(2.4,5),'#ffffff',6,5,-4)],false);
+  GLD.oy=D.oy.map(o=>{const m=protoMesh(oyP,'oy',GL.mats.people);m.position.set((o.x-.5)*WD,-o.d*DIVE_H-4,Z0);m.rotation.y=o.ph;m.scaling.setAll(1.35);glCast(m);GLD.own.push(m);return m;});
+  const cols=['#f2b33c','#e07a63','#9fd0ea','#f6e7c8'];
+  for(let i=0;i<10;i++){const c=cols[i%4],m=protoMesh(protoOf('fish'+c,()=>[shp(sph(1,6),c,0,0,0,{s:[16,7,4]}),shp(cyl(8,0,9,3),c,-10,0,0,{r:[0,0,-Math.PI/2]})],false),'fish',GL.mats.people);
+    GLD.own.push(m);GLD.fish.push({m,y:-40-Rn()*(DIVE_H-90),z:Z0+90+Rn()*380,sp:(18+Rn()*30)*(i%2?1:-1),ph:Rn()*900,s:.7+Rn()*.9});}
+  GL.matSink=sink;
+  GLD.diver=diverFigure();
+  GLD.rope=MB().CreateLines('rope',{points:[V3(0,0,0),V3(0,1,0),V3(0,2,0),V3(0,3,0),V3(0,4,0),V3(0,5,0),V3(0,6,0)],updatable:true},s);GLD.rope.color=new BABYLON.Color3(.92,.87,.74);
+}
+// returns true when the dive was drawn in 3D (bubbles and the HUD are then drawn on the 2D layer here)
+function glDive(){
+  if(!GL.ok)return false;
+  const D=DIVE,asp=view.w/Math.max(1,view.h),Vh=DIVE_H/.66,WD=Math.round(clamp(Vh*asp*.94,200,900)/20)*20;
+  if(GLD.D!==D||GLD.WD!==WD){glDiveEnd();if(GLB.B)glBattleEnd();if(GLR.R)glRaceEnd();GLD.WD=WD;glDiveBuild();}
+  const Z0=GLD.Z0,cam=GL.cam,t=time,Dc=Vh/(2*Math.tan(.25)),cy=-DIVE_H*.42,sun=GL.sun,d=sun.direction;
+  cam.fov=.5;cam.position.set(0,cy,Z0-Dc);cam.setTarget(V3(0,cy,Z0));
+  sun.intensity=.55;sun.diffuse.set(.85,.97,1);GL.hemi.intensity=.78;GL.hemi.diffuse.set(.8,.95,1);GL.hemi.groundColor.set(.3,.5,.6);GL.sg.darkness=.55;
+  sun.position.set(-d.x*1500,-DIVE_H/2-d.y*1500,Z0-d.z*1500);sun.orthoLeft=-600;sun.orthoRight=600;sun.orthoTop=600;sun.orthoBottom=-600;
+  if(W3.lantern)W3.lantern.setEnabled(false);
+  GL.scene.clearColor.set(.1,.3,.4,1);GL.scene.fogColor.set(.12,.36,.47);GL.scene.fogStart=Dc+80;GL.scene.fogEnd=Dc+1100;
+  // diver: head first on the way down, upright on the way up
+  const f=GLD.diver,dx=(D.x-.5)*WD,dy=-D.depth*DIVE_H-6,down=fishHold&&D.phase==='run'&&time-D.black>1.6&&D.left>0,k=Math.sin(t*8)*(down||D.depth>.03?.55:.15);
+  f.tilt+=((down?Math.PI:0)-f.tilt)*.12;f.root.position.set(dx,dy+(D.depth<.03?Math.sin(t*2)*2:0),Z0);f.root.rotation.z=f.tilt;f.root.scaling.setAll(2.1);
+  f.aL.rotation.z=2.6-k*.4;f.aR.rotation.z=-2.6+k*.4;f.aL.rotation.x=k*.5;f.aR.rotation.x=-k*.5;f.lL.rotation.x=k;f.lR.rotation.x=-k;
+  const bx=-48,by=24,pts=[];for(let i=0;i<7;i++){const q=i/6,sag=Math.sin(q*Math.PI)*-14;pts.push(V3(bx+(dx-bx)*q,by+(dy+24-by)*q+sag,Z0));}
+  GLD.rope=MB().CreateLines('rope',{points:pts,instance:GLD.rope});
+  D.oy.forEach((o,i)=>{GLD.oy[i].setEnabled(!o.taken);});
+  for(const q of GLD.fish){const span=WD*1.6+500,x=((q.ph+t*q.sp)%span+span)%span-span/2;q.m.position.set(x,q.y+Math.sin(t*1.3+q.ph)*8,q.z);q.m.rotation.y=q.sp>0?0:Math.PI;q.m.scaling.setAll(q.s);}
+  GLD.shafts.forEach((m,i)=>{m.rotation.z=Math.sin(t*.4+i)*.05;m.visibility=.7+.3*Math.sin(t*.7+i*2);});
+  GL.scene.render();
+  // 2D layer: bubbles and the HUD
+  const g=ctx,dp=view.dpr,W=view.w,H=view.h;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.setTransform(dp,0,0,dp,0,0);
+  const pj=(x,y)=>{const e=GL.engine,p=BABYLON.Vector3.Project(V3(x,y,Z0),BABYLON.Matrix.IdentityReadOnly,GL.scene.getTransformMatrix(),cam.viewport.toGlobal(e.getRenderWidth(),e.getRenderHeight())),q=view.w/e.getRenderWidth();return [p.x*q,p.y*q];};
+  for(const b of D.bubbles){const q=(time-b.t0)/1.6,p=pj((b.x-.5)*WD+Math.sin(time*5+b.t0)*4,-b.d*DIVE_H+q*90+16);g.strokeStyle=`rgba(230,250,255,${.75*(1-q)})`;g.lineWidth=1.2;g.beginPath();g.arc(p[0],p[1],2+q*2.5,0,TAU);g.stroke();}
+  drawDiveHud(g,W,H,pj(0,0)[1]);
   return true;
 }
 

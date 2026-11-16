@@ -270,6 +270,8 @@ let glLast=0;
 function glFrame(){
   const now=performance.now(),dt=Math.min(.05,Math.max(.001,(now-glLast)/1000));glLast=now;
   if(GLB.B)glBattleEnd();
+  if(GLR.R)glRaceEnd();
+  if(GLD.D)glDiveEnd();
   GL.cam.fov=FOV;
   if(GL.shadowQ!==glQuality()){glShadows();glResize();}
   if(W3.id!==scene.id||W3.cv!==scene.ground)glBuildScene(scene);

@@ -147,6 +147,7 @@ function drawRaceCamel(g,x,y,s,ph,col,rider,whip){
 function shade(hex,k){const n=parseInt(hex.slice(1),16),f=c=>clamp(Math.round(c*(1+k)),0,255);return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`;}
 function ridge(x,amp,seed){return Math.sin(x*.011+seed)*amp+Math.sin(x*.027+seed*2.3)*amp*.45+Math.sin(x*.063+seed*.7)*amp*.2;}
 function renderRace(){
+  if(glRace())return;
   const R=RACE,g=ctx,d=view.dpr,W=view.w,H=view.h,ppm=Math.max(9,Math.min(14,W/60)),k=time-R.t0;
   g.setTransform(d,0,0,d,0,0);
   const night=nightAmount(),hz=H*.42;

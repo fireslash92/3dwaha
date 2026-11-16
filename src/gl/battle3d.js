@@ -68,7 +68,7 @@ function battleSpriteDraw(sp,x,y,SW,draw){
 // returns true when the arena was drawn in 3D (the caller then draws only sparks and numbers on top)
 function glBattle(t,so,z,fx0,fy0){
   if(!GL.ok)return false;
-  if(GLB.B!==B){glBattleEnd();glBattleBuild();}
+  if(GLB.B!==B){glBattleEnd();if(GLR.R)glRaceEnd();if(GLD.D)glDiveEnd();glBattleBuild();}
   const {sc,ox,oy,SW}=stageDims(),cam=GL.cam,Z0=GLB.Z0;
   // camera: line the arena up with the stage coordinates
   const k=sc*z,xc=(view.w/2-(ox+so[0])-sc*fx0*(1-z))/k,yc=(view.h/2-(oy+so[1])-sc*fy0*(1-z))/k,D=view.h/(2*k*Math.tan(BFOV/2));

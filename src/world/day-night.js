@@ -65,7 +65,7 @@ function drawNight(g,cx,cy){
   }
   g.restore();
 }
-const fxOn=()=>OPT.quality!=='saver';
+const fxOn=()=>OPT.quality!=='saver'&&!(OPT.quality==='auto'&&AUTOQ.lv>=3);
 function waitUntil(hour,label){
   if(state!=='menu')return;
   closeMenu();state='fade';fadeEl.classList.add('on');

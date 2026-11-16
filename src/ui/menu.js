@@ -172,7 +172,7 @@ const SETS=[
   {k:'controls',name:'حجم أزرار التحكم',opts:[['normal','عادي'],['large','كبير']]},
   {k:'hand',name:'موضع عصا الحركة',note:'ينتقل زر التفاعل إلى الجهة الأخرى',opts:[['left','يسار'],['right','يمين']]},
   {k:'camera',name:'متابعة الكاميرا',opts:[['smooth','ناعمة'],['snappy','سريعة']]},
-  {k:'quality',name:'جودة الرسوم',note:'الوضع الموفّر يخفف الحمل على البطارية',opts:[['high','عالية'],['saver','موفّرة']]},
+  {k:'quality',name:'جودة الرسوم',note:'التلقائية تخفّض دقة الرسم وحدها إذا ثقلت اللعبة على جهازك. الموفّرة تخفف الحمل على البطارية',opts:[['auto','تلقائية'],['high','عالية'],['saver','موفّرة']]},
   {k:'shake',name:'اهتزاز الشاشة',note:'يهتز المشهد مع الضربات القوية والزلازل. أوقفه إن كان مزعجًا',opts:[['on','تشغيل'],['off','إيقاف']]},
   {k:'weather',name:'الطقس',note:'مطر وضباب وعواصف رملية تتغير من يوم لآخر',opts:[['on','متقلّب'],['off','صحو دائمًا']]},
   {k:'hud',name:'عدّاد المهمة',opts:[['show','ظاهر'],['hide','مخفي']]},
@@ -206,7 +206,7 @@ menuEl.addEventListener('click',e=>{
   }
   if(d.opt){
     const was=OPT[d.opt];OPT[d.opt]=d.val;applyOptions();if(d.opt==='sound')SFX.unlock();SFX.play('tap');
-    if(d.opt==='quality'&&was!==d.val)resize();
+    if(d.opt==='quality'&&was!==d.val){AUTOQ.lv=0;AUTOQ.fails.fill(0);resize();}
     if(d.opt==='encounters')resetMeter();
     if(d.opt==='hand'||d.opt==='controls')requestAnimationFrame(()=>stickHome(true));
     renderMenu();return;

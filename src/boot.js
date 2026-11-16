@@ -6,13 +6,13 @@
    ========================================================= */
 let last=performance.now();
 function frame(now){
-  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+  const raw=now-last,dt=Math.min(.05,Math.max(0,raw/1000));last=now;autoQTick(raw);
   update(dt);render();drawTransition();SFX.tick(dt);drawMini();
   requestAnimationFrame(frame);
 }
 function start(data){
   data=data||{};
-  Object.assign(OPT,load(OPT_KEY)||{});applyOptions();
+  Object.assign(OPT,load(OPT_KEY)||{});if(OPT.qv!==2){if(OPT.quality==='high')OPT.quality='auto';OPT.qv=2;}applyOptions();
   resize();ensureScene(scene);
   view.camX=576-view.w/view.zoom/2;view.camY=430-view.h/view.zoom/2;
   savedData=load(SAVE_KEY);

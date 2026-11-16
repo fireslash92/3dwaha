@@ -27,10 +27,26 @@ function drawPerson(g,x,y,dir,L,t,moving,phase){
   g.scale(sc,sc);
   if(dir==='left')g.scale(-1,1);
   g.translate(0,-bob);
-  if(dir==='left'||dir==='right')personSide(g,L,sw);
-  else if(dir==='up')personBack(g,L,sw);
-  else personFront(g,L,sw);
+  const v=dir==='left'||dir==='right'?0:dir==='up'?1:2;
+  const cv=SPR&&view.S?personSprite(L,v,Math.round(sw*4)/4):null;
+  if(cv)g.drawImage(cv,PBOX.x,PBOX.y,PBOX.w,PBOX.h);
+  else if(v===0)personSide(g,L,sw);else if(v===1)personBack(g,L,sw);else personFront(g,L,sw);
   g.restore();
+}
+/* villagers are vector art; each pose is rendered once into a small canvas and reused (big saving on phones) */
+const PBOX={x:-26,y:-84,w:52,h:92};
+let PCACHE=new Map(),PCACHE_S=0,PLOOK=new WeakMap(),PLOOK_N=0;
+function personSprite(L,v,sw){
+  if(view.S!==PCACHE_S){PCACHE.clear();PCACHE_S=view.S;}
+  let id=PLOOK.get(L);if(!id){id=++PLOOK_N;PLOOK.set(L,id);}
+  const k=id*100+v*10+(sw*4+4);let cv=PCACHE.get(k);
+  if(cv){PCACHE.delete(k);PCACHE.set(k,cv);return cv;}
+  const S=view.S;cv=document.createElement('canvas');cv.width=Math.ceil(PBOX.w*S);cv.height=Math.ceil(PBOX.h*S);
+  const c=cv.getContext('2d');c.setTransform(S,0,0,S,-PBOX.x*S,-PBOX.y*S);
+  if(v===0)personSide(c,L,sw);else if(v===1)personBack(c,L,sw);else personFront(c,L,sw);
+  PCACHE.set(k,cv);
+  if(PCACHE.size>220)PCACHE.delete(PCACHE.keys().next().value);
+  return cv;
 }
 function gCols(L){return isF(L)?[L.dress,L.dressSh]:[L.robe,L.robeSh];}
 function foot(g,cx,lift,L){

@@ -28,7 +28,7 @@ function beastLeg(g,x,y,len,ang,col,dk,rear,thick){
   g.restore();
 }
 MONSTER_ART.beast=function(g,t,p,o){
-  const br=Math.sin(t*2.4)*.7,sw=Math.sin(t*2.4)*.05,tail=Math.sin(t*3)*3,hoofed=o.horns==='oryx'||o.horns==='curl'||o.horns==='spike';
+  const br=Math.sin(t*2.4)*.7,sw=Math.sin(t*2.4)*.05,tail=Math.sin(t*3)*3,hoofed=o.horns==='oryx'||o.horns==='curl'||o.horns==='spike'||o.horns==='antler';
   const body=p.body,dk=p.dark,bel=p.belly||shade(body,.35),lt=shade(body,.22),sh=shade(body,-.28);
   // far legs (behind the body, darker)
   beastLeg(g,-16,-24,24,.05-sw,shade(dk,-.1),shade(dk,-.35),true);beastLeg(g,15,-24,24,-.04+sw,shade(dk,-.1),shade(dk,-.35),false);
@@ -55,7 +55,8 @@ MONSTER_ART.beast=function(g,t,p,o){
   beastLeg(g,-19,-22,23,-.04+sw,body,dk,true);beastLeg(g,17,-22,23,.04-sw,body,dk,false);
   // neck
   g.fillStyle=vgrad(g,-56,-24,lt,body);g.beginPath();g.moveTo(14,-40);g.bezierCurveTo(18,-50,26,-54,32,-52);g.lineTo(36,-38);g.bezierCurveTo(32,-30,26,-26,20,-24);g.closePath();g.fill();
-  if(o.mane){g.fillStyle=p.mane||dk;for(let i=0;i<9;i++){const a=-2.2+i*.38;ell(g,26+Math.cos(a)*11,-42+Math.sin(a)*12,6,4.4);g.fill();}g.fillStyle=shade(p.mane||dk,-.2);for(let i=0;i<6;i++){const a=-1.8+i*.42;ell(g,27+Math.cos(a)*7,-41+Math.sin(a)*8,4,3);g.fill();}}
+  if(o.bigMane){const mc=p.mane||dk;for(let r=0;r<2;r++){g.fillStyle=r?shade(mc,.12):shade(mc,-.15);for(let i=0;i<14;i++){const a=-2.9+i*.36,rad=r?13:17;g.save();g.translate(32+Math.cos(a)*rad*.8,-46+Math.sin(a)*rad);g.rotate(a);ell(g,0,0,r?6:8,3.6);g.fill();g.restore();}}}
+  else if(o.mane){g.fillStyle=p.mane||dk;for(let i=0;i<9;i++){const a=-2.2+i*.38;ell(g,26+Math.cos(a)*11,-42+Math.sin(a)*12,6,4.4);g.fill();}g.fillStyle=shade(p.mane||dk,-.2);for(let i=0;i<6;i++){const a=-1.8+i*.42;ell(g,27+Math.cos(a)*7,-41+Math.sin(a)*8,4,3);g.fill();}}
   // head: skull, snout, jaw
   g.fillStyle=vgrad(g,-58,-32,lt,body);g.beginPath();g.moveTo(26,-50);g.bezierCurveTo(30,-58,40,-58,43,-50);g.lineTo(52,-45);g.bezierCurveTo(54,-42,53,-38,50,-37);g.lineTo(40,-35);g.bezierCurveTo(32,-34,26,-40,26,-50);g.closePath();g.fill();
   g.fillStyle=bel;g.beginPath();g.moveTo(40,-37);g.lineTo(50,-37.5);g.bezierCurveTo(48,-33,42,-32,38,-34);g.closePath();g.fill();      // lower jaw
@@ -65,7 +66,11 @@ MONSTER_ART.beast=function(g,t,p,o){
   eyeDraw(g,38.5,-48,2.3,p.eye||'#ffcc33',.6);
   g.strokeStyle=rgba(dk,.8);g.lineWidth=1.2;g.beginPath();g.moveTo(35.5,-51.4);g.lineTo(41.5,-50.6);g.stroke();                   // brow
   // ears
-  const ear=(x,c)=>{g.fillStyle=c;poly(g,[x-3,-54,x-1,-64,x+4,-54]);g.fillStyle=rgba('#e9a0a0',.6);poly(g,[x-1.4,-55,x-.6,-61,x+2,-55]);};
+  const ear=(x,c)=>{if(o.tufts){g.fillStyle=c;poly(g,[x-3,-54,x-1,-67,x+4,-54]);g.fillStyle=rgba('#e9a0a0',.55);poly(g,[x-1.4,-55,x-.8,-63,x+2,-55]);g.fillStyle='#1c120a';poly(g,[x-2.6,-65,x-1.6,-72,x+.2,-65]);return;}
+    g.fillStyle=c;poly(g,[x-3,-54,x-1,-64,x+4,-54]);g.fillStyle=rgba('#e9a0a0',.6);poly(g,[x-1.4,-55,x-.6,-61,x+2,-55]);};
+  if(o.horns==='antler'){const ac=p.horn||dk;g.strokeStyle=ac;g.lineCap='round';
+    const antler=(x0,s,lw)=>{g.lineWidth=lw;g.beginPath();g.moveTo(x0,-55);g.quadraticCurveTo(x0-4*s,-70,x0-10*s,-88);g.moveTo(x0-2*s,-64);g.lineTo(x0-12*s,-70);g.moveTo(x0-5*s,-74);g.lineTo(x0+2*s,-84);g.moveTo(x0-7*s,-80);g.lineTo(x0-16*s,-86);g.moveTo(x0-9*s,-86);g.lineTo(x0-6*s,-96);g.stroke();};
+    antler(30,1,2.6);g.globalAlpha=.85;antler(35,.8,2.2);g.globalAlpha=1;}
   if(o.horns==='oryx'){g.strokeStyle=p.horn||dk;g.lineCap='round';g.lineWidth=2.8;g.beginPath();g.moveTo(31,-55);g.quadraticCurveTo(22,-72,10,-88);g.moveTo(35,-55);g.quadraticCurveTo(28,-74,18,-90);g.stroke();
     g.strokeStyle=rgba('#000000',.25);g.lineWidth=1;g.beginPath();for(let k=0;k<6;k++){const u=k/6;g.moveTo(31-u*17-2,-57-u*26);g.lineTo(31-u*17+2,-57-u*26);}g.stroke();ear(30,body);}
   else if(o.horns==='curl'){g.strokeStyle=p.horn||dk;g.lineWidth=4.4;g.lineCap='round';g.beginPath();g.moveTo(32,-55);g.bezierCurveTo(26,-72,8,-70,8,-58);g.bezierCurveTo(8,-50,18,-50,18,-56);g.stroke();

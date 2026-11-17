@@ -52,5 +52,6 @@
  "src/story/legends.js",
  "src/world/town-markets.js",
  "src/battle/war-visuals.js",
+ "src/battle/fx-plus.js",
  "src/boot.js"
 ]

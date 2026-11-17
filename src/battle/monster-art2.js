@@ -3,7 +3,7 @@
 'use strict';
 
 /* ---------- colour helpers ---------- */
-const _hx=h=>{h=(h||'#888888').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return [n>>16&255,n>>8&255,n&255];};
+const _hx=h=>{h=h||'#888888';{const m=/^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(h);if(m)return [+m[1],+m[2],+m[3]];}h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return [n>>16&255,n>>8&255,n&255];};
 function shade(hex,k){const [r,g,b]=_hx(hex),f=k>0?c=>Math.round(c+(255-c)*k):c=>Math.round(c*(1+k));return `rgb(${f(r)},${f(g)},${f(b)})`;}
 function rgba(hex,a){const [r,g,b]=_hx(hex);return `rgba(${r},${g},${b},${a})`;}
 function vgrad(g,y0,y1,c0,c1){const gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,c0);gr.addColorStop(1,c1);return gr;}

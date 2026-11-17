@@ -55,5 +55,6 @@
  "src/battle/fx-plus.js",
  "src/battle/monster-art2.js",
  "src/battle/monster-art3.js",
+ "src/battle/monster-art4.js",
  "src/boot.js"
 ]

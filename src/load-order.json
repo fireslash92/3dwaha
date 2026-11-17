@@ -49,5 +49,6 @@
  "src/ui/menu.js",
  "src/ui/achievements.js",
  "src/ui/pets.js",
+ "src/story/legends.js",
  "src/boot.js"
 ]

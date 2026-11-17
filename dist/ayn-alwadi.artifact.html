@@ -410,6 +410,17 @@ button.row{cursor:pointer}
 .pin span{background:rgba(255,248,232,.92);padding:1px 7px;border-radius:8px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .pin em{font-style:normal;font-weight:600;color:#8a6a4a;font-size:10px}
 .pin[aria-disabled="true"]{opacity:.7;cursor:default}
+/* market and festival badges on the caravan map */
+.map-head small.cal{display:block;color:#2f6b4f;font-weight:700;margin-top:2px}
+.pin em.mk{display:inline-block;color:#fff;background:#2f6b4f;border-radius:6px;padding:0 5px;margin-inline-start:2px}
+.pin em.mk.fest{background:#a8322a}
+/* war: which wave is on */
+#warBar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);inset-inline-start:calc(env(safe-area-inset-right,0px) + 12px);display:flex;flex-direction:column;gap:2px;padding:6px 12px;border-radius:12px;background:rgba(20,13,7,.86);border:1.5px solid #a8322a;color:#fbeed4;font:600 12px/1.4 var(--font-body)}
+#warBar b{font:800 13px/1.3 var(--font-display);color:#ffd36b}
+#warBar i{display:flex;gap:4px;margin-top:2px}
+#warBar em{width:14px;height:5px;border-radius:3px;background:rgba(255,255,255,.2)}
+#warBar em.done{background:#6fbf73}#warBar em.now{background:#ffd36b}
+@media (orientation:portrait){#warBar{top:calc(env(safe-area-inset-top,0px) + 58px)}}
 </style>
 
 <div id="game" class="title" dir="rtl" lang="ar">
@@ -2162,7 +2173,7 @@ function chooseDir(v,cur){
 }
 function collidersFor(who){
   const list=scene.colliders.filter(c=>!(c.tag==='barricade'&&chapterDone)&&!(c.tag==='eastgate'&&P.flags.ch3)&&!(c.tag==='rockfall'&&P.flags.ch4)&&!(c.tag==='innergate'&&P.flags.gateopen));
-  if(scene.id==='village')marketColliders(list);
+  marketColliders(list);
   for(const n of NPCS)if(n!==who&&n.scene===scene.id)list.push({t:'c',x:n.x,y:n.y-1,r:NPC_R});
   if(who!==hero)list.push({t:'c',x:hero.x,y:hero.y,r:HERO_R});
   return list;
@@ -5263,7 +5274,7 @@ function marketTick(dt){
   if(chatterT<=0){chatterT=.5+Math.random()*1.4;if(vol>0)SFX.play('chatter',{pan:clamp((STALLS[(Math.random()*3)|0].x-hero.x)/240,-1,1),vol});}
 }
 function drawStall(g,s,t){
-  const x=s.x,y=s.y,shut=WX.rain>.12||!marketOpen();
+  const x=s.x,y=s.y,shut=WX.rain>.12||!(s.open?s.open():marketOpen());
   softShadow(g,x,y+4,34,7,.35);
   // posts and table
   g.fillStyle='#6b4a2b';[-27,25].forEach(dx=>{g.fillRect(x+dx,y-84,3,84);});
@@ -5285,6 +5296,12 @@ function drawStall(g,s,t){
     g.fillStyle='#9a7a52';g.beginPath();g.moveTo(x+6,y-14);g.lineTo(x+16,y-14);g.lineTo(x+14,y-22);g.lineTo(x+8,y-22);g.closePath();g.fill();g.fillStyle='#6b4a2b';ell(g,x+11,y-22,5,1.8);g.fill();
     g.fillStyle='#f3ead8';for(let i=0;i<5;i++)circ(g,x+20+(i%3)*2.6,y-16-(i>2?2:0),1.3);
     if(fxOn())for(let i=0;i<4;i++){const q=(t*.35+i/4)%1;g.fillStyle=`rgba(235,230,220,${.45*(1-q)})`;circ(g,x+11+Math.sin(t*1.5+i*2)*3*q,y-26-q*22,2+q*3);}
+  }else if(s.goods==='fruit'){
+    [['#c0392b',-18],['#e07a2a',-6],['#8fb03a',6],['#7a2f5a',18]].forEach(([c,dx],k)=>{g.fillStyle='#9a7a52';ell(g,x+dx,y-15,6.5,2.4);g.fill();g.fillStyle=c;for(let i=0;i<4;i++)circ(g,x+dx-3+(i%2)*4+(i>1?2:0),y-17-(i>1?3.2:0),2.4);g.fillStyle='rgba(255,255,255,.35)';circ(g,x+dx-3.6,y-18,.8);});
+  }else if(s.goods==='craft'){
+    [['#a8322a',-20],['#2f5f8f',-12],['#c9a046',-4]].forEach(([c,dx])=>{g.fillStyle=c;rr(g,x+dx,y-22,7,9,3);g.fill();g.fillStyle='rgba(255,255,255,.25)';g.fillRect(x+dx+1,y-20,5,1.2);});
+    g.fillStyle='#b5703f';ell(g,x+12,y-18,6,5);g.fill();g.fillStyle='#8a5530';ell(g,x+12,y-23,3.4,1.4);g.fill();g.fillStyle='#e9dcc0';g.fillRect(x+7,y-18,10,1.2);
+    g.fillStyle='#d9c9a6';ell(g,x+23,y-15,4,2);g.fill();
   }else{
     g.fillStyle='#6f8a3c';ell(g,x-12,y-16,13,3.6);g.fill();ell(g,x+12,y-16,13,3.6);g.fill();
     [[-16,'#9fb7a8'],[-8,'#7d8f6a'],[8,'#7aa6b8'],[16,'#9fb7a8']].forEach(([dx,c])=>{g.save();g.translate(x+dx,y-18);g.rotate(dx>0?.2:-.2);g.fillStyle=c;ell(g,0,0,6,2.2);g.fill();g.beginPath();g.moveTo(-5,0);g.lineTo(-8,-2);g.lineTo(-8,2);g.fill();g.restore();});
@@ -5292,6 +5309,8 @@ function drawStall(g,s,t){
   }
 }
 function marketDrawables(push){if(!stallsUp())return;for(const s of STALLS)push({y:s.y-2,x:s.x,draw:(g,t)=>drawStall(g,s,t)});}
+
+{const prevTick=marketTick;marketTick=dt=>{prevTick(dt);if(typeof townMarketTick==='function')townMarketTick(dt);};}
 
 // ---- src/world/areas.js ----
 // محرّك المناطق الجديدة: يبني المدن والدروب والمغارات من إعدادات بسيطة (البيئة، الطرق، البيوت، المخارج، الوحوش)
@@ -5715,7 +5734,7 @@ let mapEl=null;
 function ensureMapEl(){
   if(mapEl)return mapEl;
   mapEl=document.createElement('div');mapEl.id='worldMap';mapEl.className='overlay';mapEl.hidden=true;mapEl.setAttribute('role','dialog');mapEl.setAttribute('aria-label','خريطة القوافل');
-  mapEl.innerHTML=`<div class="map-panel"><div class="map-head"><div><b>خريطة القوافل</b><small>اختر وجهة زرتها من قبل، وستأخذك القافلة إليها</small></div><button type="button" class="btn ghost" data-mapclose>إغلاق</button></div><div class="map-wrap"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div class="map-pins"></div></div></div>`;
+  mapEl.innerHTML=`<div class="map-panel"><div class="map-head"><div><b>خريطة القوافل</b><small>اختر وجهة زرتها من قبل، وستأخذك القافلة إليها</small><small class="cal"></small></div><button type="button" class="btn ghost" data-mapclose>إغلاق</button></div><div class="map-wrap"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div class="map-pins"></div></div></div>`;
   gameEl.appendChild(mapEl);
   mapEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.mapclose!==undefined){closeWorldMap();return;}
@@ -5736,9 +5755,10 @@ function mapSvg(){
 function renderWorldMap(){
   const el=ensureMapEl(),here=scene.interior?'village':scene.id;
   el.querySelector('svg').innerHTML=mapSvg();
+  {const cal=el.querySelector('.cal');if(cal&&typeof calendarLine==='function')cal.textContent=calendarLine();}
   el.querySelector('.map-pins').innerHTML=PLACES.map(p=>{
     const open=placeOpen(p),known=placeKnown(p),cur=p.id===here||(p.id==='village'&&SCENES[here]&&!SCENES[here].area);
-    return `<button type="button" class="pin${open?' open':''}${cur?' here':''}" data-place="${p.id}" style="left:${p.x}%;top:${p.y}%"${open?'':' aria-disabled="true"'}><i></i><span>${known?p.name:'؟؟؟'}${cur?' <em>أنت هنا</em>':''}${!known?` <em>الفصل ${AR(p.ch)}</em>`:!open?' <em>لم تزرها بعد</em>':''}</span></button>`;}).join('');
+    return `<button type="button" class="pin${open?' open':''}${cur?' here':''}" data-place="${p.id}" style="left:${p.x}%;top:${p.y}%"${open?'':' aria-disabled="true"'}><i></i><span>${known?p.name:'؟؟؟'}${cur?' <em>أنت هنا</em>':''}${!known?` <em>الفصل ${AR(p.ch)}</em>`:!open?' <em>لم تزرها بعد</em>':''}${open&&typeof placeBadge==='function'?placeBadge(p.id):''}</span></button>`;}).join('');
 }
 function openWorldMap(){
   if(state!=='play')return;
@@ -7261,7 +7281,7 @@ LEGENDS.forEach(L=>{
   };}
 
 /* ---------- the storyteller who knows the old seals ---------- */
-areaNpc('najma','الراوية نجمة','bayda',770,600,LK('f',{dress:'#2a3266',dressSh:'#1f2550',emb:'#ffe36a',emb2:'#ffffff',scarf:'#141a3a',scarfSh:'#0a0e22',scarfTrim:'#ffe36a',sirwal:'#ffe36a',skin:'#b98a62'}),{
+areaNpc('rawiya','الراوية نجمة','bayda',770,600,LK('f',{dress:'#2a3266',dressSh:'#1f2550',emb:'#ffe36a',emb2:'#ffffff',scarf:'#141a3a',scarfSh:'#0a0e22',scarfTrim:'#ffe36a',sirwal:'#ffe36a',skin:'#b98a62'}),{
   linesFn:()=>{
     if(!P.flags.c9boss)return ['أنا نجمة، أروي الحكايات للأطفال في الساحة.','حكايتكما لم تكتمل بعد. عودا إليّ حين ينتهي الكسوف.'];
     if(P.flags.leg_star)return ['صارت حكايتكما أطول حكاية أرويها.','الأطفال يطلبونها كل ليلة: الغول، والتنين، والمارد، والوعل، والظل… وأنتما.'];
@@ -7279,6 +7299,311 @@ ACH.push(
   {id:'legend4',name:'راوي الأساطير',desc:'اهزم الأساطير الأربع كلها.',flag:true,prog:()=>[legendsDone(),4]},
   {id:'starshadow',name:'بلا ظل',desc:'اهزم ظلّ النجمة فوق عرش الكسوف.',flag:true},
 );
+
+// ---- src/world/town-markets.js ----
+// أسواق المدن العشر ومهرجاناتها: لكل مدينة يوم سوق كل أربعة أيام ببسطتين من خيراتها، وخمسة مهرجانات تدور على المدن كل عشرة أيام
+
+/* =========================================================
+   LOCAL GOODS: one food and one craft from every town
+   ========================================================= */
+const TOWNS=[
+  {id:'sidr',food:['rosewater','ماء ورد الجبل','mp',60,95,'flask','#e98aa8','مقطّر من ورد الجبل الأخضر. يعيد ٦٠ من الطاقة.'],
+    craft:['woolshawl','شال صوف الجبل','acc','scarf','#8a4a3a',{def:6,hp:50},950,'منسوج من صوف ماعز الجبل، دافئ في أشد البرد.'],stock:['rumman','kahwajebel'],goods:['fruit','craft'],awn:[['#a8322a','#f3ead8'],['#5a3a6e','#e9c86a']],
+    vendors:[['hamda','حمدة','f',{dress:'#a8322a',dressSh:'#7a2018',scarf:'#2a2230'}],['rashid2','رشيد النسّاج','m',{robe:'#e9dcc0',hw:['#8a4a3a','#e9c86a','#f3ead8']}]]},
+  {id:'ghaim',food:['sidrhoney','عسل السدر','hp',150,120,'honey','#c98a2a','عسل جبلي ثقيل من زهر السدر. يعيد ١٥٠ من الصحة.'],
+    craft:['shepherdbell','جرس الراعي','acc','amulet','#c9a046',{luk:5,agi:3},900,'جرس نحاسي صغير. يقولون إنه يجلب الحظ ويبعد الذئاب.'],stock:['rumman','kahwajebel'],goods:['sweets','craft'],awn:[['#2f5f8f','#f3ead8'],['#c9a046','#6b4a2b']],
+    vendors:[['shamsa2','شمسة','f',{dress:'#2f5f8f',dressSh:'#244a70',scarf:'#1f1a1e'}],['mubarak2','مبارك','m',{robe:'#d6cbb3',head:'kumma',hw:['#f7f3ea','#2f5f8f']}]]},
+  {id:'qurm',food:['awal','سمك العوال','hp',240,170,'dates','#8a6a4a','سمك مجفف بالملح على طريقة أهل الساحل. يعيد ٢٤٠ من الصحة.'],
+    craft:['shellring','خاتم الصدف','acc','ring','#e9dcc0',{wis:7,mp:24},1800,'صدفة لامعة في إطار من فضة.'],stock:['samak','harees'],goods:['fish','craft'],awn:[['#2f6b4f','#f3ead8'],['#3fa3a0','#f3ead8']],
+    vendors:[['moza','موزة','f',{dress:'#2f6b4f',dressSh:'#20503a',scarf:'#2a2230'}],['khamis','خميس','m',{robe:'#cfe0e6',head:'kumma',hw:['#f7f3ea','#2f6b4f']}]]},
+  {id:'lulu',food:['kahwahail','قهوة بالهيل','mp',100,190,'cup','#6b3f22','قهوة شقراء بالهيل في دلة نحاس. تعيد ١٠٠ من الطاقة.'],
+    craft:['pearlstring','عقد لؤلؤ صغير','acc','amulet','#f6f1e4',{luk:8,wis:5},2200,'لآلئ صغيرة من مغاصات المرسى.'],stock:['samak','harees','zaatar'],goods:['sweets','craft'],awn:[['#2f5f8f','#efe7d6'],['#efe7d6','#c9a046']],
+    vendors:[['latifa','لطيفة','f',{dress:'#efe7d6',dressSh:'#d6cbb3',scarf:'#2f5f8f'}],['obaid','عبيد','m',{robe:'#f7f3ea',head:'kumma',hw:['#f7f3ea','#2f5f8f']}]]},
+  {id:'manjam',food:['tannour','خبز التنّور','hp',330,240,'sweets','#c99a5e','خبز سميك من التنّور، يُؤكل حارًا. يعيد ٣٣٠ من الصحة.'],
+    craft:['copperband','سوار نحاس','acc','ring','#b87333',{atk:9,def:5},3200,'طرقه حدّاد المنجم من نحاس الجبل.'],stock:['harees','zaatar'],goods:['sweets','craft'],awn:[['#b87333','#f3ead8'],['#6a6d70','#e9c86a']],
+    vendors:[['ghaliya','غالية','f',{dress:'#8a4a2a',dressSh:'#6b3a20',scarf:'#1f1a1e'}],['said2','سعيد النحّاس','m',{robe:'#9a8a7a',head:'kumma',hw:['#f7f3ea','#b87333']}]]},
+  {id:'abraj',food:['karak','شاي بالحليب','mp',140,260,'cup','#c9a87a','شاي ثقيل بالحليب والهيل. يعيد ١٤٠ من الطاقة.'],
+    craft:['towerseal','خاتم الأبراج','acc','ring','#d9a23a',{wis:10,luk:6},3800,'عليه نقش الأبراج القديمة.'],stock:['shuwa','qahwa2'],goods:['sweets','craft'],awn:[['#d9a23a','#3a2a1c'],['#7a2f5a','#f3ead8']],
+    vendors:[['asma','أسماء','f',{dress:'#7a2f5a',dressSh:'#5e2245',scarf:'#1f1a1e'}],['nasser2','ناصر الصائغ','m',{robe:'#efe7d6',hw:['#d9a23a','#7a2f5a','#f3ead8']}]]},
+  {id:'dabab',food:['narjeel','جوز الهند','hp',500,330,'dates','#8a6a3a','من نخيل الساحل، ماؤه بارد ولبّه مشبع. يعيد ٥٠٠ من الصحة.'],
+    craft:['mistcloak','وشاح الضباب','acc','scarf','#9fb4a8',{def:10,agi:6,hp:80},5200,'خفيف كالضباب، ويقي من المطر.'],stock:['shuwa','madhbi','luban2'],goods:['fruit','craft'],awn:[['#2f6b4f','#e9dcc0'],['#5f8a44','#f3ead8']],
+    vendors:[['hind','هند','f',{dress:'#5f8a44',dressSh:'#46703a',scarf:'#2a2230'}],['ahmed2','أحمد','m',{robe:'#e9e2d2',head:'kumma',hw:['#f7f3ea','#2f6b4f']}]]},
+  {id:'luban',food:['frankmilk','حليب اللبان','mp',190,340,'cup','#efe7d6','ماء مُنقع فيه لبان أبيض، كما يشربه أهل ظفار. يعيد ١٩٠ من الطاقة.'],
+    craft:['censer','مبخرة فضة','acc','amulet','#c9d1d6',{wis:12,mp:40},5600,'تتصاعد منها رائحة اللبان كلما تحرّكت.'],stock:['madhbi','luban2'],goods:['scent','craft'],awn:[['#efe7d6','#8a6a3a'],['#c9a046','#3a2a1c']],
+    vendors:[['salha','صالحة','f',{dress:'#8a6a3a',dressSh:'#6b4f2a',scarf:'#1f1a1e'}],['ali2','علي','m',{robe:'#efe7d6',head:'kumma',hw:['#f7f3ea','#8a6a3a']}]]},
+  {id:'rih',food:['mishkak','مشاكيك','hp',700,480,'dates','#8a3a2a','لحم مشوي على الفحم في أسياخ. يعيد ٧٠٠ من الصحة.'],
+    craft:['windband','عصابة الريح','acc','scarf','#9aa6ae',{atk:14,agi:8},7600,'يربطها جنود الحصن على جباههم قبل المعركة.'],stock:['kabsa','kahwa3'],goods:['sweets','craft'],awn:[['#4a5a6a','#c9d1d6'],['#a8322a','#f3ead8']],
+    vendors:[['aliya','عالية','f',{dress:'#4a5a6a',dressSh:'#34404c',scarf:'#a8322a'}],['hamad2','حمد','m',{robe:'#5a5a5a',head:'kumma',hw:['#f7f3ea','#4a5a6a']}]]},
+  {id:'bayda',food:['saffronhalwa','حلوى الزعفران','hp',950,640,'sweets','#e0a020','حلوى ملكية بالزعفران والهيل. تعيد ٩٥٠ من الصحة.'],
+    craft:['silverbrooch','بروش فضي','acc','gem','#e6e0d4',{def:12,wis:10,luk:8},9200,'صاغه كبير الصاغة من فضة المدينة البيضاء.'],stock:['kabsa','kahwa3','ambergris'],goods:['sweets','craft'],awn:[['#efe7d6','#c9a046'],['#2f5f8f','#ffffff']],
+    vendors:[['shamma','شمّة','f',{dress:'#efe7d6',dressSh:'#d6cbb3',scarf:'#2f5f8f'}],['yousef','يوسف','m',{robe:'#ffffff',hw:['#c9a046','#ffffff','#2f5f8f']}]]},
+];
+TOWNS.forEach(T=>{
+  const [fid,fname,use,amount,fprice,ficon,fcol,fdesc]=T.food,[cid,cname,slot,cicon,ccol,stats,cprice,cdesc]=T.craft;
+  ITEMS[fid]={name:fname,use,amount,icon:ficon,col:fcol,price:fprice,desc:fdesc};
+  ITEMS[cid]={name:cname,slot,icon:cicon,col:ccol,stats,price:cprice,desc:cdesc};
+});
+
+/* =========================================================
+   FESTIVALS: five of them, each in its own town every ten days
+   ========================================================= */
+const FESTS=[
+  {id:'rose',town:'sidr',off:3,name:'مهرجان الورد',bunt:['#e98aa8','#f3ead8','#a8322a'],petals:'#f3a5c0',gift:'rosegarland',
+    host:['umward','أم ورد','f',{dress:'#e98aa8',dressSh:'#c96a88',scarf:'#5a3a6e'}],
+    lines:['أهلًا بكم في مهرجان الورد! اليوم نقطف ورد الجبل ونقطّر ماءه.','خذوا هذا الإكليل، من أول ورد تفتّح هذا الصباح.']},
+  {id:'boats',town:'qurm',off:5,name:'مهرجان القوارب',bunt:['#2f5f8f','#f3ead8','#e9c86a'],gift:'boatcharm',
+    host:['nakhoda2','النوخذة راشد','m',{robe:'#f7f3ea',head:'kumma',hw:['#f7f3ea','#2f5f8f']}],
+    lines:['اليوم نحتفل بالقوارب! كل صياد زيّن قاربه بالأعلام.','هذي تعويذة البحارة، علّقوها ولا تخافون الموج.']},
+  {id:'lanterns',town:'abraj',off:7,name:'مهرجان الفوانيس',bunt:['#d9a23a','#7a2f5a','#f3ead8'],gift:'lanternring',
+    host:['sitra','ستره','f',{dress:'#d9a23a',dressSh:'#b07a1a',scarf:'#3a2a1c'}],
+    lines:['انتظروا الليل! حين تغيب الشمس تُضاء فوانيس الأبراج كلها.','هذا خاتم الفانوس. نوره صغير، لكنه لا ينطفئ.']},
+  {id:'kharif',town:'dabab',off:9,name:'مهرجان الخريف',bunt:['#5f8a44','#e9dcc0','#2f6b4f'],petals:'#cfe6c0',gift:'kharifleaf',
+    host:['salim3','سالم الشاعر','m',{robe:'#e9e2d2',hw:['#2f6b4f','#e9c86a','#f3ead8']}],
+    lines:['جاء الخريف، واخضرّت الجبال، ونزل الرذاذ!','في الخريف نلقي الشعر تحت المطر. وهذي ورقة خضراء، تذكار منّا.']},
+  {id:'peace',town:'bayda',off:1,name:'عيد الصلح',need:'c9boss',bunt:['#efe7d6','#c9a046','#2f5f8f'],petals:'#ffe9a8',gift:'peacebadge',
+    host:['mubaraka','مباركة','f',{dress:'#ffffff',dressSh:'#e6e0d4',scarf:'#c9a046'}],
+    lines:['عيد الصلح! جاء أهل حصن الريح ضيوفًا علينا، كما يجيء الأخ إلى أخيه.','هذا وسام العيد. أنتما من صنع هذا الصلح.']},
+];
+Object.assign(ITEMS,{
+  rosegarland:{name:'إكليل الورد',slot:'acc',icon:'leaf',col:'#e98aa8',stats:{luk:6,wis:4},price:0,desc:'تذكار من مهرجان الورد في حلّة السدر.'},
+  boatcharm:{name:'تعويذة البحّارة',slot:'acc',icon:'amulet',col:'#2f5f8f',stats:{def:8,luk:6},price:0,desc:'تذكار من مهرجان القوارب في قرية القرم.'},
+  lanternring:{name:'خاتم الفانوس',slot:'acc',icon:'ring',col:'#ffd36b',stats:{wis:12,mp:40},price:0,desc:'تذكار من مهرجان الفوانيس في مدينة الأبراج.'},
+  kharifleaf:{name:'ورقة الخريف',slot:'acc',icon:'leaf',col:'#5f8a44',stats:{hp:140,agi:8},price:0,desc:'تذكار من مهرجان الخريف في عين الضباب.'},
+  peacebadge:{name:'وسام الصلح',slot:'acc',icon:'gem',col:'#c9a046',stats:{atk:12,def:12,luk:10},price:0,desc:'تذكار من عيد الصلح في المدينة البيضاء.'},
+});
+
+/* =========================================================
+   THE CALENDAR
+   ========================================================= */
+const TM_EVERY=4,FEST_EVERY=10;
+const townIdx=id=>TOWNS.findIndex(T=>T.id===id);
+const festOn=(F,d=dayNow())=>(d+F.off)%FEST_EVERY===0&&(!F.need||!!P.flags[F.need]);
+const festOf=(town,d=dayNow())=>FESTS.find(F=>F.town===town&&festOn(F,d))||null;
+const townMarketDay=(town,d=dayNow())=>{const i=townIdx(town);return i>=0&&((d+i)%TM_EVERY===0||!!festOf(town,d));};
+const townMarketOpen=town=>{const h=hourNow();return townMarketDay(town)&&h>=7&&h<(festOf(town)?23:18);};
+const townStallsUp=town=>{const h=hourNow();return townMarketDay(town)&&h>=6.2&&h<(festOf(town)?23.5:18.5);};
+function nextFest(){let best=null;for(const F of FESTS){if(F.need&&!P.flags[F.need])continue;const d=dayNow(),h=hourNow();let k=0;while(!festOn(F,d+k)||(k===0&&h>=23))k++;if(!best||k<best.k)best={F,k};}return best;}
+function calendarLine(){
+  const d=dayNow(),today=TOWNS.filter(T=>placeOpen({id:T.id})&&townMarketDay(T.id,d)).map(T=>AREAS[T.id].name);
+  const fest=FESTS.filter(F=>festOn(F,d)&&placeOpen({id:F.town}));
+  const nf=nextFest(),known=nf&&placeOpen({id:nf.F.town});
+  return `${marketDay(d)?'سوق عين الوادي اليوم صباحًا. ':''}${today.length?`أسواق اليوم: ${today.join('، ')}.`:'لا أسواق في المدن اليوم.'}${fest.length?` واليوم ${fest.map(F=>`${F.name} في ${AREAS[F.town].name}`).join('، ')}!`:known&&nf.k>0?` المهرجان القادم: ${nf.F.name} ${nf.k===1?'غدًا':`بعد ${AR(nf.k)} أيام`}.`:''}`;
+}
+function placeBadge(id){
+  if(id==='village')return marketDay()?' <em class="mk">سوق اليوم</em>':'';
+  const f=festOf(id);if(f)return ` <em class="mk fest">${f.name}</em>`;
+  return townMarketDay(id)?' <em class="mk">سوق اليوم</em>':'';
+}
+
+/* =========================================================
+   WHERE THE STALLS GO: the clearest spots of each town square
+   ========================================================= */
+function clearSpots(sc,n,avoid,minGap){
+  const pl=sc.area.plaza,out=[],obs=avoid.slice();
+  for(const q of NPCS)if(q.home&&q.home.scene===sc.id)obs.push([q.home.x,q.home.y,44]);
+  for(const f of sc.area.features||[])obs.push([f.x,f.y,(f.col||20)+34]);
+  for(const l of sc.area.lamps||[])obs.push([l[0],l[1],30]);
+  if(sc.area.arrive)obs.push([sc.area.arrive.x,sc.area.arrive.y,56]);
+  if(sc.area.inn)obs.push([sc.area.inn.x,sc.area.inn.y,50]);
+  const inHouse=(x,y)=>(sc.area.houses||[]).some(h=>x>h.x-36&&x<h.x+h.w+36&&y>h.base-h.wallH-50&&y<h.base+44);
+  for(let k=0;k<n;k++){
+    let best=null;
+    for(let dy=-.75;dy<=.8;dy+=.08)for(let dx=-.85;dx<=.85;dx+=.06){
+      if(dx*dx+dy*dy>.72)continue;const x=pl.x+dx*pl.rx,y=pl.y+dy*pl.ry;if(inHouse(x,y))continue;
+      let s=Infinity;for(const [ox,oy,r] of obs)s=Math.min(s,Math.hypot(x-ox,y-oy)-r);
+      for(const o of out)s=Math.min(s,Math.hypot(x-o.x,y-o.y)-minGap);
+      s+=-Math.abs(dy)*6; // gently prefer the middle row of the square
+      if(!best||s>best.s)best={x:Math.round(x),y:Math.round(y),s};
+    }
+    out.push(best);obs.push([best.x,best.y,40]);
+  }
+  return out;
+}
+
+/* =========================================================
+   STALLS, SELLERS, HOSTS AND A FESTIVE CROWD
+   ========================================================= */
+const TSTALLS=[],TVEND=[];
+const CROWD_LOOKS=[['f',{dress:'#c0392b',dressSh:'#922b20',scarf:'#1f1a1e'}],['m',{robe:'#e9e2d2',head:'kumma',hw:['#f7f3ea','#a9472a']}],['f',{dress:'#3fa3a0',dressSh:'#2c7a78',scarf:'#2a2230'},true],['m',{robe:'#d6cbb3',hw:['#2f5f8f','#e9c86a','#f3ead8']},true]];
+const CROWD_LINES=[['يا سلام على هالزحمة! من زمان ما شفت المدينة كذا.'],['كل سنة وأنتم بخير!'],['أمي قالت لي ألعب هنا لين تخلص من السوق.'],['جيت من بعيد عشان المهرجان. يستاهل!']];
+TOWNS.forEach(T=>{
+  const sc=AREAS[T.id];if(!sc||!sc.area.plaza)return;
+  const F=FESTS.find(f=>f.town===T.id);
+  const spots=clearSpots(sc,F?2+1+3:2,[],110);
+  ['food','craft'].forEach((kind,k)=>{
+    const s={town:T.id,x:spots[k].x,y:spots[k].y+16,awn:T.awn[k],goods:T.goods[k],open:()=>townMarketOpen(T.id)};
+    TSTALLS.push(s);
+    const [vid,vname,g,o]=T.vendors[k],shopId=`tm_${T.id}_${kind}`;
+    SHOP[shopId]=kind==='food'?{title:`بسطة ${vname}`,sub:`من خيرات ${sc.name}`,tabs:[['buy','شراء'],['sell','بيع']],stock:[T.food[0],...T.stock]}:{title:`بسطة ${vname}`,sub:`صنعة ${sc.name}`,tabs:[['buy','شراء'],['sell','بيع']],stock:[T.craft[0]]};
+    const n=areaNpc(vid,vname,'none',s.x,s.y-16,LK(g,o),{shop:shopId,lines:kind==='food'?[`حيّاكم! هذا من خيرات ${sc.name}، ما تلقونه في مكان ثاني.`]:[`كل قطعة هنا صنعة يد من ${sc.name}.`]});
+    n.home.scene='none';n.tm={town:T.id};TVEND.push(n);
+  });
+  if(F){
+    const [hid,hname,g,o]=F.host,hs=spots[2];
+    const h=areaNpc(hid,hname,'none',hs.x,hs.y,LK(g,o),{lines:F.lines,
+      linesFn:()=>P.flags['fest_'+F.id]?[`${F.name} ما يكتمل إلا بكم. حيّاكم دائمًا.`]:F.lines,
+      onSaid:()=>{if(P.flags['fest_'+F.id])return;P.flags['fest_'+F.id]=1;P.inv[F.gift]=(P.inv[F.gift]||0)+1;SFX.play('itemGet');$('menuDot').hidden=false;
+        notify(`حصلتم على ${ITEMS[F.gift].name}<small>تذكار من ${F.name}</small>`,3.6);achUnlock('fest1');if(FESTS.every(f=>P.flags['fest_'+f.id]))achUnlock('fest5');saveGame();}});
+    h.home.scene='none';h.tm={town:T.id,fest:F.id};TVEND.push(h);
+    for(let c=0;c<3;c++){const p=spots[3+c],[cg,co,child]=CROWD_LOOKS[(c+F.off)%4];
+      const q=areaNpc(`crowd_${F.id}${c}`,child?'طفل من المدينة':'من أهل المدينة','none',p.x,p.y,LK(cg,Object.assign({},co,child?{child:true}:{})),{lines:CROWD_LINES[(c+F.off)%4],dir:['left','right','down'][c%3]});
+      q.home.scene='none';q.tm={town:T.id,fest:F.id};TVEND.push(q);}
+  }
+});
+function tmSync(){
+  for(const n of TVEND){
+    const on=n.tm.fest?(festOf(n.tm.town)?.id===n.tm.fest&&townStallsUp(n.tm.town)):townMarketOpen(n.tm.town)&&WX.rain<.12;
+    const sc=on?n.tm.town:'none';if(n.scene!==sc){n.scene=sc;n.home.scene=sc;n.x=n.home.x;n.y=n.home.y;}
+  }
+}
+
+/* =========================================================
+   HOOKS INTO THE WORLD: drawing, colliders, sounds, notices
+   ========================================================= */
+{const prevD=marketDrawables,prevC=marketColliders;
+  marketDrawables=push=>{prevD(push);if(!scene.area)return;
+    if(townStallsUp(scene.id))for(const s of TSTALLS)if(s.town===scene.id)push({y:s.y-2,x:s.x,draw:(g,t)=>drawStall(g,s,t)});
+    const F=festOf(scene.id);if(F&&townStallsUp(scene.id))festDrawables(F,push);};
+  marketColliders=list=>{prevC(list);if(!scene.area||!townStallsUp(scene.id))return;
+    for(const s of TSTALLS)if(s.town===scene.id)list.push({t:'r',x:s.x-28,y:s.y-8,w:56,h:12,tag:'stall'});};}
+function festPoles(sc){const pl=sc.area.plaza;return [[pl.x-pl.rx*.95,pl.y-pl.ry*.7],[pl.x+pl.rx*.95,pl.y-pl.ry*.7],[pl.x-pl.rx*.95,pl.y+pl.ry*.95],[pl.x+pl.rx*.95,pl.y+pl.ry*.95]].map(([x,y])=>[Math.round(x),Math.round(y)]);}
+function festDrawables(F,push){
+  const P4=festPoles(scene);
+  P4.forEach(([x,y],i)=>push({y,x,draw:(g,t)=>{
+    softShadow(g,x,y+2,6,2,.3);g.fillStyle='#6b4a2b';g.fillRect(x-1.5,y-70,3,70);g.fillStyle=F.bunt[0];circ(g,x,y-71,2.6);
+    if(i%2)festString(g,P4[i-1][0],P4[i-1][1]-64,x,y-64,F,t);
+  }}));
+}
+function festString(g,x0,y0,x1,y1,F,t){
+  const n=Math.max(6,Math.round((x1-x0)/16)),sag=14;
+  const pt=k=>{const u=k/n;return [x0+(x1-x0)*u,y0+(y1-y0)*u+Math.sin(u*Math.PI)*sag];};
+  g.strokeStyle='rgba(60,40,24,.8)';g.lineWidth=.9;g.beginPath();for(let k=0;k<=n;k++){const [x,y]=pt(k);k?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
+  const night=nightAmount();
+  for(let k=0;k<n;k++){const [ax,ay]=pt(k),[bx,by]=pt(k+1),mx=(ax+bx)/2,my=(ay+by)/2,sw=Math.sin(t*2.2+k)*1.2;
+    g.fillStyle=F.bunt[k%F.bunt.length];g.beginPath();g.moveTo(ax+1,ay);g.lineTo(bx-1,by);g.lineTo(mx+sw,my+8);g.closePath();g.fill();
+    if(night>.25&&k%2===0){const f=.8+.2*Math.sin(t*6+k);g.fillStyle='#ffd36b';circ(g,mx,my+1,1.8);glow(g,mx,my+1,14,'255,200,110',.5*night*f);}}
+}
+let tmChatT=1,tmWasScene='';
+function townMarketTick(dt){
+  tmSync();
+  if(!scene.area||scene.area.kind!=='town'||state!=='play'){tmWasScene=scene.id;return;}
+  const id=scene.id,F=festOf(id),open=townMarketOpen(id);
+  if(id!==tmWasScene){tmWasScene=id;const key='tm'+id+dayNow();
+    if(open&&!WX.told[key]){WX.told[key]=1;notify(F?`اليوم ${F.name}!<small>البسطات والاحتفال في ساحة ${scene.name}${F.need?'':''}</small>`:`اليوم يوم السوق في ${scene.name}<small>البسطات في الساحة حتى السادسة مساءً</small>`,3.6);}}
+  if(!open||WX.rain>.12)return;
+  const pl=scene.area.plaza,d=Math.hypot(hero.x-pl.x,(hero.y-pl.y)*1.2),vol=clamp(1-d/420,0,1)*(F?1:.7);
+  if((tmChatT-=dt)<=0){tmChatT=(F?.35:.6)+Math.random()*1.2;if(vol>0)SFX.play('chatter',{pan:clamp((pl.x-hero.x)/240,-1,1),vol});}
+}
+/* rose petals and soft confetti drift over the square on festival days */
+function drawFestAir(g){
+  if(!scene.area||!fxOn())return;const F=festOf(scene.id);if(!F||!F.petals||!townStallsUp(scene.id))return;
+  const pl=scene.area.plaza,t=time;g.fillStyle=F.petals;
+  for(let i=0;i<26;i++){const k=(t*.07+i*.618)%1,x=pl.x-pl.rx*1.3+((i*97)%(pl.rx*2.6))+Math.sin(t*.9+i)*14,y=pl.y-pl.ry*1.6+k*pl.ry*3.2;
+    g.globalAlpha=.85*Math.sin(k*Math.PI);g.save();g.translate(x,y);g.rotate(t*1.5+i);ell(g,0,0,2.2,1.2);g.fill();g.restore();}
+  g.globalAlpha=1;
+}
+{const prevAir=drawAirFeel;drawAirFeel=g=>{prevAir(g);drawFestAir(g);};}
+
+/* ---------- achievements ---------- */
+ACH.push(
+  {id:'fest1',name:'ضيف المهرجان',desc:'احضر أول مهرجان في المدن العشر وخذ تذكاره.',flag:true},
+  {id:'fest5',name:'رفيق المهرجانات',desc:'احضر المهرجانات الخمسة كلها.',flag:true,prog:()=>[FESTS.filter(f=>P.flags['fest_'+f.id]).length,FESTS.length]},
+);
+
+// ---- src/battle/war-visuals.js ----
+// مشاهد الحرب: جيوش على الأفق وأعلام المدن، أسوار المدينة البيضاء في الحصار، دخان وجمر وسهام في السماء، وشريط يعرض الموجة الحالية
+
+const WAR_WAVES={
+  plain:['جنود المدينتين يتقدمون من الجهتين!','كلاب الحرب تنطلق في السهل!','آلات الحصار وصقور الحرب تدخل المعركة!','قائد الكتيبة يتقدم بنفسه!'],
+  siege:['جيش الظلال يهاجم البوابة!','آلات الحصار تضرب الأسوار!','الصقور والشرر فوق الأسوار!','القائد وآلات الحصار معًا!','حارس الكسوف يقود الهجوم الأخير!'],
+};
+const WAR_LOOK={
+  plain:{left:{body:'#3a4652',flags:['#4a5a6a','#a8322a']},right:{body:'#d6cbb3',flags:['#efe7d6','#c9a046']},smoke:'70,62,54'},
+  siege:{left:{body:'#2a1218',flags:['#140608','#8a2a3a']},right:{body:'#d6cbb3',flags:['#2f5f8f','#c9a046']},smoke:'50,36,40',walls:true},
+};
+const isWar=()=>!!(B&&B.arena==='war'&&ARENA_RUN&&ARENA_RUN.war);
+
+/* ---------- the next wave is announced with what is coming ---------- */
+warBout=function(){
+  const W=WARS[ARENA_RUN.id],i=ARENA_RUN.i,line=(WAR_WAVES[ARENA_RUN.id]||[])[i]||'';
+  SFX.play(i===W.waves.length-1?'bossIntro':'crowd');
+  showToast('note',`${W.name}: الموجة ${AR(i+1)} من ${AR(W.waves.length)}<small>${line}</small>`,2.2);
+  setTimeout(()=>startEncounter({types:W.waves[i].slice(),arena:'war'}),900);
+};
+
+/* ---------- the battlefield painted behind the fight (baked once with the backdrop) ---------- */
+{const prevBg=battleBackdrop;
+  battleBackdrop=function(){
+    const cv=prevBg();
+    if(!isWar()||cv.__war)return cv;
+    cv.__war=1;paintWarfield(cv.getContext('2d'),cv.width,cv.height,WAR_LOOK[ARENA_RUN.id]||WAR_LOOK.plain);
+    return cv;
+  };}
+function paintWarfield(g,w,h,L){
+  const {sc,oy}=stageDims(),d=view.dpr,u=d*sc,hz=(oy+150*sc)*d,R=mulberry(77);
+  // smoke columns rising from far fires
+  for(let i=0;i<5;i++){const x=w*(.08+i*.21+R()*.06),top=hz-(110+R()*60)*u,wd=(16+R()*14)*u;
+    const gr=g.createLinearGradient(0,top,0,hz);gr.addColorStop(0,`rgba(${L.smoke},0)`);gr.addColorStop(1,`rgba(${L.smoke},.8)`);g.fillStyle=gr;
+    g.beginPath();g.moveTo(x-wd*.4,hz-8*u);g.bezierCurveTo(x-wd,hz-50*u,x+wd*.3,top+40*u,x+wd*1.4,top);g.lineTo(x+wd*2.2,top+10*u);g.bezierCurveTo(x+wd,top+50*u,x+wd*.9,hz-50*u,x+wd*.5,hz-8*u);g.closePath();g.fill();
+    const fg=g.createRadialGradient(x,hz-6*u,0,x,hz-6*u,14*u);fg.addColorStop(0,'rgba(255,150,60,.75)');fg.addColorStop(1,'rgba(255,120,40,0)');g.fillStyle=fg;g.fillRect(x-14*u,hz-20*u,28*u,28*u);}
+  // the white city's walls behind the party during the siege
+  if(L.walls){const x0=w*.6,top=hz-58*u;
+    g.fillStyle='#d9d0bf';g.fillRect(x0,top,w-x0,58*u);g.fillStyle='#efe7d6';g.fillRect(x0,top,w-x0,6*u);
+    g.fillStyle='#bfb4a0';for(let x=x0;x<w;x+=12*u)g.fillRect(x,top-7*u,7*u,7*u);
+    for(const tx of [x0+20*u,w*.82,w-14*u]){g.fillStyle='#e6dccb';g.fillRect(tx-12*u,top-30*u,24*u,88*u);g.fillStyle='#c9bfa8';for(let k=0;k<3;k++)g.fillRect(tx-12*u+k*9*u,top-37*u,6*u,7*u);
+      g.fillStyle='#3a2a1c';rr(g,tx-3*u,top-16*u,6*u,10*u,3*u);g.fill();
+      g.fillStyle='#6b4a2b';g.fillRect(tx-.6*u,top-58*u,1.2*u,22*u);g.fillStyle=L.right.flags[0];poly(g,[tx,top-58*u,tx+14*u,top-54*u,tx,top-49*u]);g.fillStyle=L.right.flags[1];g.fillRect(tx,top-55*u,5*u,2*u);}
+    g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x0,hz-14*u,w-x0,14*u);
+    // siege towers on the far left
+    for(const tx of [w*.06,w*.22]){g.fillStyle='#4a3424';g.fillRect(tx-9*u,hz-64*u,18*u,62*u);g.strokeStyle='#2a1c12';g.lineWidth=1.2*u;g.beginPath();for(let k=0;k<5;k++){g.moveTo(tx-9*u,hz-(12+k*12)*u);g.lineTo(tx+9*u,hz-(6+k*12)*u);}g.stroke();
+      g.fillStyle=L.left.flags[1];poly(g,[tx,hz-78*u,tx+12*u,hz-74*u,tx,hz-70*u]);g.fillStyle='#2a1c12';g.fillRect(tx-.6*u,hz-78*u,1.2*u,14*u);}
+  }
+  // two armies along the horizon, banners raised
+  const army=(x0,x1,col,flags,dir)=>{
+    for(let row=0;row<2;row++){const base=hz-(row?10:2)*u,step=(row?6.2:7.4)*u;
+      for(let x=x0+(row?3*u:0);x<x1;x+=step*(.85+R()*.3)){const s=(row?.8:1)*u,bob=R()*1.5*u;
+        g.fillStyle=col;g.fillRect(x-1.5*s,base-9*s-bob,3*s,8*s);circ(g,x,base-10.6*s-bob,1.7*s);
+        g.strokeStyle=col;g.lineWidth=.8*s;g.beginPath();g.moveTo(x+2*s*dir,base-4*s-bob);g.lineTo(x+(2+3*dir)*s,base-20*s-bob);g.stroke();}}
+    for(let x=x0+12*u;x<x1;x+=(34+R()*16)*u){const top=hz-34*u;g.fillStyle='#2a1c12';g.fillRect(x-.6*u,top,1.2*u,32*u);
+      g.fillStyle=flags[0];poly(g,[x,top,x+13*u*dir,top+3*u,x,top+8*u]);g.fillStyle=flags[1];g.fillRect(x,top+3*u,(dir>0?6:-6)*u,1.6*u);}
+  };
+  army(0,w*(L.walls?.38:.36),L.left.body,L.left.flags,1);
+  army(w*(L.walls?.6:.64),w,L.right.body,L.right.flags,-1);
+  // churned earth and dust in the middle of the field
+  const dg=g.createLinearGradient(0,hz-30*u,0,hz+10*u);dg.addColorStop(0,'rgba(190,160,120,0)');dg.addColorStop(1,'rgba(190,160,120,.35)');g.fillStyle=dg;g.fillRect(0,hz-30*u,w,40*u);
+}
+
+/* ---------- moving parts: embers, drifting smoke, volleys of arrows ---------- */
+{const prevAura=drawBossAura;
+  drawBossAura=function(g){prevAura(g);if(isWar())drawWarAir(g);};}
+function drawWarAir(g){
+  const W=canvas.width,H=canvas.height,d=view.dpr,t=time,{oy,sc}=stageDims(),hz=(oy+150*sc)*d,fx=fxOn();
+  g.save();g.setTransform(1,0,0,1,0,0);
+  // arrows: a volley every few seconds from each side, high in the sky
+  for(let side=0;side<2;side++){const per=4.2,ph=(t+side*2.1)%per,q=ph/1.6;if(q>1)continue;
+    for(let i=0;i<(fx?9:5);i++){const k=Math.min(1,Math.max(0,q-i*.025)),x0=side?W*1.05:-W*.05,x1=side?W*.3:W*.7,x=x0+(x1-x0)*k+i*9*d*(side?1:-1),y=hz*.85-Math.sin(k*Math.PI)*hz*.55+i*4*d;
+      if(k<=0||k>=1)continue;const ang=Math.atan2(-Math.cos(k*Math.PI)*hz*.55*Math.PI,(x1-x0));
+      g.save();g.translate(x,y);g.rotate(ang);g.strokeStyle='rgba(40,28,18,.85)';g.lineWidth=1.3*d;g.beginPath();g.moveTo(-9*d,0);g.lineTo(9*d,0);g.stroke();
+      g.fillStyle='rgba(40,28,18,.85)';poly(g,[9*d,0,5*d,-2*d,5*d,2*d]);g.fillStyle='rgba(230,220,200,.8)';poly(g,[-9*d,0,-6*d,-2.4*d,-5*d,0]);g.restore();}}
+  // embers rising from the fires
+  if(fx)for(let i=0;i<22;i++){const k=(t*.13+i*.37)%1,x=((i*173.3+Math.sin(t*.8+i)*30*d)%W+W)%W,y=hz-k*hz*.9;
+    g.fillStyle=`rgba(255,${150+((i*37)%80)},60,${.8*(1-k)})`;g.fillRect(x,y,1.8*d,1.8*d);}
+  // a low drifting haze
+  if(fx){g.fillStyle='rgba(120,100,80,.08)';for(let i=0;i<3;i++){const x=((t*14*d+i*W*.4)%(W*1.4))-W*.2;ell(g,x,hz-6*d,W*.25,18*d);g.fill();}}
+  g.restore();
+}
+
+/* ---------- the wave bar at the top of the screen ---------- */
+const warBar=document.createElement('div');warBar.id='warBar';warBar.hidden=true;battleEl.appendChild(warBar);
+function warBarSync(){
+  const on=isWar();
+  if(!on){if(!warBar.hidden)warBar.hidden=true;return;}
+  const Wd=WARS[ARENA_RUN.id],n=Wd.waves.length,i=ARENA_RUN.i,key=ARENA_RUN.id+i;
+  if(warBar.dataset.k!==key){warBar.dataset.k=key;
+    warBar.innerHTML=`<b>${Wd.name}</b><span>الموجة ${AR(i+1)} من ${AR(n)}</span><i>${Array.from({length:n},(_,k)=>`<em class="${k<i?'done':k===i?'now':''}"></em>`).join('')}</i>`;}
+  warBar.hidden=false;
+}
+{const prevRB=renderBattle;renderBattle=function(){prevRB();warBarSync();};}
 
 // ---- src/boot.js ----
 // التشغيل

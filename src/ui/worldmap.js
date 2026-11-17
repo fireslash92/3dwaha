@@ -21,7 +21,7 @@ let mapEl=null;
 function ensureMapEl(){
   if(mapEl)return mapEl;
   mapEl=document.createElement('div');mapEl.id='worldMap';mapEl.className='overlay';mapEl.hidden=true;mapEl.setAttribute('role','dialog');mapEl.setAttribute('aria-label','خريطة القوافل');
-  mapEl.innerHTML=`<div class="map-panel"><div class="map-head"><div><b>خريطة القوافل</b><small>اختر وجهة زرتها من قبل، وستأخذك القافلة إليها</small></div><button type="button" class="btn ghost" data-mapclose>إغلاق</button></div><div class="map-wrap"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div class="map-pins"></div></div></div>`;
+  mapEl.innerHTML=`<div class="map-panel"><div class="map-head"><div><b>خريطة القوافل</b><small>اختر وجهة زرتها من قبل، وستأخذك القافلة إليها</small><small class="cal"></small></div><button type="button" class="btn ghost" data-mapclose>إغلاق</button></div><div class="map-wrap"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div class="map-pins"></div></div></div>`;
   gameEl.appendChild(mapEl);
   mapEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.mapclose!==undefined){closeWorldMap();return;}
@@ -42,9 +42,10 @@ function mapSvg(){
 function renderWorldMap(){
   const el=ensureMapEl(),here=scene.interior?'village':scene.id;
   el.querySelector('svg').innerHTML=mapSvg();
+  {const cal=el.querySelector('.cal');if(cal&&typeof calendarLine==='function')cal.textContent=calendarLine();}
   el.querySelector('.map-pins').innerHTML=PLACES.map(p=>{
     const open=placeOpen(p),known=placeKnown(p),cur=p.id===here||(p.id==='village'&&SCENES[here]&&!SCENES[here].area);
-    return `<button type="button" class="pin${open?' open':''}${cur?' here':''}" data-place="${p.id}" style="left:${p.x}%;top:${p.y}%"${open?'':' aria-disabled="true"'}><i></i><span>${known?p.name:'؟؟؟'}${cur?' <em>أنت هنا</em>':''}${!known?` <em>الفصل ${AR(p.ch)}</em>`:!open?' <em>لم تزرها بعد</em>':''}</span></button>`;}).join('');
+    return `<button type="button" class="pin${open?' open':''}${cur?' here':''}" data-place="${p.id}" style="left:${p.x}%;top:${p.y}%"${open?'':' aria-disabled="true"'}><i></i><span>${known?p.name:'؟؟؟'}${cur?' <em>أنت هنا</em>':''}${!known?` <em>الفصل ${AR(p.ch)}</em>`:!open?' <em>لم تزرها بعد</em>':''}${open&&typeof placeBadge==='function'?placeBadge(p.id):''}</span></button>`;}).join('');
 }
 function openWorldMap(){
   if(state!=='play')return;

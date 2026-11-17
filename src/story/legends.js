@@ -79,7 +79,7 @@ LEGENDS.forEach(L=>{
   };}
 
 /* ---------- the storyteller who knows the old seals ---------- */
-areaNpc('najma','الراوية نجمة','bayda',770,600,LK('f',{dress:'#2a3266',dressSh:'#1f2550',emb:'#ffe36a',emb2:'#ffffff',scarf:'#141a3a',scarfSh:'#0a0e22',scarfTrim:'#ffe36a',sirwal:'#ffe36a',skin:'#b98a62'}),{
+areaNpc('rawiya','الراوية نجمة','bayda',770,600,LK('f',{dress:'#2a3266',dressSh:'#1f2550',emb:'#ffe36a',emb2:'#ffffff',scarf:'#141a3a',scarfSh:'#0a0e22',scarfTrim:'#ffe36a',sirwal:'#ffe36a',skin:'#b98a62'}),{
   linesFn:()=>{
     if(!P.flags.c9boss)return ['أنا نجمة، أروي الحكايات للأطفال في الساحة.','حكايتكما لم تكتمل بعد. عودا إليّ حين ينتهي الكسوف.'];
     if(P.flags.leg_star)return ['صارت حكايتكما أطول حكاية أرويها.','الأطفال يطلبونها كل ليلة: الغول، والتنين، والمارد، والوعل، والظل… وأنتما.'];

@@ -103,7 +103,7 @@ function marketTick(dt){
   if(chatterT<=0){chatterT=.5+Math.random()*1.4;if(vol>0)SFX.play('chatter',{pan:clamp((STALLS[(Math.random()*3)|0].x-hero.x)/240,-1,1),vol});}
 }
 function drawStall(g,s,t){
-  const x=s.x,y=s.y,shut=WX.rain>.12||!marketOpen();
+  const x=s.x,y=s.y,shut=WX.rain>.12||!(s.open?s.open():marketOpen());
   softShadow(g,x,y+4,34,7,.35);
   // posts and table
   g.fillStyle='#6b4a2b';[-27,25].forEach(dx=>{g.fillRect(x+dx,y-84,3,84);});
@@ -125,6 +125,12 @@ function drawStall(g,s,t){
     g.fillStyle='#9a7a52';g.beginPath();g.moveTo(x+6,y-14);g.lineTo(x+16,y-14);g.lineTo(x+14,y-22);g.lineTo(x+8,y-22);g.closePath();g.fill();g.fillStyle='#6b4a2b';ell(g,x+11,y-22,5,1.8);g.fill();
     g.fillStyle='#f3ead8';for(let i=0;i<5;i++)circ(g,x+20+(i%3)*2.6,y-16-(i>2?2:0),1.3);
     if(fxOn())for(let i=0;i<4;i++){const q=(t*.35+i/4)%1;g.fillStyle=`rgba(235,230,220,${.45*(1-q)})`;circ(g,x+11+Math.sin(t*1.5+i*2)*3*q,y-26-q*22,2+q*3);}
+  }else if(s.goods==='fruit'){
+    [['#c0392b',-18],['#e07a2a',-6],['#8fb03a',6],['#7a2f5a',18]].forEach(([c,dx],k)=>{g.fillStyle='#9a7a52';ell(g,x+dx,y-15,6.5,2.4);g.fill();g.fillStyle=c;for(let i=0;i<4;i++)circ(g,x+dx-3+(i%2)*4+(i>1?2:0),y-17-(i>1?3.2:0),2.4);g.fillStyle='rgba(255,255,255,.35)';circ(g,x+dx-3.6,y-18,.8);});
+  }else if(s.goods==='craft'){
+    [['#a8322a',-20],['#2f5f8f',-12],['#c9a046',-4]].forEach(([c,dx])=>{g.fillStyle=c;rr(g,x+dx,y-22,7,9,3);g.fill();g.fillStyle='rgba(255,255,255,.25)';g.fillRect(x+dx+1,y-20,5,1.2);});
+    g.fillStyle='#b5703f';ell(g,x+12,y-18,6,5);g.fill();g.fillStyle='#8a5530';ell(g,x+12,y-23,3.4,1.4);g.fill();g.fillStyle='#e9dcc0';g.fillRect(x+7,y-18,10,1.2);
+    g.fillStyle='#d9c9a6';ell(g,x+23,y-15,4,2);g.fill();
   }else{
     g.fillStyle='#6f8a3c';ell(g,x-12,y-16,13,3.6);g.fill();ell(g,x+12,y-16,13,3.6);g.fill();
     [[-16,'#9fb7a8'],[-8,'#7d8f6a'],[8,'#7aa6b8'],[16,'#9fb7a8']].forEach(([dx,c])=>{g.save();g.translate(x+dx,y-18);g.rotate(dx>0?.2:-.2);g.fillStyle=c;ell(g,0,0,6,2.2);g.fill();g.beginPath();g.moveTo(-5,0);g.lineTo(-8,-2);g.lineTo(-8,2);g.fill();g.restore();});
@@ -132,3 +138,5 @@ function drawStall(g,s,t){
   }
 }
 function marketDrawables(push){if(!stallsUp())return;for(const s of STALLS)push({y:s.y-2,x:s.x,draw:(g,t)=>drawStall(g,s,t)});}
+
+{const prevTick=marketTick;marketTick=dt=>{prevTick(dt);if(typeof townMarketTick==='function')townMarketTick(dt);};}

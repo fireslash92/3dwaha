@@ -50,5 +50,7 @@
  "src/ui/achievements.js",
  "src/ui/pets.js",
  "src/story/legends.js",
+ "src/world/town-markets.js",
+ "src/battle/war-visuals.js",
  "src/boot.js"
 ]

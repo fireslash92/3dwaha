@@ -61,6 +61,7 @@
  "src/gl/people.js",
  "src/gl/world.js",
  "src/gl/monsters3d.js",
+ "src/gl/bosses3d.js",
  "src/gl/battle3d.js",
  "src/gl/race3d.js",
  "src/gl/dive3d.js",

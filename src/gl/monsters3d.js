@@ -20,6 +20,7 @@ const CLASSIC={
 function monsterSpec(e){
   const d=e.d,c=CLASSIC[e.type];
   if(c)return {kind:c[0],p:c[1],o:c[2],key:e.type};
+  if(d.look&&MON3D[d.look])return {kind:d.look,p:d.pal||{},o:d.opt||{},key:d.look+JSON.stringify(d.pal||{})+JSON.stringify(d.opt||{})};
   if(d.art&&MON3D[d.art])return {kind:d.art,p:d.pal||{},o:d.opt||{},key:d.art+JSON.stringify(d.pal||{})+JSON.stringify(d.opt||{})};
   return null;
 }
@@ -107,16 +108,70 @@ const MON3D={
     return {body:a,anim(m,t){m.lift.rotation.z=Math.sin(t*2.4)*.07;m.lift.position.y=Math.sin(t*2.4)*.6;}};
   },
 };
+Object.assign(MON3D,{
+  insect(p){
+    const Y=hx(p.body,'#e9b33c'),K=hx(p.dark,'#2a2018'),a=[shp(sph(1,10),Y,-12,0,0,{s:[24,17,16]}),shp(sph(1,8),K,-6,0,0,{s:[4,17.6,16.6]}),shp(sph(1,8),K,-15,0,0,{s:[4,16,15]}),shp(cyl(12,0,8,6),K,-27,-2,0,{r:[0,0,Math.PI/2+.25]}),
+      shp(sph(1,8),K,4,2,0,{s:[13,11,11]}),shp(sph(1,8),Y,13,4,0,{s:[11,11,12]}),shp(sph(5,6),'#1a1a1a',17,6,4.4),shp(sph(5,6),'#1a1a1a',17,6,-4.4),shp(cyl(10,.5,1,3),K,15,12,3,{r:[.4,0,-.3]}),shp(cyl(10,.5,1,3),K,15,12,-3,{r:[-.4,0,-.3]})];
+    for(let i=0;i<3;i++)[-1,1].forEach(s=>a.push(shp(cyl(12,.8,1.4,3),K,1+i*4,-6,s*4,{r:[s*.5,0,.2]})));
+    const wing=s=>()=>[shp(sph(1,8),'#dfeaf2',-4,0,s*12,{s:[20,1.4,24]})];
+    return {body:a,y:44,limbs:[[2,8,3,wing(1)],[2,8,-3,wing(-1)]],wingMat:true,anim(m,t){const w=Math.sin(t*30)*.5;m.limbs[0].rotation.x=-w-.25;m.limbs[1].rotation.x=w+.25;m.lift.position.y=44+Math.sin(t*4)*4;}};
+  },
+  mushroom(p){
+    const G=hx(p.glow,'#5adca0'),C=hx(p.core,'#c8ffe6'),a=[shp(cyl(26,11,15,10),'#e6f0e8',0,13,0),shp(sph(1,12),G,0,30,0,{s:[48,24,48]}),shp(sph(1,10),C,0,26,0,{s:[40,8,40]}),
+      shp(sph(4,6),hx(p.eye,'#0a2a1a'),7,15,5),shp(sph(4,6),hx(p.eye,'#0a2a1a'),7,15,-5)];
+    [[-12,40,8],[6,42,-10],[10,38,12],[-6,43,-4]].forEach(q=>a.push(shp(sph(6,6),C,q[0],q[1],q[2])));
+    [[-18,6,10,.6],[16,5,-12,.5]].forEach(([x,h,z,s])=>{a.push(shp(cyl(h*2,4*s,5*s,6),'#e6f0e8',x,h,z),shp(sph(1,8),G,x,h*2,z,{s:[18*s,10*s,18*s]}));});
+    return {body:a,glow:G,anim(m,t){const s=Math.sin(t*2.4)*.04;m.lift.scaling.set(1+s,1-s,1+s);if(m.halo){m.halo.position.y=30;m.halo.scaling.setAll(80*(.8+.2*Math.sin(t*3)));m.halo.visibility=.5;}}};
+  },
+  treant(p){
+    const B=hx(p.body,'#6b4a2b'),L=hx(p.light,'#8a6a3e'),D=hx(p.dark,'#3f2a18'),G=hx(p.crystal,'#5f8a44'),E=hx(p.eyeGlow,'#c8ff78'),a=[
+      shp(cyl(52,22,30,8),B,0,26,0),shp(cyl(52,10,12,6),L,-8,28,-10),shp(sph(5,6),E,13,44,5),shp(sph(5,6),E,13,44,-5),shp(boxm(5,3,16),D,14,36,0),
+      shp(ico(26,1),G,-2,66,0),shp(ico(18,1),G,-18,58,8),shp(ico(17,1),G,14,60,-8),shp(ico(14,1),'#7aa04e',0,80,-4)];
+    for(let i=0;i<5;i++){const an=i/5*TAU;a.push(shp(cyl(20,3,7,5),D,Math.cos(an)*14,4,Math.sin(an)*12,{r:[Math.sin(an)*.9,0,-Math.cos(an)*.9]}));}
+    const arm=s=>()=>[shp(cyl(30,4,7,5),B,0,-12,0),shp(cyl(14,1.6,3.4,4),D,4,-28,s*3,{r:[0,0,-.6]}),shp(cyl(12,1.6,3,4),D,-3,-28,-s*3,{r:[0,0,.5]}),shp(ico(9,1),G,0,-4,s*4)];
+    return {body:a,flat:true,limbs:[[0,46,24,arm(1)],[0,46,-24,arm(-1)]],anim(m,t){m.limbs[0].rotation.x=.4+Math.sin(t*1.6)*.15;m.limbs[1].rotation.x=-.4-Math.sin(t*1.6)*.15;m.lift.rotation.z=Math.sin(t*1.6)*.03;}};
+  },
+  frog(p){
+    const B=hx(p.body,'#4f8a3a'),L=hx(p.light,'#8ac46a'),D=hx(p.dark,'#2f5a26'),a=[shp(sph(1,10),B,0,13,0,{s:[38,24,32]}),shp(sph(1,8),L,6,9,0,{s:[24,13,24]}),
+      shp(sph(11,8),B,10,25,7),shp(sph(11,8),B,10,25,-7),shp(sph(7,6),'#fff6d0',13,28,8),shp(sph(7,6),'#fff6d0',13,28,-8),shp(sph(3.6,5),'#1c120a',15.6,28,8.4),shp(sph(3.6,5),'#1c120a',15.6,28,-8.4),
+      shp(sph(1,8),D,17,13,0,{s:[5,2,18]}),shp(sph(1,8),D,-10,5,12,{s:[20,9,10]}),shp(sph(1,8),D,-10,5,-12,{s:[20,9,10]}),shp(sph(1,6),D,12,2,10,{s:[10,3,7]}),shp(sph(1,6),D,12,2,-10,{s:[10,3,7]})];
+    for(let i=0;i<5;i++)a.push(shp(sph(4,5),D,-10+i*5,24-((i*3)%5),((i%2)?6:-6)));
+    return {body:a,anim(m,t){const h=Math.max(0,Math.sin(t*2.2));m.lift.position.y=h*h*6;m.lift.scaling.set(1,1+Math.sin(t*2.2)*.05,1);}};
+  },
+  heron(p){
+    const B=hx(p.body,'#c9d1d6'),W=hx(p.wing,'#8a9aa6'),D=hx(p.dark,'#4a5a66'),a=[shp(sph(1,10),B,-4,50,0,{s:[30,18,16]}),shp(sph(1,8),W,-8,52,0,{s:[24,12,17]}),shp(cyl(12,0,7,5),W,-22,48,0,{r:[0,0,Math.PI/2+.3]}),
+      shp(cyl(28,3,5,6),B,8,66,0,{r:[0,0,-.32]}),shp(sph(1,8),B,13,80,0,{s:[11,9,9]}),shp(cyl(18,0,3.4,5),hx(p.beak,'#e9a23a'),24,79,0,{r:[0,0,-Math.PI/2]}),
+      shp(sph(2.6,5),hx(p.eye,'#ffcc33'),15,82,3.4),shp(sph(2.6,5),hx(p.eye,'#ffcc33'),15,82,-3.4),shp(cyl(12,0,2,3),D,4,86,0,{r:[0,0,1.2]})];
+    const leg=()=>[shp(cyl(42,1.6,1.8,4),D,0,-21,0),shp(sph(1,5),D,3,-42,0,{s:[8,1.4,5]})];
+    return {body:a,limbs:[[-2,42,4,leg],[-2,42,-4,leg]],anim(m,t){m.limbs[0].rotation.z=Math.sin(t*1.4)*.08;m.limbs[1].rotation.z=-Math.sin(t*1.4)*.08;m.lift.position.y=Math.sin(t*1.4)*.6;}};
+  },
+  drake(p,o){return winged(p,o,false);},
+  griffin(p,o){return winged(p,o,true);},
+});
+// shadow drake and griffin: a four-legged body with two big wings
+function winged(p,o,beak){
+  const B=hx(p.body,'#3a1a22'),Be=hx(p.belly,'#6a2a3a'),W=hx(p.wing,'#2a0e14'),D=hx(p.dark,'#140608'),E=hx(p.eye,'#ffcc33'),Bk=hx(p.beak,'#e9c86a'),a=[
+    shp(sph(1,10),B,0,34,0,{s:[56,26,26]}),shp(sph(1,8),Be,6,28,0,{s:[36,13,20]}),shp(cyl(24,8,12,7),B,24,50,0,{r:[0,0,-.75]}),shp(sph(1,10),beak?Be:B,34,62,0,{s:[20,17,16]}),
+    shp(sph(4.4,6),E,40,66,6),shp(sph(4.4,6),E,40,66,-6),shp(sph(2,5),'#1c120a',42,66,7),shp(sph(2,5),'#1c120a',42,66,-7),
+    beak?shp(cyl(14,0,8,5),Bk,47,58,0,{r:[0,0,-Math.PI/2-.4]}):shp(sph(1,8),B,46,58,0,{s:[16,9,11]}),
+    shp(cyl(40,1,7,6),B,-38,34,0,{r:[0,0,1.25]})];
+  if(beak)a.push(shp(sph(1,8),Be,26,56,0,{s:[16,18,20]}),shp(cyl(10,0,5,4),Be,28,74,5,{r:[0,0,-.3]}),shp(cyl(10,0,5,4),Be,28,74,-5,{r:[0,0,-.3]}),shp(sph(7,6),Bk,-56,40,0));
+  else [-12,0,12].forEach((x,i)=>a.push(shp(cyl(10,0,7,4),D,x,48-i,0)),a.push(shp(cyl(16,0,4.4,5),Bk,30,74,6,{r:[0,0,.5]}),shp(cyl(16,0,4.4,5),Bk,30,74,-6,{r:[0,0,.5]})));
+  const leg=()=>[shp(cyl(22,6,5,6),D,0,-11,0),shp(sph(1,5),D,2,-22,0,{s:[9,3.4,7]})],wing=s=>()=>[shp(sph(1,8),W,-6,4,s*26,{s:[30,3,46]}),shp(sph(1,6),D,-16,4,s*48,{s:[18,2.4,20]})];
+  return {body:a,limbs:[[-20,24,8,leg],[-12,24,-8,leg],[16,24,8,leg],[22,24,-8,leg],[0,44,8,wing(1)],[0,44,-8,wing(-1)]],
+    anim(m,t){const r=Math.sin(t*5)*.14;for(let i=0;i<4;i++)m.limbs[i].rotation.z=i%2?r:-r;const w=Math.sin(t*3)*.4;m.limbs[4].rotation.x=-w-.35;m.limbs[5].rotation.x=w+.35;m.lift.position.y=Math.sin(t*3)*1.4;}};
+}
 function makeMonster3D(e){
   const sp=monsterSpec(e);if(!sp)return null;
-  let def;try{def=MON3D[sp.kind](sp.p,sp.o);}catch(_){return null;}
+  let def;try{def=MON3D[sp.kind](sp.p,sp.o,e);}catch(err){console.warn('monster model',sp.kind,err);return null;}
   const sc=GL.scene,root=new BABYLON.TransformNode('mon',sc),lift=new BABYLON.TransformNode('ml',sc);lift.parent=root;if(def.y)lift.position.y=def.y;
   const mk=(items,key)=>{const m=protoMesh(PROTO[key]||(PROTO[key]=makeProto(items(),!!def.flat)),'mon',GL.mats.people);m.parent=lift;glCast(m);return m;};
-  const m={root,lift,anim:def.anim,scale:(sp.o.scale||1)*1.1,limbs:[]};
+  const m={root,lift,anim:def.anim,faceCam:!!def.faceCam,scale:(sp.o.scale||1)*1.1,limbs:[]};
   mk(()=>def.body,'m3'+sp.key);
   (def.limbs||[]).forEach(([x,y,z,items],i)=>{const l=mk(items,'m3'+sp.key+'L'+i);l.position.set(x,y,z);m.limbs.push(l);});
   if(def.glow){const gm=new BABYLON.StandardMaterial('mglow',sc);gm.emissiveColor=col3(def.glow);gm.opacityTexture=GL.glowTex;gm.disableLighting=true;gm.alphaMode=BABYLON.Engine.ALPHA_ADD;gm.disableDepthWrite=true;gm.backFaceCulling=false;gm.fogEnabled=false;
-    const h=MB().CreatePlane('halo',{size:1},sc);h.material=gm;h.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;h.parent=lift;m.halo=h;m.gm=gm;}
+    const h=MB().CreatePlane('halo',{size:1},sc);h.material=gm;h.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;h.parent=lift;m.halo=h;m.gm=gm;m.glowCol=def.glow;}
+  if(typeof bossExtras==='function'&&(def.eyes||def.sun||def.blade||def.flame))bossExtras(m,def,e);
   return m;
 }
-function disposeMonster3D(m){if(m.gm)m.gm.dispose();m.root.dispose(false,false);}
+function disposeMonster3D(m){if(m.gm)m.gm.dispose();for(const k of ['eyeMat','sunMat','bladeMat'])if(m[k])m[k].dispose();if(m.ps)m.ps.dispose();m.root.dispose(false,false);}

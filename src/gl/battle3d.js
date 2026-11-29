@@ -41,10 +41,13 @@ function glBattleBuild(){
     if(r<.62)geo.add(tree?treeProto(tree,(r*40)|0):treeProto(r<.3?'pine':'oak',(r*40)|0),x,0,z,R()*TAU,sz);
     else if(r<.85&&rock)geo.add(rock==='col'?columnProto((r*20)|0):rockProto(rock,(r*20)|0),x,0,z,R()*TAU,sz*.9);
     else geo.add(B0&&B0.bare?tuftProto(B0.bare,(r*20)|0):bushProto((r*20)|0),x,0,z,R()*TAU,sz);};
-  for(let i=0;i<46;i++){const x=(R()-.5)*1300,z=Z0+175+R()*430;put(x,z);}
-  for(let i=0;i<10;i++){const sd=i%2?1:-1;put(sd*(380+R()*260),Z0-120+R()*280);}
+  const war=typeof isWar==='function'&&isWar();
+  for(let i=0;i<(war?14:46);i++){const x=(R()-.5)*1300,z=Z0+(war?470:175)+R()*430;put(x,z);}
+  if(!war)for(let i=0;i<10;i++){const sd=i%2?1:-1;put(sd*(380+R()*260),Z0-120+R()*280);}
   if(dark){const wc=hex3(B0.wall[1]),f='#'+wc.map(v=>Math.round(v*170).toString(16).padStart(2,'0')).join('');for(let i=-9;i<=9;i++)geo.box(i*80,0,Z0+640+((i*7)%3)*18,82,150+((i*5)%4)*26,60,f,B0.wall[1]);}
+  if(war)warScenery(geo,R,Z0);
   GLB.own.push(...geo.finish(true));
+  if(war&&glQuality())warSmoke(Z0);
   GL.matSink=sink;
   // the party
   members().forEach(id=>{const f=id==='hero'?heroFigure():makeFigure(LOOKS.aisha,'','b_aisha');f.yaw=DIR_YAW.left;f.root.scaling.scaleInPlace(1.82);GLB.figs[id]=f;});
@@ -107,12 +110,13 @@ function glBattle(t,so,z,fx0,fy0){
     const act=time-actT<.5,hit=time-hitT<.35,kb=hit?Math.max(0,1-(time-hitT)/.25)*(boss?4:9):0,age=dieT!=null?time-dieT:0,k=dieT!=null?Math.max(.02,1-age/.6):1;
     m.root.setEnabled(dieT!=null?age<.6:!(hit&&Math.floor((time-hitT)*20)%2));
     m.root.position.set(x-SW/2+face*((act?Math.sin(Math.min(1,(time-actT)/.5)*Math.PI)*22:0)-kb)+(hit?Math.sin((time-hitT)*60)*3:0),dieT!=null?-age*14:0,bZ(y));
-    m.root.rotation.y=face>0?0:Math.PI;m.root.rotation.z=dieT!=null?-face*age*1.6:0;m.root.scaling.setAll(m.scale*sc0*k);
+    m.root.rotation.y=m.faceCam?Math.PI/2:face>0?0:Math.PI;m.root.rotation.z=dieT!=null?-face*age*1.6:0;m.root.scaling.setAll(m.scale*sc0*k);
     if(m.anim)m.anim(m,t);
   };
+  const SCALE_BOSS={guardian:1,serpent:1,golem:1};
   B.enemies.forEach((e,i)=>{
     const m3=model('e'+i,e);
-    if(m3){place(m3,e.x,e.y,1,1,e.actT,e.hitT,e.dieT,e.d.boss);return;}
+    if(m3){place(m3,e.x,e.y,1,1,e.actT,e.hitT,e.dieT,e.d.boss);if(typeof bossTick==='function')bossTick(m3,e,t);return;}
     if(e.dieT!=null&&time-e.dieT>.6)return;
     const boss=!!e.d.boss,sp=battleSprite('e'+i+(boss?'b':''),boss?150:90,boss?160:110,boss?230:140,boss?26:16);
     seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,e.x,e.y,SW,g=>drawEnemy(g,e,t));
@@ -123,4 +127,34 @@ function glBattle(t,so,z,fx0,fy0){
   for(const sp of GLB.en.values())if(!seen.has(sp))sp.mesh.setEnabled(false);
   GL.scene.render();
   return true;
+}
+
+/* ---------- war battles: two armies on the horizon with their banners, and the White City's walls in the siege ---------- */
+function warScenery(geo,R,Z0){
+  const L=WAR_LOOK[ARENA_RUN.id]||WAR_LOOK.plain,head=protoOf('wsHead',()=>[shp(sph(8,6),'#ffffff',0,0,0)]),flag=protoOf('wsFlag',()=>[shp(boxm(1,26,15),'#ffffff',0,0,7.5)]);
+  const army=(x0,x1,side,dir)=>{
+    const c=hex3(side.body);
+    for(let row=0;row<3;row++)for(let x=x0;x<x1;x+=14+R()*6){const z=Z0+205+row*20+R()*8,h=20+R()*5;
+      geo.box(x,0,z,9,h,8,side.body);geo.add(head,x,h+4,z,0,1,1,1,c);geo.box(x+dir*6,h-6,z-2,1.6,30,1.6,'#2a1c12');}
+    for(let x=x0+20;x<x1;x+=70+R()*30){const z=Z0+196;geo.box(x,0,z,2.4,70,2.4,'#2a1c12');geo.add(flag,x,58,z,dir>0?0:Math.PI,1,1,1,hex3(side.flags[0]));geo.box(x+dir*4,56,z,8,3,1.2,side.flags[1]);}
+  };
+  if(L.walls){
+    army(-700,-170,L.left,1);
+    const wz=Z0+260;geo.box(330,0,wz,560,90,30,'#d9d0bf','#efe7d6');for(let x=60;x<610;x+=20)geo.box(x,90,wz-8,11,11,14,'#bfb4a0');
+    for(const tx of [80,330,580]){geo.box(tx,0,wz-18,46,140,40,'#e6dccb','#efe7d6');for(let k=0;k<3;k++)geo.box(tx-15+k*15,140,wz-30,9,11,9,'#c9bfa8');geo.box(tx,0,wz-39,14,36,2,'#3a2a1c');
+      geo.box(tx,150,wz-18,2,40,2,'#6b4a2b');geo.add(flag,tx,172,wz-18,Math.PI,1,1,1,hex3(L.right.flags[0]));}
+    for(const tx of [-560,-380]){geo.box(tx,0,Z0+250,34,120,34,'#4a3424','#5a4030');for(let k=1;k<5;k++)geo.box(tx,k*24,Z0+232,36,3,2,'#2a1c12');geo.box(tx,120,Z0+250,2,26,2,'#2a1c12');geo.add(flag,tx,138,Z0+250,0,1,1,1,hex3(L.left.flags[1]));}
+  }else{army(-720,-150,L.left,1);army(150,720,L.right,-1);}
+}
+function warSmoke(Z0){
+  const s=GL.scene,L=WAR_LOOK[ARENA_RUN.id]||WAR_LOOK.plain,c=L.smoke.split(',').map(v=>v/255);
+  if(!GLB.smokeTex){const t=new BABYLON.DynamicTexture('smoke',{width:64,height:64},s,false),g=t.getContext(),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);t.update();t.hasAlpha=true;GLB.smokeTex=t;}
+  [-520,-220,240,560].forEach((x,i)=>{
+    const ps=new BABYLON.ParticleSystem('smoke'+i,GL.coarse?40:70,s);ps.particleTexture=GLB.smokeTex;ps.emitter=V3(x,6,Z0+300+i*20);ps.minEmitBox=V3(-10,0,-10);ps.maxEmitBox=V3(10,0,10);
+    ps.direction1=V3(8,40,0);ps.direction2=V3(22,60,4);ps.gravity=V3(6,0,0);ps.minLifeTime=4;ps.maxLifeTime=6.5;ps.minSize=40;ps.maxSize=90;ps.emitRate=GL.coarse?8:14;
+    ps.color1=new BABYLON.Color4(c[0],c[1],c[2],.5);ps.color2=new BABYLON.Color4(c[0]*1.1,c[1]*1.1,c[2]*1.1,.4);ps.colorDead=new BABYLON.Color4(c[0],c[1],c[2],0);ps.blendMode=BABYLON.ParticleSystem.BLENDMODE_STANDARD;
+    ps.preWarmCycles=200;ps.start();GLB.own.push(ps);
+    const fire=new BABYLON.ParticleSystem('fire'+i,30,s);fire.particleTexture=GL.glowTex;fire.emitter=V3(x,4,Z0+300+i*20);fire.minEmitBox=V3(-8,0,-8);fire.maxEmitBox=V3(8,0,8);fire.direction1=V3(-2,14,0);fire.direction2=V3(2,26,0);
+    fire.minLifeTime=.5;fire.maxLifeTime=1;fire.minSize=12;fire.maxSize=26;fire.emitRate=24;fire.blendMode=BABYLON.ParticleSystem.BLENDMODE_ADD;fire.color1=new BABYLON.Color4(1,.6,.2,1);fire.color2=new BABYLON.Color4(1,.4,.1,1);fire.colorDead=new BABYLON.Color4(.6,.2,0,0);fire.start();GLB.own.push(fire);
+  });
 }

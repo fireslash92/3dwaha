@@ -83,7 +83,7 @@ function houseFacade(h,spr){
 }
 function buildHouse(geo,h,spr,depth,list){
   const W=h.w,Hh=h.wallH,x0=h.x,zf=-h.base,zb=zf+depth,F=houseFacade(h,spr),mat=canvasMat('house'+h.x,F.cv);
-  const flat=!!h.arish,rise=flat?0:Math.min(46,h.roofH*.6),ov=flat?4:14,wall=flat?'#b8935a':'#e6cfa2',wallSh=flat?'#96763f':'#c9ae80';
+  const flat=!!h.arish,rise=flat?0:Math.min(46,h.roofH*.6),ov=flat?4:14,wall=flat?'#b8935a':h.wall?h.wall[0]:'#e6cfa2',wallSh=flat?'#96763f':h.wall?(h.wall[1]||h.wall[0]):'#c9ae80';
   // front wall, straight from the drawing
   const front=texQuad('hf',[x0,Hh,zf],[x0+W,Hh,zf],[x0+W,0,zf],[x0,0,zf],[F.u(0),F.v(-Hh),F.u(W),F.v(0)],mat,[0,.55,-.83]);
   list.push(front);glCast(front);front.receiveShadows=true;

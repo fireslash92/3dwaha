@@ -7564,6 +7564,129 @@ function glFrame(){
   glOverlay(t);glAdapt(dt);
 }
 
+// ---- src/gl/monsters3d.js ----
+// مجسّمات الوحوش: هياكل أساسية (دابة، طائر، روح، صخري، هلامي، سرطان، محارب، عقرب، أفعى، ضبّ، عنكبوت) تُلوَّن بألوان كل وحش
+
+/* =========================================================
+   3D MONSTERS
+   The game draws its monsters from a handful of body plans recoloured per region; the same plans are
+   built here in 3D (facing +X, toward the party). Bosses with their own special art stay as cut-outs.
+   ========================================================= */
+const hx=(c,d)=>typeof c==='string'&&/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c)?c:typeof c==='string'&&/^\d+,\s*\d+,\s*\d+$/.test(c)?'#'+c.split(',').map(v=>(+v).toString(16).padStart(2,'0')).join(''):d;
+const CLASSIC={
+  wolf:['beast',{body:'#8a817a',dark:'#5e5752',belly:'#b8b0a6',eye:'#ffd04a'},{}],
+  lizard:['lizard',{body:'#b88a50',dark:'#7d5a2f',belly:'#d9b27a'},{}],
+  bat:['flyer',{body:'#4a2f5a',wing:'#5d3c6e',belly:'#5d3c6e',eye:'#ffd04a',beak:'#ffffff',dark:'#2f1e3a'},{bat:true}],
+  wisp:['spirit',{core:'255,244,180',glow:'255,200,90',eye:'#5a3a10'},{}],
+  scorpion:['scorp',{body:'#a8703a',dark:'#6b4420',light:'#c9955a',sting:'#3a2410'},{}],
+  viper:['snake',{body:'#c9a86a',dark:'#8a6a3a',belly:'#e6d2a4'},{}],
+  soldier:['warrior',{body:'#8a8f96',dark:'#4a4f58',trim:'#c9a046',skin:'#9aa6ae',head:'#6f757d',weapon:'#d9dfe4',shield:'#7a2f2a'},{}],
+  spider:['spider',{body:'#3a2e3a',dark:'#221a24',light:'#5a465c',eye:'#e0483a'},{}],
+};
+function monsterSpec(e){
+  const d=e.d,c=CLASSIC[e.type];
+  if(c)return {kind:c[0],p:c[1],o:c[2],key:e.type};
+  if(d.art&&MON3D[d.art])return {kind:d.art,p:d.pal||{},o:d.opt||{},key:d.art+JSON.stringify(d.pal||{})+JSON.stringify(d.opt||{})};
+  return null;
+}
+const MON3D={
+  beast(p,o){
+    const B=hx(p.body,'#8a7a66'),D=hx(p.dark,'#5a4a3a'),Be=hx(p.belly,'#c9b89a'),H=hx(p.horn,'#e9dcc0'),E=hx(p.eye,'#ffd04a'),a=[
+      shp(sph(1,10),B,0,27,0,{s:[58,27,23]}),shp(sph(1,8),D,-4,34,0,{s:[46,13,19]}),shp(sph(1,8),Be,10,20,0,{s:[30,13,17]}),
+      shp(sph(1,10),B,30,39,0,{s:[25,19,18]}),shp(sph(1,8),B,43,36,0,{s:[17,10,11]}),shp(sph(4,6),'#1c120a',51,36.5,0),
+      shp(sph(4,6),E,36,42,7.4,{s:[1,1,.5]}),shp(sph(4,6),E,36,42,-7.4,{s:[1,1,.5]}),shp(sph(2,5),'#1c120a',37.4,42,8.6),shp(sph(2,5),'#1c120a',37.4,42,-8.6),
+      shp(cyl(o.longTail?34:22,o.thickTail?5:3,o.thickTail?8:5.5,6),B,-34,o.longTail?42:38,0,{r:[0,0,.75]})];
+    if(o.horns==='curl')[-1,1].forEach(s=>a.push(shp(tor(17,3.6,10),H,22,48,s*7,{r:[Math.PI/2,0,0]})));
+    else if(o.horns==='oryx')[-1,1].forEach(s=>a.push(shp(cyl(34,.6,3,5),H,20,62,s*5,{r:[0,0,.5]})));
+    else if(o.horns==='spike')[-1,1].forEach(s=>a.push(shp(cyl(17,0,4.4,5),H,27,54,s*5,{r:[0,0,.25]})));
+    else [-1,1].forEach(s=>a.push(shp(cyl(11,0,6,4),D,26,51,s*6,{r:[s*-.3,0,.2]})));
+    if(o.mane)a.push(shp(sph(1,8),hx(p.mane,D),15,36,0,{s:[27,25,26]}));
+    if(o.spots)for(let i=0;i<12;i++)a.push(shp(sph(1,5),hx(p.spot,D),-22+(i%6)*8,30+((i*7)%9),(i<6?1:-1)*(10.4-Math.abs((i%6)-2.5)*.9),{s:[4.6,4.6,2]}));
+    if(o.frost)for(let i=0;i<6;i++)a.push(shp(cyl(9+(i%2)*3,0,5,4),'#e6f5ff',-20+i*8,43,0));
+    const leg=()=>[shp(cyl(19,5.6,4.4,6),D,0,-9,0),shp(sph(1,5),D,1.5,-18,0,{s:[7,3.4,6]})];
+    return {body:a,limbs:[[-19,19,6,leg],[-11,19,-6,leg],[14,19,6,leg],[21,19,-6,leg]],anim(m,t){const r=Math.sin(t*5)*.16;m.limbs.forEach((l,i)=>l.rotation.z=i%2?r:-r);m.lift.position.y=Math.sin(t*2.4)*.8;}};
+  },
+  lizard(p){
+    const B=p.body,D=p.dark,a=[shp(sph(1,10),B,0,11,0,{s:[44,16,22]}),shp(sph(1,8),p.belly,3,8,0,{s:[32,9,18]}),shp(sph(1,8),B,25,14,0,{s:[23,13,16]}),
+      shp(cyl(30,1,9,6),B,-34,10,0,{r:[0,0,1.45]}),shp(sph(3.6,6),'#fff6d8',29,18,6.4),shp(sph(3.6,6),'#fff6d8',29,18,-6.4),shp(sph(1.8,5),'#1c120a',30.2,18,7.6),shp(sph(1.8,5),'#1c120a',30.2,18,-7.6)];
+    for(let x=-16;x<=14;x+=5)a.push(shp(cyl(8,0,4.6,4),D,x,21-Math.abs(x)*.14,0));
+    const leg=()=>[shp(sph(1,5),D,0,-4,0,{s:[7,8,7]}),shp(sph(1,5),'#6b4f2c',2,-8,0,{s:[9,3,7]})];
+    return {body:a,limbs:[[-13,9,11,leg],[-13,9,-11,leg],[14,9,11,leg],[14,9,-11,leg]],anim(m,t){m.lift.position.y=Math.sin(t*2.2)*.5;m.limbs.forEach((l,i)=>l.rotation.z=Math.sin(t*4+i*1.6)*.12);}};
+  },
+  flyer(p,o){
+    const B=hx(p.body,'#6a5a7a'),W=hx(p.wing,B),E=hx(p.eye,'#ffd04a'),a=[shp(sph(1,10),B,0,0,0,{s:[22,28,20]}),shp(sph(1,8),hx(p.belly,W),3,-4,0,{s:[14,17,16]}),
+      shp(cyl(8,0,5,4),hx(p.beak,'#e9a23a'),12,2,0,{r:[0,0,-Math.PI/2]}),shp(cyl(9,0,4,4),hx(p.dark,B),-3,-17,4,{r:[0,0,Math.PI]}),shp(cyl(9,0,4,4),hx(p.dark,B),-3,-17,-4,{r:[0,0,Math.PI]})];
+    const es=o.owl?8:5;[-1,1].forEach(s=>{if(o.owl)a.push(shp(sph(es,6),'#ffffff',8,6,s*5,{s:[.5,1,1]}));a.push(shp(sph(o.owl?5:es,6),E,o.owl?9.4:9,6,s*5,{s:[.5,1,1]}),shp(sph(2.2,5),'#1c120a',10.6,6,s*5.2));
+      if(o.owl||o.bat)a.push(shp(cyl(10,0,6,4),B,0,16,s*6,{r:[s*-.25,0,0]}));});
+    const wing=s=>()=>[shp(sph(1,8),W,0,0,s*17,{s:[20,3,34]}),shp(sph(1,6),hx(p.dark,W),-5,0,s*30,{s:[15,2.4,18]})];
+    return {body:a,y:46,limbs:[[0,4,7,wing(1)],[0,4,-7,wing(-1)]],anim(m,t){const w=Math.sin(t*12)*.6;m.limbs[0].rotation.x=-w-.15;m.limbs[1].rotation.x=w+.15;m.lift.position.y=46+Math.sin(t*3.4)*5;}};
+  },
+  spirit(p){
+    const C=hx(p.core,'#fff4b4'),G=hx(p.glow,'#ffc85a'),a=[shp(sph(16,10),C,0,0,0),shp(sph(2.6,5),hx(p.eye,'#3a2a10'),6.6,1,3),shp(sph(2.6,5),hx(p.eye,'#3a2a10'),6.6,1,-3)];
+    for(let i=0;i<4;i++)a.push(shp(sph(10-i*2,6),G,-9-i*8,-1+i*1.5,(i%2?2:-2)));
+    return {body:a,y:42,glow:G,anim(m,t){m.lift.position.y=42+Math.sin(t*2.6)*5;const pu=.75+.25*Math.sin(t*9);if(m.halo){m.halo.scaling.setAll(70*pu);m.halo.visibility=.75*pu;}}};
+  },
+  elemental(p,o){
+    const B=hx(p.body,'#7a8a96'),D=hx(p.dark,'#4a5662'),L=hx(p.light,'#aab8c4'),G=hx(p.eyeGlow,'#9fe6ff'),a=[shp(ico(1,1),B,0,34,0,{s:[23,29,22],r:[.2,.4,.1]}),shp(ico(1,1),L,-3,46,-7,{s:[13,13,11],r:[.5,1,0]}),
+      shp(cyl(19,5,13,5),D,-3,9.5,8),shp(cyl(19,5,13,5),D,3,9.5,-8),shp(sph(5.4,6),G,19,42,5),shp(sph(5.4,6),G,19,42,-5)];
+    if(o.crystals)[[-8,62,4,.2],[3,66,-2,-.1],[10,58,6,-.4]].forEach(([x,y,z,r])=>a.push(shp(cyl(17,0,7,5),hx(p.crystal,'#bfe3f0'),x,y,z,{r:[0,0,r]})));
+    const arm=()=>[shp(ico(1,1),D,0,-9,0,{s:[9,14,9],r:[0,.6,.2]})];
+    return {body:a,limbs:[[2,36,27,arm],[2,36,-27,arm]],flat:true,anim(m,t){m.lift.position.y=Math.sin(t*1.8)*1.2;m.limbs[0].rotation.x=Math.sin(t*1.8)*.2;m.limbs[1].rotation.x=-Math.sin(t*1.8)*.2;}};
+  },
+  blob(p){
+    const B=hx(p.body,'#6aa870'),a=[shp(sph(1,12),B,0,6,0,{s:[50,62,44]}),shp(sph(1,8),hx(p.light,'#b8e0b0'),-8,27,-9,{s:[14,8,10]}),
+      shp(sph(8,8),'#ffffff',19,20,7),shp(sph(7,8),'#ffffff',20,20,-8),shp(sph(4,6),'#1c120a',22.4,20,7.4),shp(sph(3.4,6),'#1c120a',23,20,-8.4),shp(sph(1,8),hx(p.dark,B),0,1.5,0,{s:[56,5,50]})];
+    return {body:a,anim(m,t){const s=Math.sin(t*3)*.06;m.lift.scaling.set(1-s*.6,1+s,1-s*.6);}};
+  },
+  crab(p){
+    const B=hx(p.body,'#c9694a'),D=hx(p.dark,'#8a3f2a'),a=[shp(sph(1,10),B,0,15,0,{s:[38,21,44]}),shp(sph(1,8),hx(p.light,'#e69a7a'),-3,21,0,{s:[22,9,28]}),
+      shp(cyl(8,1.4,1.4,4),D,14,26,5),shp(cyl(8,1.4,1.4,4),D,14,26,-5),shp(sph(4.2,6),'#1c120a',14,31,5),shp(sph(4.2,6),'#1c120a',14,31,-5)];
+    for(let i=0;i<3;i++)[-1,1].forEach(s=>a.push(shp(cyl(20,1.8,3,4),D,-9+i*8,8,s*(24+i),{r:[s*.95,0,0]})));
+    const claw=s=>()=>[shp(sph(1,8),B,8,0,0,{s:[19,13,12]}),shp(cyl(12,0,6,4),D,19,3,0,{r:[0,0,-1.2]}),shp(cyl(10,0,5,4),D,18,-4,0,{r:[0,0,-1.9]}),shp(cyl(12,3,4,5),B,-1,-2,-s*3,{r:[0,0,1.1]})];
+    return {body:a,limbs:[[14,22,16,claw(1)],[14,22,-16,claw(-1)]],anim(m,t){const c=Math.sin(t*4)*.18;m.limbs[0].rotation.z=.3+c;m.limbs[1].rotation.z=.3-c;m.lift.position.y=Math.abs(Math.sin(t*4))*.8;}};
+  },
+  spider(p){
+    const a=[shp(sph(1,10),p.body,-12,18,0,{s:[30,24,28]}),shp(sph(1,8),p.light,-14,24,0,{s:[16,8,14]}),shp(sph(1,10),p.body,10,15,0,{s:[20,15,18]})];
+    [[17,19,5],[17,19,-5],[18.6,16,2],[18.6,16,-2]].forEach(q=>a.push(shp(sph(3.2,5),p.eye,q[0],q[1],q[2])));
+    const leg=s=>()=>[shp(cyl(22,2.2,2.6,4),p.dark,0,7,s*8,{r:[s*.9,0,0]}),shp(cyl(26,1,2.2,4),p.dark,0,2,s*22,{r:[s*-.35,0,0]})];
+    return {body:a,limbs:[0,1,2,3].flatMap(i=>[[-4+i*6,14,8,leg(1)],[-4+i*6,14,-8,leg(-1)]]),anim(m,t){m.limbs.forEach((l,i)=>l.rotation.y=Math.sin(t*6+i*1.3)*.16+((i>>1)-1.5)*.28);m.lift.position.y=Math.sin(t*3)*.8;}};
+  },
+  warrior(p){
+    const B=hx(p.body,'#7a5a4a'),D=hx(p.dark,'#3a2e2a'),T=hx(p.trim,'#c9a046'),a=[shp(boxm(6,17,7),D,0,8.5,5),shp(boxm(6,17,7),D,0,8.5,-5),
+      shp(cyl(30,17,21,10),B,0,30,0),shp(cyl(3.4,21.6,21.6,10),T,0,22,0),shp(sph(1,8),B,0,44,0,{s:[19,8,23]}),
+      shp(sph(15,10),hx(p.skin,'#b97d52'),1,53,0),shp(sph(1,10),hx(p.head,D),-1,57,0,{s:[18,11,18]}),shp(boxm(5,13,15),hx(p.head,D),-7,51,0),
+      shp(sph(2.4,5),'#1c120a',7.6,53.4,3),shp(sph(2.4,5),'#1c120a',7.6,53.4,-3),shp(cyl(1,21,21,12),hx(p.shield,T),6,32,13.4,{r:[Math.PI/2,0,0],s:[1,2.6,1]}),shp(sph(5,6),T,6,32,15.4)];
+    const arm=()=>[shp(cyl(15,5,4.4,6),B,0,-7,0),shp(sph(5,6),hx(p.skin,'#b97d52'),0,-15,0),shp(cyl(34,1,2.8,5),hx(p.weapon,'#c9d1d6'),9,-9,0,{r:[0,0,-1.1]}),shp(boxm(2.4,2.4,9),T,1.4,-14,0)];
+    return {body:a,limbs:[[3,43,-13,arm]],anim(m,t){m.lift.position.y=Math.sin(t*2.2)*.8;m.limbs[0].rotation.z=.5+Math.sin(t*2.2)*.12;}};
+  },
+  scorp(p){
+    const B=hx(p.body,'#a8703a'),D=hx(p.dark,'#6b4420'),a=[shp(sph(1,10),B,0,11,0,{s:[38,17,26]}),shp(sph(1,8),hx(p.light,'#c9955a'),-2,15,0,{s:[22,7,16]}),shp(sph(3.2,5),'#1c120a',14,15,4),shp(sph(3.2,5),'#1c120a',14,15,-4)];
+    for(let i=0;i<4;i++)[-1,1].forEach(s=>a.push(shp(cyl(15,1.6,2.6,4),D,-12+i*7,5,s*14,{r:[s*.9,0,0]})));
+    [[-20,14,11],[-29,24,10],[-31,36,9],[-25,46,8],[-15,49,7]].forEach(([x,y,d])=>a.push(shp(sph(d,6),B,x,y,0)));a.push(shp(cyl(11,0,5.4,5),hx(p.sting,'#3a2410'),-7,46,0,{r:[0,0,-2.1]}));
+    const claw=()=>[shp(cyl(12,3,3.6,5),B,5,0,0,{r:[0,0,-Math.PI/2]}),shp(sph(1,8),B,15,0,0,{s:[16,10,10]}),shp(cyl(10,0,5,4),D,24,2.4,0,{r:[0,0,-1.3]}),shp(cyl(9,0,4,4),D,23,-2.6,0,{r:[0,0,-1.85]})];
+    return {body:a,limbs:[[14,12,9,claw],[14,12,-9,claw]],anim(m,t){const c=Math.sin(t*3)*.14;m.limbs[0].rotation.y=-.35+c;m.limbs[1].rotation.y=.35-c;m.lift.position.y=Math.sin(t*3)*.4;}};
+  },
+  snake(p){
+    const B=p.body,a=[shp(tor(34,9,16),B,-4,5,0),shp(tor(22,8.4,14),p.dark,-4,12.4,0),shp(cyl(26,7,8.6,8),B,5,28,0,{r:[0,0,-.3]}),shp(sph(1,8),p.belly,8.4,27,0,{s:[5,22,6],r:[0,0,-.3]}),
+      shp(sph(1,10),B,14,44,0,{s:[19,11,14]}),shp(sph(2.8,5),'#1c120a',19,46.4,5.4),shp(sph(2.8,5),'#1c120a',19,46.4,-5.4),shp(cyl(8,.6,.6,3),'#c0392b',26,42.6,0,{r:[0,0,-Math.PI/2]})];
+    for(let i=0;i<5;i++)a.push(shp(sph(1,5),p.dark,2+i*1.6,18+i*5,0,{s:[9.2,3,9.2],r:[0,0,-.3]}));
+    return {body:a,anim(m,t){m.lift.rotation.z=Math.sin(t*2.4)*.07;m.lift.position.y=Math.sin(t*2.4)*.6;}};
+  },
+};
+function makeMonster3D(e){
+  const sp=monsterSpec(e);if(!sp)return null;
+  let def;try{def=MON3D[sp.kind](sp.p,sp.o);}catch(_){return null;}
+  const sc=GL.scene,root=new BABYLON.TransformNode('mon',sc),lift=new BABYLON.TransformNode('ml',sc);lift.parent=root;if(def.y)lift.position.y=def.y;
+  const mk=(items,key)=>{const m=protoMesh(PROTO[key]||(PROTO[key]=makeProto(items(),!!def.flat)),'mon',GL.mats.people);m.parent=lift;glCast(m);return m;};
+  const m={root,lift,anim:def.anim,scale:(sp.o.scale||1)*1.1,limbs:[]};
+  mk(()=>def.body,'m3'+sp.key);
+  (def.limbs||[]).forEach(([x,y,z,items],i)=>{const l=mk(items,'m3'+sp.key+'L'+i);l.position.set(x,y,z);m.limbs.push(l);});
+  if(def.glow){const gm=new BABYLON.StandardMaterial('mglow',sc);gm.emissiveColor=col3(def.glow);gm.opacityTexture=GL.glowTex;gm.disableLighting=true;gm.alphaMode=BABYLON.Engine.ALPHA_ADD;gm.disableDepthWrite=true;gm.backFaceCulling=false;gm.fogEnabled=false;
+    const h=MB().CreatePlane('halo',{size:1},sc);h.material=gm;h.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;h.parent=lift;m.halo=h;m.gm=gm;}
+  return m;
+}
+function disposeMonster3D(m){if(m.gm)m.gm.dispose();m.root.dispose(false,false);}
+
 // ---- src/gl/battle3d.js ----
 // ساحة المعركة ثلاثية الأبعاد: أرض وأشجار وصخور من بيئة المنطقة، ناصر وعائشة مجسّمان، والوحوش لوحات حيّة واقفة في الساحة
 
@@ -7572,7 +7695,7 @@ function glFrame(){
    The battle keeps its own stage coordinates (x across, y = depth). A long-lens camera is placed so
    that the 3D arena lines up with them, which lets hit sparks, numbers and marks stay on the 2D layer.
    ========================================================= */
-const GLB={B:null,own:[],mats:[],figs:{},en:new Map(),pet:null,Z0:40000};
+const GLB={B:null,own:[],mats:[],figs:{},en:new Map(),mod:new Map(),pet:null,Z0:40000};
 const BT=.45,BSIN=Math.sin(BT),BCOS=Math.cos(BT),BFOV=.24;
 const bZ=y=>GLB.Z0-(y-220)/BSIN;
 function battleColors(){
@@ -7583,6 +7706,7 @@ function glBattleEnd(){
   if(!GLB.B)return;
   for(const m of GLB.own)m.dispose();for(const m of GLB.mats)m.dispose(true,true);
   for(const k in GLB.figs)disposeFigure(GLB.figs[k]);
+  for(const m of GLB.mod.values())if(m)disposeMonster3D(m);GLB.mod.clear();
   GLB.own=[];GLB.mats=[];GLB.figs={};GLB.en.clear();GLB.pet=null;GLB.B=null;W3.snap=true;
 }
 function glBattleBuild(){
@@ -7667,12 +7791,24 @@ function glBattle(t,so,z,fx0,fy0){
   }
   // monsters and the tamed companion: their own drawings, standing in the arena
   const seen=new Set();
+  const model=(key,e)=>{if(!GLB.mod.has(key))GLB.mod.set(key,makeMonster3D(e));return GLB.mod.get(key);};
+  const place=(m,x,y,face,sc0,actT,hitT,dieT,boss)=>{
+    const act=time-actT<.5,hit=time-hitT<.35,kb=hit?Math.max(0,1-(time-hitT)/.25)*(boss?4:9):0,age=dieT!=null?time-dieT:0,k=dieT!=null?Math.max(.02,1-age/.6):1;
+    m.root.setEnabled(dieT!=null?age<.6:!(hit&&Math.floor((time-hitT)*20)%2));
+    m.root.position.set(x-SW/2+face*((act?Math.sin(Math.min(1,(time-actT)/.5)*Math.PI)*22:0)-kb)+(hit?Math.sin((time-hitT)*60)*3:0),dieT!=null?-age*14:0,bZ(y));
+    m.root.rotation.y=face>0?0:Math.PI;m.root.rotation.z=dieT!=null?-face*age*1.6:0;m.root.scaling.setAll(m.scale*sc0*k);
+    if(m.anim)m.anim(m,t);
+  };
   B.enemies.forEach((e,i)=>{
+    const m3=model('e'+i,e);
+    if(m3){place(m3,e.x,e.y,1,1,e.actT,e.hitT,e.dieT,e.d.boss);return;}
     if(e.dieT!=null&&time-e.dieT>.6)return;
     const boss=!!e.d.boss,sp=battleSprite('e'+i+(boss?'b':''),boss?150:90,boss?160:110,boss?230:140,boss?26:16);
     seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,e.x,e.y,SW,g=>drawEnemy(g,e,t));
   });
-  if(B.pet&&(B.pet.hp>0||time-B.m.pet.hitT<.6)){const sp=battleSprite('pet',90,90,130,16);seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,B.px,B.py,SW,g=>drawPetStage(g,t));}
+  const pm=B.pet?model('pet',{type:B.pet.type,d:B.pet.d}):null;
+  if(pm){const on=B.pet.hp>0||time-B.m.pet.hitT<.6;if(on)place(pm,B.px,B.py,-1,.85,B.pet.actT,B.m.pet.hitT,null,false);else pm.root.setEnabled(false);}
+  else if(B.pet&&(B.pet.hp>0||time-B.m.pet.hitT<.6)){const sp=battleSprite('pet',90,90,130,16);seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,B.px,B.py,SW,g=>drawPetStage(g,t));}
   for(const sp of GLB.en.values())if(!seen.has(sp))sp.mesh.setEnabled(false);
   GL.scene.render();
   return true;

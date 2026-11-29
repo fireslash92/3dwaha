@@ -6,7 +6,7 @@
    The battle keeps its own stage coordinates (x across, y = depth). A long-lens camera is placed so
    that the 3D arena lines up with them, which lets hit sparks, numbers and marks stay on the 2D layer.
    ========================================================= */
-const GLB={B:null,own:[],mats:[],figs:{},en:new Map(),pet:null,Z0:40000};
+const GLB={B:null,own:[],mats:[],figs:{},en:new Map(),mod:new Map(),pet:null,Z0:40000};
 const BT=.45,BSIN=Math.sin(BT),BCOS=Math.cos(BT),BFOV=.24;
 const bZ=y=>GLB.Z0-(y-220)/BSIN;
 function battleColors(){
@@ -17,6 +17,7 @@ function glBattleEnd(){
   if(!GLB.B)return;
   for(const m of GLB.own)m.dispose();for(const m of GLB.mats)m.dispose(true,true);
   for(const k in GLB.figs)disposeFigure(GLB.figs[k]);
+  for(const m of GLB.mod.values())if(m)disposeMonster3D(m);GLB.mod.clear();
   GLB.own=[];GLB.mats=[];GLB.figs={};GLB.en.clear();GLB.pet=null;GLB.B=null;W3.snap=true;
 }
 function glBattleBuild(){
@@ -101,12 +102,24 @@ function glBattle(t,so,z,fx0,fy0){
   }
   // monsters and the tamed companion: their own drawings, standing in the arena
   const seen=new Set();
+  const model=(key,e)=>{if(!GLB.mod.has(key))GLB.mod.set(key,makeMonster3D(e));return GLB.mod.get(key);};
+  const place=(m,x,y,face,sc0,actT,hitT,dieT,boss)=>{
+    const act=time-actT<.5,hit=time-hitT<.35,kb=hit?Math.max(0,1-(time-hitT)/.25)*(boss?4:9):0,age=dieT!=null?time-dieT:0,k=dieT!=null?Math.max(.02,1-age/.6):1;
+    m.root.setEnabled(dieT!=null?age<.6:!(hit&&Math.floor((time-hitT)*20)%2));
+    m.root.position.set(x-SW/2+face*((act?Math.sin(Math.min(1,(time-actT)/.5)*Math.PI)*22:0)-kb)+(hit?Math.sin((time-hitT)*60)*3:0),dieT!=null?-age*14:0,bZ(y));
+    m.root.rotation.y=face>0?0:Math.PI;m.root.rotation.z=dieT!=null?-face*age*1.6:0;m.root.scaling.setAll(m.scale*sc0*k);
+    if(m.anim)m.anim(m,t);
+  };
   B.enemies.forEach((e,i)=>{
+    const m3=model('e'+i,e);
+    if(m3){place(m3,e.x,e.y,1,1,e.actT,e.hitT,e.dieT,e.d.boss);return;}
     if(e.dieT!=null&&time-e.dieT>.6)return;
     const boss=!!e.d.boss,sp=battleSprite('e'+i+(boss?'b':''),boss?150:90,boss?160:110,boss?230:140,boss?26:16);
     seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,e.x,e.y,SW,g=>drawEnemy(g,e,t));
   });
-  if(B.pet&&(B.pet.hp>0||time-B.m.pet.hitT<.6)){const sp=battleSprite('pet',90,90,130,16);seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,B.px,B.py,SW,g=>drawPetStage(g,t));}
+  const pm=B.pet?model('pet',{type:B.pet.type,d:B.pet.d}):null;
+  if(pm){const on=B.pet.hp>0||time-B.m.pet.hitT<.6;if(on)place(pm,B.px,B.py,-1,.85,B.pet.actT,B.m.pet.hitT,null,false);else pm.root.setEnabled(false);}
+  else if(B.pet&&(B.pet.hp>0||time-B.m.pet.hitT<.6)){const sp=battleSprite('pet',90,90,130,16);seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,B.px,B.py,SW,g=>drawPetStage(g,t));}
   for(const sp of GLB.en.values())if(!seen.has(sp))sp.mesh.setEnabled(false);
   GL.scene.render();
   return true;

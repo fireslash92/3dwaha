@@ -76,7 +76,7 @@ function update(dt){
   if(state==='race'||RACE){raceTick(dt);return;}
   if(state==='bull'||BULL){bullTick(dt);return;}
   if(state==='dive'||DIVE){diveTick(dt);return;}
-  lifeTick(dt);weatherTick(dt);puddleFeel(dt);fishTick(dt);achTick(dt);marketTick(dt);chapter5Tick();farmTick();
+  lifeTick(dt);weatherTick(dt);puddleFeel(dt);fishTick(dt);achTick(dt);marketTick(dt);chapter5Tick();farmTick();anbarSync();
   for(const n of NPCS)if(n.route&&n.route.length&&n.scene!==scene.id)walkRoute(n,dt);
   if(talkCooldown>0)talkCooldown-=dt;
   if(state==='play'||state==='dialog'||state==='fish')P.clock=(P.clock??540)+dt*DAY_RATE;
@@ -115,6 +115,7 @@ function update(dt){
   if(toastKey&&time>toastUntil)hideToast();
   if(!toastKey&&toastQ.length&&time>toastGap&&state==='play'){const q=toastQ.shift();showToast('note',q[0],q[1]);}
   if(state==='play'&&time-lastSave>15)saveGame();
+  if(ANBAR)anbarTick(dt);
   feelTick();
   if(time>hero.blinkAt+.13)hero.blinkAt=time+2.5+Math.random()*3;
   const vw=view.w/view.zoom,vh=view.h/view.zoom;

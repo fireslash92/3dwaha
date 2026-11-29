@@ -82,6 +82,7 @@ function render(){
   g.setTransform(1,0,0,1,0,0);g.scale(view.dpr,view.dpr);
   if(view.overlay)g.drawImage(view.overlay,0,0,view.w,view.h);
   drawFishUI(g);
+  if(ANBAR){anbarAimLine(g);g.setTransform(view.dpr,0,0,view.dpr,0,0);drawAnbarHud(g);}
 }
 function drawStar(g,x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr2=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2);}g.closePath();g.fill();}
 function drawBubble(g,tg,t){

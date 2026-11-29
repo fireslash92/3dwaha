@@ -223,11 +223,12 @@ function glLight(t){
 
 /* ---------- camera ---------- */
 function glCamera(dt){
-  const cam=GL.cam,asp=view.w/Math.max(1,view.h),span=scene.interior?250:asp>1.2?330:300;
+  const cam=GL.cam,asp=view.w/Math.max(1,view.h),span=ANBAR?(asp>1.2?200:190):scene.interior?250:asp>1.2?330:300;
   const D=span/(2*Math.tan(FOV/2))/Math.min(1,asp*.95);GL.dist=D;
   GL.halfW=D*Math.tan(FOV/2)*asp;GL.halfD=D*Math.tan(FOV/2)/Math.sin(PITCH);
   let tx,ty;
   if(state==='title'){tx=576+Math.sin(time*.12)*170;ty=450+Math.cos(time*.1)*70;}
+  else if(ANBAR){tx=mix(ANBAR.C.x,hero.x,.35);ty=mix(ANBAR.C.y,hero.y,.35)+12;}
   else{tx=hero.x;ty=hero.y-(view.h>view.w*1.15?-GL.halfD*.12:GL.halfD*.06);}
   const mx=Math.min(scene.W/2,GL.halfW*.72),my=Math.min(scene.H/2,GL.halfD*.5);
   tx=clamp(tx,mx,scene.W-mx);ty=clamp(ty,my,scene.H-my+(scene.interior?0:GL.halfD*.2));
@@ -264,6 +265,7 @@ function glOverlay(t){
   g.setTransform(1,0,0,1,0,0);g.scale(view.dpr,view.dpr);
   if(view.overlay)g.drawImage(view.overlay,0,0,view.w,view.h);
   drawFishUI(g);
+  if(ANBAR){anbarAimLine(g);g.setTransform(view.dpr,0,0,view.dpr,0,0);drawAnbarHud(g);}
 }
 
 /* ---------- one frame ---------- */
@@ -278,7 +280,7 @@ function glFrame(){
   if(GL.shadowQ!==glQuality()){glShadows();glResize();}
   if(W3.id!==scene.id||W3.cv!==scene.ground)glBuildScene(scene);
   const t=time;
-  glCamera(dt);glLight(t);glPeople(dt,t);glLive(t);glDynTick(t);
+  glCamera(dt);glLight(t);glPeople(dt,t);glLive(t);glDynTick(t);glAnbar(dt,t);
   if(W3.fountain){const dry=dryVillage();W3.fountain.water.position.y=dry?14.2:15.6+Math.sin(t*2)*.2;W3.fountain.water.material.alpha=dry?.25:.86;W3.fountain.bowl.setEnabled(!dry);if(W3.fountain.ps){if(dry)W3.fountain.ps.stop();else if(!W3.fountain.ps.isStarted())W3.fountain.ps.start();}}
   // refresh one or two of the 2D cut-outs each frame, so their flames, gates and seasons stay alive
   for(let n=GL.coarse?1:2,tries=0;n>0&&tries<W3.bills.length;tries++){

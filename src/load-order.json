@@ -53,6 +53,7 @@
  "src/ui/pets.js",
  "src/story/legends.js",
  "src/world/town-markets.js",
+ "src/world/anbar.js",
  "src/battle/war-visuals.js",
  "src/battle/fx-plus.js",
  "src/battle/monster-art2.js",
@@ -69,5 +70,6 @@
  "src/gl/race3d.js",
  "src/gl/dive3d.js",
  "src/gl/bull3d.js",
+ "src/gl/anbar3d.js",
  "src/boot.js"
 ]

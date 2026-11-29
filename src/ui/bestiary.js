@@ -11,7 +11,7 @@ function beastPic(type){
   const d=ENEMIES[type],boss=d.boss,s=boss?.85:2;g.setTransform(s,0,0,s,96,boss?146:138);
   g.fillStyle='rgba(0,0,0,.25)';ell(g,0,0,boss?50:22,boss?8:5);g.fill();
   const fake={veil:0,enraged:false};
-  ({lizard:drawLizard,bat:drawBat,wolf:drawWolf,wisp:drawWisp,scorpion:drawScorpion,viper:drawViper})[type]?.(g,1.3);
+  if(!d.art)({lizard:drawLizard,bat:drawBat,wolf:drawWolf,wisp:drawWisp,scorpion:drawScorpion,viper:drawViper})[type]?.(g,1.3);
   ({soldier:drawSoldier,spider:drawSpider})[type]?.(g,1.3);if(type==='golem')drawGolem(g,1.3,{defBonus:0});
   if(d.art)drawMonster(g,1.3,{d,enraged:false,veil:0});
   else if(type==='guardian')drawGuardian(g,1.3,fake);if(type==='serpent')drawSerpent(g,1.3,fake);

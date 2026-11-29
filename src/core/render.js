@@ -15,7 +15,7 @@ function render(){
   g.setTransform(1,0,0,1,0,0);g.fillStyle=scene.bg;g.fillRect(0,0,canvas.width,canvas.height);
   if(!SPR||!scene.ground)return;
   g.setTransform(s,0,0,s,-cx*s,-cy*s);
-  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  g.imageSmoothingEnabled=true;g.imageSmoothingQuality=OPT.quality==='saver'||OPT.quality==='auto'&&AUTOQ.lv>=2?'low':'high';
   const S=scene.groundS,x0=Math.max(0,Math.floor(cx)),y0=Math.max(0,Math.floor(cy));
   const sw=Math.min(Math.ceil(vw)+2,scene.W-x0),sh=Math.min(Math.ceil(vh)+2,scene.H-y0);
   const srcW=Math.min(sw*S,scene.ground.width-x0*S),srcH=Math.min(sh*S,scene.ground.height-y0*S);
@@ -79,8 +79,7 @@ function render(){
   }
   if(state==='play'&&target)drawBubble(g,target,t);
   g.setTransform(1,0,0,1,0,0);g.scale(view.dpr,view.dpr);
-  g.fillStyle=view.warm;g.fillRect(0,0,view.w,view.h);
-  g.fillStyle=view.vig;g.fillRect(0,0,view.w,view.h);
+  if(view.overlay)g.drawImage(view.overlay,0,0,view.w,view.h);
   drawFishUI(g);
 }
 function drawStar(g,x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr2=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2);}g.closePath();g.fill();}

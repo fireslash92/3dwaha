@@ -9,8 +9,8 @@ const PET_MAX=8;
 const tameable=e=>!!e.d.art&&e.d.art!=='warrior'&&!e.d.boss;
 function petLevel(p){return clamp(Math.max(ENEMIES[p.type].lv,levelOf(P.xp)-2),1,MAX_LEVEL);}
 function petStats(p){
-  const d=ENEMIES[p.type],L=petLevel(p),R=ROLES[d.role||'brute'];
-  return {hp:Math.round((16+6*L)*R.hp*(1+L/60)*.55),atk:Math.round((3+1.45*L)*R.atk*.95),def:Math.round((1+1.15*L)*R.def*.9),mag:Math.round((4+1.15*L)*R.mag),agi:Math.round((5+.45*L)*R.agi),wis:Math.round((4+1.15*L)*R.mag*.6),luk:3,mp:0};
+  const d=ENEMIES[p.type],L=petLevel(p),R=ROLES[d.role||'brute'],gk=1+.06*(p.gen||0);
+  return {hp:Math.round((16+6*L)*R.hp*(1+L/60)*.8*gk),atk:Math.round((3+1.45*L)*R.atk*.95*gk),def:Math.round((1+1.15*L)*R.def*.9*gk),mag:Math.round((4+1.15*L)*R.mag*gk),agi:Math.round((5+.45*L)*R.agi),wis:Math.round((4+1.15*L)*R.mag*.6),luk:3,mp:0};
 }
 const activePet=()=>P.pets&&P.pets[P.petActive]||null;
 function setupPet(){ // called when a battle begins
@@ -172,7 +172,7 @@ const GROT_LOOT=[[[gearId('head',13),1],['madhbi',2]],[[gearId('body',13),1]],[[
 {const f=id=>AREAS[id].area.features,st=id=>AREAS[id].start,en=id=>AREAS[id].end;
   f('grotto1')[0].at={x:760,y:220};
   for(let i=1;i<=2;i++){f('grotto'+i)[1].at={x:st('grotto'+(i+1)).x,y:st('grotto'+(i+1)).y+36};f('grotto'+(i+1))[0].at={x:en('grotto'+i).x,y:en('grotto'+i).y+30};}
-  AREAS.kharif.area.features.find(q=>q.kind==='cave').onAct=()=>{if(!P.flags.tamer){showToast('note','من داخل الكهف يأتي زئير وحوش هائجة<small>المروّض سهيل في سوق اللبان يعرف كيف تهدأ الوحوش</small>',3.4);SFX.play('blocked');return;}SFX.play('rustle');enterArea('grotto1',{x:st('grotto1').x,y:st('grotto1').y+36},'down');};
+  AREAS.kharif.area.features.find(q=>q.kind==='cave').onAct=()=>{if(!(P.flags.c8_suhail||P.flags.tamer&&!P.flags.tamerEarly)){showToast('note','من داخل الكهف يأتي زئير وحوش هائجة<small>المروّض سهيل في سوق اللبان يعرف كيف تهدأ الوحوش</small>',3.4);SFX.play('blocked');return;}SFX.play('rustle');enterArea('grotto1',{x:st('grotto1').x,y:st('grotto1').y+36},'down');};
   AREAS.luban.area.features.find(q=>q.kind==='expo').onAct=()=>openShop('expo');}
 
 {const K=NPCS.find(n=>n.id==='khalfan'),prevL=K.linesFn,prevS=K.onSaid;
@@ -189,11 +189,21 @@ areaNpc('awad','عوض','dabab',805,380,LK('m',{robe:'#5a6a4a',robeSh:'#3f4a34',
 areaNpc('najma','نجمة','dabab',560,470,LK('f',{child:true,dress:'#e86a8a',dressSh:'#c24f6e',scarf:'#f3a83b',scarfSh:'#cf8424'}),{wander:{x0:440,x1:620,y0:390,y1:500,speed:30},
   linesFn:()=>P.flags.c8boss?['شفت المها البيضاء! كانت تشرب من الشلال!']:['أبوي يقول الغزلان كانت تاكل من يدي… الحين تهرب وتنطح.']});
 areaNpc('suhail','المروّض سهيل','luban',470,330,LK('m',{robe:'#8a7a5a',robeSh:'#6b5e44',hw:['#5f8a44','#e9c86a','#f3ead8'],beard:'#3a2a1c',skin:'#7a4a2a'}),{
-  linesFn:()=>P.flags.tamer?['الوحوش تحس بالقلب الهادي. أضعفها أولًا، ثم مدّ يدك بهدوء.','وعندي علف الترويض، يرفع فرصتك كثيرًا.']:
+  linesFn:()=>P.flags.tamer&&!P.flags.c8_suhail&&P.flags.ch8?['أنت من عين الوادي؟ سمعت عنكما. أنا سهيل، أروّض الوحوش من صغري.','تعلّمتَ الترويض من الراعي هزّاع؟ ما شاء الله، يدك تعرف طريقها.','الوحوش هنا ما جنّت من نفسها. في قلوبها بذرة سوداء، تجعلها تكره كل شيء.','خذ هذا العلف، وادخل كهف الشلال. الوحش المروّض يتحرر من البذرة، ومعك رفاقك يقاتلون.']:P.flags.tamer?['الوحوش تحس بالقلب الهادي. أضعفها أولًا، ثم مدّ يدك بهدوء.','وعندي علف الترويض، يرفع فرصتك كثيرًا.']:
     ['أنت من عين الوادي؟ سمعت عنكما. أنا سهيل، أروّض الوحوش من صغري.','الوحوش ما جنّت من نفسها. في قلوبها بذرة سوداء، تجعلها تكره كل شيء.','سأعلّمك الترويض: أضعف الوحش حتى ينهك، ثم مدّ يدك له بهدوء. إن قبلك، صار رفيقك يقاتل معك.','الوحش المروّض يتحرر من البذرة. ومن يروّض وحوش الغابة يستطيع أن يدخل كهف الشلال.'],
-  onSaid:()=>{if(!P.flags.tamer){P.flags.tamer=1;P.inv.tamebait=(P.inv.tamebait||0)+3;SFX.play('quest');notify('تعلّمت الترويض!<small>في المعركة: «مهارات» ← «ترويض». ومعك ٣ علف ترويض هدية</small>',4.4);$('menuDot').hidden=false;}
+  onSaid:()=>{if(P.flags.tamer&&!P.flags.c8_suhail&&P.flags.ch8){P.flags.c8_suhail=1;P.inv.tamebait=(P.inv.tamebait||0)+3;SFX.play('quest');notify('أعطاك سهيل ٣ علف ترويض<small>كهف الشلال في شمال غابة الخريف صار مفتوحًا</small>',4);return;}
+    if(!P.flags.tamer){P.flags.tamer=1;P.flags.c8_suhail=1;P.inv.tamebait=(P.inv.tamebait||0)+3;SFX.play('quest');notify('تعلّمت الترويض!<small>في المعركة: «مهارات» ← «ترويض». ومعك ٣ علف ترويض هدية</small>',4.4);$('menuDot').hidden=false;}
     else setTimeout(()=>{if(state==='play')openShop('suhail');},150);}});
 areaNpc('wadha','وضحى','luban',215,380,LK('f',{dress:'#a8322a',dressSh:'#7a2018',scarf:'#2f4f7a',scarfSh:'#1f3554'}),{shop:'luban_inn',lines:['حيّاكم في نُزُل وضحى. اللبان يطرد التعب.']});
 areaNpc('makhbout','مبخوت','luban',885,380,LK('m',{robe:'#cdb08a',robeSh:'#a98c66',hw:['#a8322a','#e9c86a','#f3ead8'],skin:'#8a5a3a'}),{shop:'luban_smith',lines:['لبان حوجري ونجدي وشزري! وعندي عتاد ما تلقاه إلا هنا.']});
 areaNpc('judge','حَكَم المعرض','luban',640,250,LK('m',{age:'old',robe:'#f3ead8',hw:['#2f5f8f','#e9c86a','#f3ead8'],hair:'#efebe2',beard:'#f2eee6'}),{
   linesFn:()=>['معرض الوحوش يجمع أمهر المروّضين. أحضروا أقوى وحوشكم.','لا نحكم على القوة وحدها، بل على الندرة وتنوّع ما روّضتم.']});
+
+/* ---------- taming starts early: Hazza the shepherd in Hillat al-Sidr (chapter five) ---------- */
+SHOP.hazza={title:'الراعي هزّاع',sub:'علف وأسرار الترويض',tabs:[['buy','شراء']],stock:['tamebait']};
+SHOP.sidr_inn.stock.push('tamebait');
+areaNpc('hazza','الراعي هزّاع','sidr',880,480,LK('m',{robe:'#8a7a5a',robeSh:'#6b5e44',hw:['#a8322a','#efe2c4','#2f6b4f'],beard:'#3a2a1c',skin:'#8a5a3a'}),{dir:'left',
+  linesFn:()=>P.flags.tamer?['الوحوش تحس بالقلب الهادي. أضعفها أولًا، ثم مدّ يدك بهدوء.','وعندي علف الترويض، يرفع فرصتك كثيرًا.']:
+    ['أهلًا يا الضيوف. أنا هزّاع، راعي الحلّة. غنمي ماتت في البرد، وبقيت لي هذي الصنعة.','الوحوش ما هي شر كلها. الذئب الجائع والنمر الخايف، لو هدأ قلبه، يصير رفيق عمر.','أعلّمك الترويض: أضعف الوحش في المعركة حتى تقل صحته عن النص، ثم من «مهارات» اختر «ترويض» ومدّ يدك له بهدوء.','إن قبلك، صار يقاتل معك. وهذا علف يقرّب قلبه منك.'],
+  onSaid:()=>{if(!P.flags.tamer){P.flags.tamer=1;P.flags.tamerEarly=1;P.inv.tamebait=(P.inv.tamebait||0)+3;SFX.play('quest');notify('تعلّمت الترويض!<small>في المعركة: «مهارات» ← «ترويض». ومعك ٣ علف ترويض هدية</small>',4.4);$('menuDot').hidden=false;}
+    else setTimeout(()=>{if(state==='play')openShop('hazza');},150);}});

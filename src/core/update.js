@@ -22,7 +22,7 @@ function chooseDir(v,cur){
 }
 function collidersFor(who){
   const list=scene.colliders.filter(c=>!(c.tag==='barricade'&&chapterDone)&&!(c.tag==='eastgate'&&P.flags.ch3)&&!(c.tag==='rockfall'&&P.flags.ch4)&&!(c.tag==='innergate'&&P.flags.gateopen));
-  if(scene.id==='village')marketColliders(list);
+  marketColliders(list);
   for(const n of NPCS)if(n!==who&&n.scene===scene.id)list.push({t:'c',x:n.x,y:n.y-1,r:NPC_R});
   if(who!==hero)list.push({t:'c',x:hero.x,y:hero.y,r:HERO_R});
   return list;

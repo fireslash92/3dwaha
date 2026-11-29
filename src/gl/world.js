@@ -260,8 +260,7 @@ function glOverlay(t){
   if(state==='play'&&target)glAt(g,target.x,target.y,g2=>drawBubble(g2,target,t));
   drawWeatherScreen(g,false);drawAreaWeather(g);
   g.setTransform(1,0,0,1,0,0);g.scale(view.dpr,view.dpr);
-  g.fillStyle=view.warm;g.fillRect(0,0,view.w,view.h);
-  g.fillStyle=view.vig;g.fillRect(0,0,view.w,view.h);
+  if(view.overlay)g.drawImage(view.overlay,0,0,view.w,view.h);
   drawFishUI(g);
 }
 

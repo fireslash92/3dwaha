@@ -4,7 +4,7 @@
 /* ---------- the companions page in the menu ---------- */
 TABS.splice(TABS.length-1,0,{id:'pets',name:'الوحوش',ic:'<path d="M5 14c0-4 3-7 7-7s7 3 7 7-3 6-7 6-7-2-7-6z"/><circle cx="7" cy="6" r="2"/><circle cx="17" cy="6" r="2"/>'});
 function tabPets(){
-  if(!P.flags.tamer)return `<h3>الوحوش المروّضة</h3><p class="muted">لم تتعلّم الترويض بعد. يقولون إن المروّض سهيل في سوق اللبان يعلّمه لمن يستحق.</p>`;
+  if(!P.flags.tamer)return `<h3>الوحوش المروّضة</h3><p class="muted">لم تتعلّم الترويض بعد. الراعي هزّاع في حلّة السدر يعلّمه لمن يستحق.</p>`;
   const ps=P.pets||[];
   return `<h3>الوحوش المروّضة <span class="chip">${AR(ps.length)} من ${AR(PET_MAX)}</span></h3><p class="muted">أضعف الوحش في المعركة حتى تقل صحته عن النصف تقريبًا، ثم اختر «مهارات» ← «ترويض». المرافق يقاتل معك وحده. إن سقط يعود في النُّزُل.</p>
   ${ps.length?`<div class="skills">${ps.map((p,i)=>{const d=ENEMIES[p.type],s=petStats(p),on=P.petActive===i,hp=p.hp==null?s.hp:p.hp;

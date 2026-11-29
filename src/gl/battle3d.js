@@ -36,7 +36,7 @@ function glBattleBuild(){
   // scenery from the land we are fighting in
   const geo=new Geo(),B0=scene.area?BIOMES[scene.biome]:null,dark=!!scene.dark;
   const tree=B0?(B0.tree||(dark?null:'snowpine')):scene.wadi||scene.fort?'palm':null,rock=B0?(B0.rock==='pillar'?'col':B0.rock||'snowrock'):scene.wadi||scene.fort?'wadi':null;
-  const put=(x,z)=>{const r=R(),sz=1.7+R()*.5;
+  const put=(x,z)=>{const r=R(),sz=1.7+R()*.5;geo.sw=.8;
     if(dark){if(r<.55)geo.add(crystalProto(B0.crystal==='brazier'?'crystal':B0.crystal||'crystal',(r*30)|0),x,0,z,R()*TAU,sz*1.3);else geo.add(rockProto('mudrock',(r*9)|0),x,0,z,R()*TAU,sz,sz,sz,hex3(B0.wall[2]));return;}
     if(r<.62)geo.add(tree?treeProto(tree,(r*40)|0):treeProto(r<.3?'pine':'oak',(r*40)|0),x,0,z,R()*TAU,sz);
     else if(r<.85&&rock)geo.add(rock==='col'?columnProto((r*20)|0):rockProto(rock,(r*20)|0),x,0,z,R()*TAU,sz*.9);

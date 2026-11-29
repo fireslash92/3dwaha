@@ -9283,6 +9283,7 @@ function glInit(){
     const solid=new BABYLON.StandardMaterial('solid',s);solid.specularColor=BABYLON.Color3.Black();solid.backFaceCulling=false;GL.mats.solid=solid;
     const skin=new BABYLON.StandardMaterial('people',s);skin.specularColor=new BABYLON.Color3(.06,.05,.04);skin.specularPower=12;GL.mats.people=skin;
     GL.glowTex=glGlowTexture();
+    if(typeof glLookInit==='function')glLookInit();
     cv.addEventListener('webglcontextlost',ev=>{ev.preventDefault();GL.ok=false;cv.hidden=true;});
   }catch(err){console.warn('3D unavailable, staying in 2D',err);GL.ok=false;cv.hidden=true;}
 }
@@ -9327,12 +9328,13 @@ Geo.prototype.add=function(pr,x,y,z,ry=0,sx=1,sy=sx,sz=sx,tint){
   const P=pr.p,N=pr.n,C=pr.c,nv=P.length/3;
   if(this.p.length/3+nv>60000)this.flush();
   const b=this.p.length/3,cs=Math.cos(ry),sn=Math.sin(ry),tr=tint?tint[0]:1,tg=tint?tint[1]:1,tb=tint?tint[2]:1;
+  const sw=this.sw&&typeof swayOf==='function',top=sw?(pr.top||(pr.top=Math.max(...P.filter((_,i)=>i%3===1)))):1;
   for(let k=0;k<nv;k++){
     const px=P[k*3]*sx,py=P[k*3+1]*sy,pz=P[k*3+2]*sz;
     this.p.push(x+px*cs+pz*sn,y+py,z-px*sn+pz*cs);
     const nx=N[k*3],ny=N[k*3+1],nz=N[k*3+2];
     this.n.push(nx*cs+nz*sn,ny,-nx*sn+nz*cs);
-    this.c.push(C[k*4]*tr,C[k*4+1]*tg,C[k*4+2]*tb,1);
+    this.c.push(C[k*4]*tr,C[k*4+1]*tg,C[k*4+2]*tb,sw?1-swayOf(P[k*3+1],top)*this.sw:1);
   }
   for(let k=0;k<pr.i.length;k++)this.i.push(b+pr.i[k]);
 };
@@ -9358,7 +9360,7 @@ Geo.prototype.box=function(cx,y0,cz,w,h,d,col,top){
 };
 Geo.prototype.finish=function(cast=true){
   this.flush();
-  for(const m of this.out){m.material=GL.mats.solid;m.receiveShadows=true;m.freezeWorldMatrix();m.doNotSyncBoundingInfo=true;if(cast)glCast(m);}
+  for(const m of this.out){m.hasVertexAlpha=false;m.material=GL.mats.solid;m.receiveShadows=true;m.freezeWorldMatrix();m.doNotSyncBoundingInfo=true;if(cast)glCast(m);}
   return this.out;
 };
 
@@ -9402,6 +9404,157 @@ function canvasMat(name,cv,blend){
   if(GL.matSink)GL.matSink.push(m);
   return m;
 }
+
+// ---- src/gl/look.js ----
+// الصورة الاحترافية: معالجة سينمائية للألوان، توهّج، تنعيم الحواف، ظلّ الزوايا، قبة سماء حسب الوقت، ريح تحرّك الأشجار، وماء متحرك
+
+/* =========================================================
+   QUALITY TIERS
+   saver: no post-processing, no wind on shadows · auto/high: full look (ambient occlusion only on strong desktops)
+   ========================================================= */
+const LOOK={pipe:null,ssao:null,sky:null,skyMat:null,wind:[],water:[],waterTex:null,tier:-1,t:0};
+const lookTier=()=>OPT.quality==='saver'?0:(GL.coarse||OPT.quality==='auto'&&typeof AUTOQ!=='undefined'&&AUTOQ.lv>=2)?1:2;
+function glLookInit(){
+  if(!GL.ok)return;
+  glWindPlugin(GL.mats.solid);
+  glSkyInit();
+  glLookTier(true);
+  let last=performance.now();
+  GL.scene.onBeforeRenderObservable.add(()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;glLookTick(dt);});
+}
+function glLookTier(force){
+  const t=lookTier();if(t===LOOK.tier&&!force)return;LOOK.tier=t;
+  const s=GL.scene,cam=GL.cam,ip=s.imageProcessingConfiguration;
+  // built once; afterwards only switched on and off, so nothing is torn down mid-frame
+  if(!LOOK.built){LOOK.built=true;
+    ip.toneMappingEnabled=true;ip.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;ip.exposure=1.12;ip.contrast=1.16;
+    try{
+      const hdr=!!(GL.engine.getCaps().textureHalfFloatRender);
+      const p=new BABYLON.DefaultRenderingPipeline('look',hdr,s,[cam]);
+      p.imageProcessingEnabled=true;const pi=p.imageProcessing;pi.toneMappingEnabled=true;pi.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;pi.exposure=1.12;pi.contrast=1.16;
+      pi.colorCurvesEnabled=true;const cc=new BABYLON.ColorCurves();cc.globalSaturation=28;cc.highlightsSaturation=12;cc.shadowsHue=30;cc.shadowsDensity=12;cc.shadowsSaturation=20;pi.colorCurves=cc;
+      pi.vignetteEnabled=true;pi.vignetteWeight=1.4;pi.vignetteStretch=.4;pi.vignetteColor=new BABYLON.Color4(.16,.08,.02,0);
+      p.bloomThreshold=.78;p.bloomScale=.5;p.bloomKernel=40;
+      if(p.sharpen)p.sharpen.edgeAmount=.18;
+      LOOK.pipe=p;
+      if(!GL.coarse&&GL.engine.webGLVersion>1&&BABYLON.SSAO2RenderingPipeline.IsSupported){
+        const ao=new BABYLON.SSAO2RenderingPipeline('ssao',s,{ssaoRatio:.5,blurRatio:.5},[cam],true);
+        ao.radius=26;ao.totalStrength=1.05;ao.base=.12;ao.samples=12;ao.maxZ=2400;ao.minZAspect=.2;ao.expensiveBlur=false;
+        LOOK.ssao=ao;LOOK.aoOn=true;
+      }
+    }catch(err){console.warn('look pipeline off',err);LOOK.pipe=null;}
+  }
+  const p=LOOK.pipe;
+  if(p){p.fxaaEnabled=t>0;p.bloomEnabled=t>0;p.bloomWeight=t>1?.42:.32;p.sharpenEnabled=t>1;p.imageProcessing.vignetteEnabled=t>0;}
+  if(LOOK.ssao){const want=t>1;if(want!==LOOK.aoOn){LOOK.aoOn=want;const m=s.postProcessRenderPipelineManager;try{want?m.attachCamerasToRenderPipeline('ssao',cam):m.detachCamerasFromRenderPipeline('ssao',cam);}catch(_){}}}
+}
+
+/* =========================================================
+   WIND: crowns of trees, palm fronds and bushes sway. Geometry marks how much each vertex may move
+   in the alpha of its colour (1 = still, 0 = free), so one material serves every scene.
+   ========================================================= */
+function glWindPlugin(mat){
+  class WindPlugin extends BABYLON.MaterialPluginBase{
+    constructor(m){super(m,'Wind',200,{WIND:false});this._enable(true);}
+    prepareDefines(d){d.WIND=true;}
+    getClassName(){return 'WindPlugin';}
+    getUniforms(){return {ubo:[{name:'windT',size:1,type:'float'}],vertex:'#ifdef WIND\nuniform float windT;\n#endif\n'};}
+    bindForSubMesh(ubo){ubo.updateFloat('windT',LOOK.t);}
+    getCustomCode(type){
+      if(type!=='vertex')return null;
+      return {CUSTOM_VERTEX_UPDATE_POSITION:`
+#if defined(WIND) && defined(VERTEXCOLOR)
+  float ww=1.0-color.a;
+  if(ww>0.002){
+    float ph=positionUpdated.x*0.011+positionUpdated.z*0.013;
+    float gust=0.65+0.35*sin(windT*0.37+ph*0.2);
+    positionUpdated.x+=(sin(windT*1.55+ph)*2.4+sin(windT*3.9+ph*2.3)*0.6)*ww*gust;
+    positionUpdated.z+=cos(windT*1.21+ph*1.3)*1.3*ww*gust;
+    positionUpdated.y+=sin(windT*2.6+ph*1.7)*0.35*ww;
+  }
+#endif
+`};
+    }
+  }
+  try{new WindPlugin(mat);}catch(err){console.warn('wind off',err);}
+}
+// how freely a vertex may sway: 0 near the ground, up to 1 high in the crown
+const swayOf=(y,top)=>Math.max(0,Math.min(1,(y-top*.28)/(top*.72)));
+
+/* =========================================================
+   SKY: a dome coloured by the hour, with a soft sun glow, and stars at night.
+   The horizon matches the fog, so the far ground melts into the sky.
+   ========================================================= */
+function glSkyInit(){
+  const s=GL.scene;
+  BABYLON.Effect.ShadersStore.skyVertexShader=`precision highp float;attribute vec3 position;uniform mat4 worldViewProjection;varying vec3 vDir;
+void main(){vDir=position;gl_Position=worldViewProjection*vec4(position,1.0);gl_Position.z=gl_Position.w*0.9999;}`;
+  BABYLON.Effect.ShadersStore.skyFragmentShader=`precision highp float;varying vec3 vDir;uniform vec3 zenith;uniform vec3 horizon;uniform vec3 sunDir;uniform vec3 sunCol;uniform float night;uniform float t;
+float h(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
+void main(){vec3 d=normalize(vDir);float up=clamp(d.y,0.0,1.0);
+  vec3 c=mix(horizon,zenith,pow(up,0.55));
+  float sd=max(dot(d,normalize(-sunDir)),0.0);c+=sunCol*(pow(sd,180.0)*2.2+pow(sd,10.0)*0.28)*(1.0-night*0.85);
+  if(night>0.05&&d.y>0.02){vec3 q=floor(d*420.0);float s=step(0.9975,h(q));float tw=0.6+0.4*sin(t*3.0+h(q+1.0)*40.0);c+=vec3(1.0,0.97,0.9)*s*tw*night*smoothstep(0.02,0.25,d.y);}
+  // a faint band of thin cloud
+  float cl=smoothstep(0.55,0.95,sin(d.x*5.0+t*0.02)*sin(d.z*6.0-t*0.015)*0.5+0.5)*smoothstep(0.05,0.35,up)*(1.0-up);
+  c=mix(c,mix(horizon,vec3(1.0),0.6)*(1.0-night*0.7),cl*0.35);
+  gl_FragColor=vec4(c,1.0);}`;
+  const m=new BABYLON.ShaderMaterial('sky',s,{vertex:'sky',fragment:'sky'},{attributes:['position'],uniforms:['worldViewProjection','zenith','horizon','sunDir','sunCol','night','t']});
+  m.backFaceCulling=false;m.disableDepthWrite=true;m.fogEnabled=false;
+  const dome=MB().CreateSphere('skydome',{diameter:9000,segments:24,sideOrientation:BABYLON.Mesh.BACKSIDE},s);dome.material=m;dome.infiniteDistance=true;dome.isPickable=false;dome.applyFog=false;dome.alwaysSelectAsActiveMesh=true;
+  LOOK.sky=dome;LOOK.skyMat=m;
+}
+// called after each scene sets its light: colours follow the clear colour the scene chose
+function glSkyTick(){
+  if(!LOOK.skyMat)return;
+  const s=GL.scene,cc=s.clearColor,inside=scene.interior&&!B&&!RACE&&!DIVE&&!BULL&&!TILA_G;
+  LOOK.sky.setEnabled(!inside);
+  const n=scene.dark?1:Math.min(1,nightAmount()),du=duskAmount(),hz=new BABYLON.Color3(cc.r,cc.g,cc.b);
+  const zen=new BABYLON.Color3(mix(mix(.36,.62,du),.03,n),mix(mix(.6,.46,du),.05,n),mix(mix(.92,.56,du),.16,n));
+  LOOK.skyMat.setColor3('horizon',hz);LOOK.skyMat.setColor3('zenith',scene.dark?hz.scale(.5):zen);
+  LOOK.skyMat.setVector3('sunDir',GL.sun.direction);LOOK.skyMat.setColor3('sunCol',new BABYLON.Color3(1,mix(.92,.58,du),mix(.78,.34,du)));
+  LOOK.skyMat.setFloat('night',n);LOOK.skyMat.setFloat('t',LOOK.t);
+}
+
+/* =========================================================
+   WATER: the falaj, the sea, ponds and the spring get a moving, glinting surface over the painted water
+   ========================================================= */
+function waterTexture(){
+  if(LOOK.waterTex)return LOOK.waterTex;
+  // a tiling normal map of soft ripples, drawn once
+  const N=256,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),img=g.createImageData(N,N),R=mulberry(99),waves=[];
+  for(let i=0;i<9;i++)waves.push([(1+((R()*4)|0))*(R()<.5?-1:1),(1+((R()*4)|0))*(R()<.5?-1:1),R()*TAU,.4+R()*.6]);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let dx=0,dy=0;for(const [a,b,p,w] of waves){const k=(a*x+b*y)/N*TAU+p,c=Math.cos(k)*w;dx+=c*a;dy+=c*b;}
+    const nx=-dx*.06,ny=-dy*.06,l=Math.hypot(nx,ny,1),o=(y*N+x)*4;img.data[o]=(nx/l*.5+.5)*255;img.data[o+1]=(ny/l*.5+.5)*255;img.data[o+2]=(1/l*.5+.5)*255;img.data[o+3]=255;}
+  g.putImageData(img,0,0);
+  return LOOK.waterTex=cv;
+}
+// each water surface gets its own texture from the shared ripple picture (a copied dynamic texture never becomes ready)
+function rippleTex(scale){const t=new BABYLON.DynamicTexture('ripples',waterTexture(),GL.scene,true);t.update(false);t.wrapU=t.wrapV=BABYLON.Texture.WRAP_ADDRESSMODE;t.uScale=t.vScale=scale;return t;}
+function waterMat(col,alpha,scale){
+  const s=GL.scene,m=new BABYLON.StandardMaterial('water',s),tx=rippleTex(scale);
+  m.bumpTexture=tx;m.bumpTexture.level=.4;
+  m.diffuseColor=col3(col);m.emissiveColor=col3(col).scale(.42);m.specularColor=new BABYLON.Color3(.75,.72,.66);m.specularPower=160;m.alpha=alpha;m.backFaceCulling=false;
+  GL.ownMats.push(m);LOOK.water.push({m,tx,sp:.008+Math.random()*.006});return m;
+}
+function glWater(sc){
+  const add=(mesh)=>{mesh.receiveShadows=true;W3.own.push(mesh);};
+  if(sc.id==='village'){const F=MAP.falaj,m=waterMat('#4f9fb8',.62,.6);
+    const q=MB().CreateGround('falaj',{width:F.w-8,height:F.h-4},GL.scene);q.position.set(F.x+F.w/2,1.2,-(F.y+F.h/2));q.material=m;add(q);
+    q.setEnabled(!dryVillage());W3.dyn.push({m:q,vis:()=>!dryVillage()});}
+  if(sc.area){const cfg=sc.area;
+    if(cfg.sea){const m=waterMat('#1f6f8f',.55,3);const q=MB().CreateGround('sea',{width:sc.W+3000,height:cfg.sea+1400},GL.scene);q.position.set(sc.W/2,1,-(cfg.sea-(cfg.sea+1400)/2));q.material=m;add(q);}
+    (cfg.ponds||[]).forEach(p=>{const B0=BIOMES[sc.biome],m=waterMat(B0.water?B0.water[0]:'#6fa8c0',.55,.4);const d=MB().CreateDisc('pond',{radius:1,tessellation:32},GL.scene);d.rotation.x=Math.PI/2;d.scaling.set(p.rx*.94,p.ry*.94,1);d.position.set(p.x,1.1,-p.y);d.material=m;add(d);});
+  }
+  if(sc.wadi){const s=WADI.spring,m=waterMat('#4f9fb8',.6,.5);
+    const d=MB().CreateDisc('spring',{radius:1,tessellation:32},GL.scene);d.rotation.x=Math.PI/2;d.scaling.set(40,21,1);d.position.set(s.x,1.1,-(s.y-2));d.material=m;add(d);
+    const c=MB().CreateGround('stream',{width:s.x-30,height:12},GL.scene);c.position.set((s.x-30)/2,1.1,-150);c.material=waterMat('#3d84a0',.6,.5);add(c);
+    W3.dyn.push({m:d,vis:()=>!!P.flags.gates});W3.dyn.push({m:c,vis:()=>!!P.flags.gates});}
+}
+function glWaterTick(dt){for(const w of LOOK.water){w.tx.uOffset+=w.sp*dt*6;w.tx.vOffset+=w.sp*dt*3.6;}}
+
+/* ---------- each frame ---------- */
+function glLookTick(dt){LOOK.t+=dt;glLookTier(false);glSkyTick();glWaterTick(dt);}
 
 // ---- src/gl/builders.js ----
 // مجسّمات العالم: الأشجار والنخيل والصخور والشجيرات والأعمدة والأسوار والبيوت والنافورة
@@ -9522,7 +9675,8 @@ function buildFountain(F,list){
     shp(cyl(13,128,134,22),'#b9ad98',0,6.5,0),shp(cyl(3,134,134,22),'#d2c8b4',0,13.5,0),shp(cyl(4,140,140,22),'#9a8e7a',0,2,0),
     shp(cyl(34,12,17,10),'#c9bda6',0,17,0),shp(cyl(5,38,12,12),'#b9ad98',0,36.5,0),shp(cyl(3,40,38,12),'#d2c8b4',0,40.5,0),shp(cyl(16,7,9,8),'#c9bda6',0,48,0),shp(sph(9,8),'#d9cdb6',0,58,0)],false),'fstone');
   stone.parent=root;stone.receiveShadows=true;glCast(stone);list.push(stone);
-  const wm=new BABYLON.StandardMaterial('water',sc);wm.diffuseColor=col3('#3f8fae');wm.emissiveColor=col3('#16485c');wm.specularColor=new BABYLON.Color3(.9,.9,.8);wm.specularPower=48;wm.alpha=.86;if(GL.matSink)GL.matSink.push(wm);
+  const wm=new BABYLON.StandardMaterial('water',sc);wm.diffuseColor=col3('#2a86a8');wm.emissiveColor=col3('#1a6680');wm.specularColor=new BABYLON.Color3(.6,.6,.55);wm.specularPower=140;
+  if(typeof waterTexture==='function'){const tx=rippleTex(.5);wm.bumpTexture=tx;wm.bumpTexture.level=.3;LOOK.water.push({m:wm,tx,sp:.01});}wm.specularColor=new BABYLON.Color3(.9,.9,.8);wm.specularPower=48;wm.alpha=.86;if(GL.matSink)GL.matSink.push(wm);
   const water=MB().CreateDisc('fw',{radius:59,tessellation:24},sc);water.rotation.x=Math.PI/2;water.position.y=15.6;water.parent=root;water.material=wm;list.push(water);
   const bowl=MB().CreateDisc('fb',{radius:17,tessellation:14},sc);bowl.rotation.x=Math.PI/2;bowl.position.y=41.6;bowl.parent=root;bowl.material=wm;list.push(bowl);
   // falling water
@@ -9887,7 +10041,7 @@ function glDisposeScene(){
   for(const f of W3.people.values())disposeFigure(f);
   if(W3.fol){disposeFigure(W3.fol);W3.fol=null;}
   for(const l of W3.live){l.mesh.dispose();}
-  W3.own=[];W3.bills=[];W3.live=[];W3.dyn=[];GL.ownMats=[];GL.matSink=GL.ownMats;W3.people.clear();W3.fountain=null;BILLKEY.clear();
+  W3.own=[];W3.bills=[];W3.live=[];W3.dyn=[];GL.ownMats=[];if(typeof LOOK!=='undefined')LOOK.water=[];GL.matSink=GL.ownMats;W3.people.clear();W3.fountain=null;BILLKEY.clear();
 }
 function glBuildScene(sc){
   glDisposeScene();
@@ -9914,6 +10068,7 @@ function glBuildScene(sc){
   for(const d of sc.statics){
     const k=d.k,x=d.x,z=-d.y;
     if(!k||k.key){if(k&&k.p?interiorProp3D(geo,k.p):glProp3D(sc,d,geo))continue;makeBill(d);continue;}
+    geo.sw=(k.t==='tree'||k.t==='bush'||k.t==='tuft')?(k.kind==='palm'?1:k.t==='tree'?.8:.5):0;
     if(k.t==='tree'){const pl=k.kind==='palm',sz=(pl?1.12:1.08)*(.9+R()*.24);geo.add(treeProto(k.kind,k.v),x,0,z,pl?R()*TAU:R()*.9-.45,sz,sz*(.94+R()*.14),sz,[.92+R()*.14,.92+R()*.14,.94+R()*.1]);}
     else if(k.t==='rock'){const sz=(k.s||1)*(.9+R()*.25);geo.add(rockProto(k.kind,k.v),x,0,z,R()*.8-.4,sz);}
     else if(k.t==='bush')geo.add(bushProto(k.v),x,0,z,R()*.6-.3,1.05+R()*.2);
@@ -9926,6 +10081,7 @@ function glBuildScene(sc){
     else if(k.t==='fountain')W3.fountain=buildFountain(MAP.fountain,own);
     else makeBill(d);
   }
+  geo.sw=0;
   for(const [ax,ay,bx,by] of rails){
     if(ay===by){geo.box((ax+bx)/2,16,-ay,Math.abs(bx-ax),3.4,2.4,'#9a6a3d','#bd8e58');geo.box((ax+bx)/2,8.5,-ay,Math.abs(bx-ax),3.4,2.4,'#9a6a3d','#bd8e58');}
     else{geo.box(ax,16,-(ay+by)/2,2.4,3.4,Math.abs(by-ay),'#9a6a3d','#bd8e58');geo.box(ax,8.5,-(ay+by)/2,2.4,3.4,Math.abs(by-ay),'#9a6a3d','#bd8e58');}
@@ -9940,6 +10096,7 @@ function glBuildScene(sc){
       geo.box(x*DT+DT/2,0,-(y*DT+d/2),DT,south?30:22,d,front,B0.wall[1]);
     }
   }
+  if(typeof glWater==='function')glWater(sc);
   if(sc.area&&sc.area.plaza&&typeof festOf==='function')festDecor3D(sc);
   if(sc.area)for(const f of sc.area.features||[]){if(f.kind==='bullring'&&typeof bullPen3D==='function')bullPen3D(f);if(f.kind==='farmyard'&&typeof farmYard3D==='function')farmYard3D(sc,f);}
   own.push(...geo.finish(true));
@@ -10419,7 +10576,7 @@ function glBattleBuild(){
   // scenery from the land we are fighting in
   const geo=new Geo(),B0=scene.area?BIOMES[scene.biome]:null,dark=!!scene.dark;
   const tree=B0?(B0.tree||(dark?null:'snowpine')):scene.wadi||scene.fort?'palm':null,rock=B0?(B0.rock==='pillar'?'col':B0.rock||'snowrock'):scene.wadi||scene.fort?'wadi':null;
-  const put=(x,z)=>{const r=R(),sz=1.7+R()*.5;
+  const put=(x,z)=>{const r=R(),sz=1.7+R()*.5;geo.sw=.8;
     if(dark){if(r<.55)geo.add(crystalProto(B0.crystal==='brazier'?'crystal':B0.crystal||'crystal',(r*30)|0),x,0,z,R()*TAU,sz*1.3);else geo.add(rockProto('mudrock',(r*9)|0),x,0,z,R()*TAU,sz,sz,sz,hex3(B0.wall[2]));return;}
     if(r<.62)geo.add(tree?treeProto(tree,(r*40)|0):treeProto(r<.3?'pine':'oak',(r*40)|0),x,0,z,R()*TAU,sz);
     else if(r<.85&&rock)geo.add(rock==='col'?columnProto((r*20)|0):rockProto(rock,(r*20)|0),x,0,z,R()*TAU,sz*.9);

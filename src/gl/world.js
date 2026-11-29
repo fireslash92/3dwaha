@@ -79,7 +79,7 @@ function glDisposeScene(){
   for(const f of W3.people.values())disposeFigure(f);
   if(W3.fol){disposeFigure(W3.fol);W3.fol=null;}
   for(const l of W3.live){l.mesh.dispose();}
-  W3.own=[];W3.bills=[];W3.live=[];W3.dyn=[];GL.ownMats=[];GL.matSink=GL.ownMats;W3.people.clear();W3.fountain=null;BILLKEY.clear();
+  W3.own=[];W3.bills=[];W3.live=[];W3.dyn=[];GL.ownMats=[];if(typeof LOOK!=='undefined')LOOK.water=[];GL.matSink=GL.ownMats;W3.people.clear();W3.fountain=null;BILLKEY.clear();
 }
 function glBuildScene(sc){
   glDisposeScene();
@@ -106,6 +106,7 @@ function glBuildScene(sc){
   for(const d of sc.statics){
     const k=d.k,x=d.x,z=-d.y;
     if(!k||k.key){if(k&&k.p?interiorProp3D(geo,k.p):glProp3D(sc,d,geo))continue;makeBill(d);continue;}
+    geo.sw=(k.t==='tree'||k.t==='bush'||k.t==='tuft')?(k.kind==='palm'?1:k.t==='tree'?.8:.5):0;
     if(k.t==='tree'){const pl=k.kind==='palm',sz=(pl?1.12:1.08)*(.9+R()*.24);geo.add(treeProto(k.kind,k.v),x,0,z,pl?R()*TAU:R()*.9-.45,sz,sz*(.94+R()*.14),sz,[.92+R()*.14,.92+R()*.14,.94+R()*.1]);}
     else if(k.t==='rock'){const sz=(k.s||1)*(.9+R()*.25);geo.add(rockProto(k.kind,k.v),x,0,z,R()*.8-.4,sz);}
     else if(k.t==='bush')geo.add(bushProto(k.v),x,0,z,R()*.6-.3,1.05+R()*.2);
@@ -118,6 +119,7 @@ function glBuildScene(sc){
     else if(k.t==='fountain')W3.fountain=buildFountain(MAP.fountain,own);
     else makeBill(d);
   }
+  geo.sw=0;
   for(const [ax,ay,bx,by] of rails){
     if(ay===by){geo.box((ax+bx)/2,16,-ay,Math.abs(bx-ax),3.4,2.4,'#9a6a3d','#bd8e58');geo.box((ax+bx)/2,8.5,-ay,Math.abs(bx-ax),3.4,2.4,'#9a6a3d','#bd8e58');}
     else{geo.box(ax,16,-(ay+by)/2,2.4,3.4,Math.abs(by-ay),'#9a6a3d','#bd8e58');geo.box(ax,8.5,-(ay+by)/2,2.4,3.4,Math.abs(by-ay),'#9a6a3d','#bd8e58');}
@@ -132,6 +134,7 @@ function glBuildScene(sc){
       geo.box(x*DT+DT/2,0,-(y*DT+d/2),DT,south?30:22,d,front,B0.wall[1]);
     }
   }
+  if(typeof glWater==='function')glWater(sc);
   if(sc.area&&sc.area.plaza&&typeof festOf==='function')festDecor3D(sc);
   if(sc.area)for(const f of sc.area.features||[]){if(f.kind==='bullring'&&typeof bullPen3D==='function')bullPen3D(f);if(f.kind==='farmyard'&&typeof farmYard3D==='function')farmYard3D(sc,f);}
   own.push(...geo.finish(true));

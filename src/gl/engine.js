@@ -34,6 +34,7 @@ function glInit(){
     const solid=new BABYLON.StandardMaterial('solid',s);solid.specularColor=BABYLON.Color3.Black();solid.backFaceCulling=false;GL.mats.solid=solid;
     const skin=new BABYLON.StandardMaterial('people',s);skin.specularColor=new BABYLON.Color3(.06,.05,.04);skin.specularPower=12;GL.mats.people=skin;
     GL.glowTex=glGlowTexture();
+    if(typeof glLookInit==='function')glLookInit();
     cv.addEventListener('webglcontextlost',ev=>{ev.preventDefault();GL.ok=false;cv.hidden=true;});
   }catch(err){console.warn('3D unavailable, staying in 2D',err);GL.ok=false;cv.hidden=true;}
 }
@@ -78,12 +79,13 @@ Geo.prototype.add=function(pr,x,y,z,ry=0,sx=1,sy=sx,sz=sx,tint){
   const P=pr.p,N=pr.n,C=pr.c,nv=P.length/3;
   if(this.p.length/3+nv>60000)this.flush();
   const b=this.p.length/3,cs=Math.cos(ry),sn=Math.sin(ry),tr=tint?tint[0]:1,tg=tint?tint[1]:1,tb=tint?tint[2]:1;
+  const sw=this.sw&&typeof swayOf==='function',top=sw?(pr.top||(pr.top=Math.max(...P.filter((_,i)=>i%3===1)))):1;
   for(let k=0;k<nv;k++){
     const px=P[k*3]*sx,py=P[k*3+1]*sy,pz=P[k*3+2]*sz;
     this.p.push(x+px*cs+pz*sn,y+py,z-px*sn+pz*cs);
     const nx=N[k*3],ny=N[k*3+1],nz=N[k*3+2];
     this.n.push(nx*cs+nz*sn,ny,-nx*sn+nz*cs);
-    this.c.push(C[k*4]*tr,C[k*4+1]*tg,C[k*4+2]*tb,1);
+    this.c.push(C[k*4]*tr,C[k*4+1]*tg,C[k*4+2]*tb,sw?1-swayOf(P[k*3+1],top)*this.sw:1);
   }
   for(let k=0;k<pr.i.length;k++)this.i.push(b+pr.i[k]);
 };
@@ -109,7 +111,7 @@ Geo.prototype.box=function(cx,y0,cz,w,h,d,col,top){
 };
 Geo.prototype.finish=function(cast=true){
   this.flush();
-  for(const m of this.out){m.material=GL.mats.solid;m.receiveShadows=true;m.freezeWorldMatrix();m.doNotSyncBoundingInfo=true;if(cast)glCast(m);}
+  for(const m of this.out){m.hasVertexAlpha=false;m.material=GL.mats.solid;m.receiveShadows=true;m.freezeWorldMatrix();m.doNotSyncBoundingInfo=true;if(cast)glCast(m);}
   return this.out;
 };
 

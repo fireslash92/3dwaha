@@ -40,7 +40,7 @@ try{
   const talk=id=>page.evaluate(id=>{const G=__game;G.step(1/60,30);const n=G.NPCS.find(q=>q.id===id),h=G.hero;
     for(const [dx,dy] of [[0,30],[0,-30],[30,0],[-30,0],[24,24]]){const sc=G.SCENES[G.scene];const q=G.resolve(n.x+dx,n.y+dy,7,G.collidersFor(h),sc.W,sc.H);h.x=q.x;h.y=q.y;G.step(1/60,1);if(G.target&&G.target.npc===n)break;}
     G.act();let k=0;while(G.state==='dialog'&&k++<10)G.act();return G.met;},id);
-  const walk=async(x,y,key)=>{await page.evaluate(([x,y,key])=>{const G=__game;G.hero.x=x;G.hero.y=y;G.keys[key]=true;G.step(1/60,20);G.keys[key]=false;},[x,y,key]);await page.waitForTimeout(450);return page.evaluate(()=>__game.scene);};
+  const walk=async(x,y,key)=>{await page.evaluate(([x,y,key])=>{const G=__game;G.hero.x=x;G.hero.y=y;G.keys[key]=true;G.step(1/60,20);G.keys[key]=false;},[x,y,key]);const from=await page.evaluate(()=>__game.scene);for(let i=0;i<30;i++){await page.waitForTimeout(100);const now=await page.evaluate(()=>__game.state==='play'&&__game.scene);if(i>=4&&now&&now!==from)break;}return page.evaluate(()=>__game.scene);};
 
   await talk('salem');for(const id of ['saeed','mariam','hamad','shamsa'])await talk(id);
   ok('دخول بيت أم سعيد',await walk(226,330,'up')==='A');await talk('ummsaeed');await walk(224,290,'down');

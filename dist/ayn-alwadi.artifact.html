@@ -422,6 +422,13 @@ button.row{cursor:pointer}
 #warBar em{width:14px;height:5px;border-radius:3px;background:rgba(255,255,255,.2)}
 #warBar em.done{background:#6fbf73}#warBar em.now{background:#ffd36b}
 @media (orientation:portrait){#warBar{top:calc(env(safe-area-inset-top,0px) + 58px)}}
+
+/* ---------- bull fight: second player's buttons along the top ---------- */
+#bullP2{position:absolute;z-index:7;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;justify-content:space-between;padding:0 calc(env(safe-area-inset-right,0px) + 12px) 0 calc(env(safe-area-inset-left,0px) + 12px);pointer-events:none}
+#bullP2 .p2g{display:flex;gap:8px;pointer-events:auto}
+#bullP2 button{min-width:56px;min-height:48px;border-radius:14px;border:2px solid #f0cf94;background:rgba(40,24,12,.78);color:#fff4df;font:700 16px/1 var(--font-display)}
+#bullP2 button.hot{background:radial-gradient(circle at 40% 30%,#c9693f,#8f3a1f 72%)}
+#bullP2 button.down{transform:scale(.94);filter:brightness(1.2)}
 </style>
 
 <div id="game" class="title" dir="rtl" lang="ar">
@@ -1763,7 +1770,7 @@ function hitStop(ms){freezeT=time;freezeUntil=time+ms/1000;return wait(ms);}
 let TR=null;
 function startTransition(boss,onMid){
   const img=document.createElement('canvas');img.width=canvas.width;img.height=canvas.height;
-  try{const ig=img.getContext('2d');if(GL.ok&&!B&&!RACE&&!DIVE){GL.scene.render();ig.drawImage(GL.canvas,0,0,img.width,img.height);}ig.drawImage(canvas,0,0);}catch(_){}
+  try{const ig=img.getContext('2d');if(GL.ok&&!B&&!RACE&&!DIVE&&!BULL){GL.scene.render();ig.drawImage(GL.canvas,0,0,img.width,img.height);}ig.drawImage(canvas,0,0);}catch(_){}
   const lead=boss?.55:0;
   TR={t0:time,img,boss,lead,mid:lead+.5,end:lead+1.05,onMid,fired:false};gameEl.classList.add('transit');
   if(boss){shake(6,.5);buzz(80);}
@@ -1957,7 +1964,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();if(state==='menu')closeMenu();else if(state==='play')openMenu();return;}
   if(state==='menu'||state==='battle'||state==='shop')return;
   const k=KEYMAP[e.code];
-  if(k){e.preventDefault();if(state==='play'||state==='race'||state==='dive')keys[k]=true;return;}
+  if(k){e.preventDefault();if(state==='play'||state==='race'||state==='dive'||state==='bull')keys[k]=true;return;}
   if(e.code==='KeyE'||e.code==='Space'||e.code==='Enter'||e.code==='NumpadEnter'){
     e.preventDefault();fishHold=true;if(e.repeat)return;
     if(state==='title')startGame();else if(state==='chapter')closeChapter();else act();
@@ -2009,6 +2016,7 @@ function act(){
   if(state==='dialog'){advance();return;}
   if(state==='fish'){fishPress();return;}
   if(state==='race'){racePress();return;}
+  if(state==='bull'){bullPress();return;}
   if(state==='dive'){divePress();return;}
   if(state!=='play'||talkCooldown>0||!target)return;
   if(target.kind==='npc')openDialog(target.npc);
@@ -2229,8 +2237,9 @@ function findTarget(){
 function update(dt){
   time+=dt;
   if(state==='race'||RACE){raceTick(dt);return;}
+  if(state==='bull'||BULL){bullTick(dt);return;}
   if(state==='dive'||DIVE){diveTick(dt);return;}
-  lifeTick(dt);weatherTick(dt);puddleFeel(dt);fishTick(dt);achTick(dt);marketTick(dt);chapter5Tick();
+  lifeTick(dt);weatherTick(dt);puddleFeel(dt);fishTick(dt);achTick(dt);marketTick(dt);chapter5Tick();farmTick();
   for(const n of NPCS)if(n.route&&n.route.length&&n.scene!==scene.id)walkRoute(n,dt);
   if(talkCooldown>0)talkCooldown-=dt;
   if(state==='play'||state==='dialog'||state==='fish')P.clock=(P.clock??540)+dt*DAY_RATE;
@@ -2297,6 +2306,7 @@ const scratch=[];
 function render(){
   if(B){renderBattle();return;}
   if(RACE){renderRace();return;}
+  if(BULL){renderBull();return;}
   if(DIVE){renderDive();return;}
   if(GL.ok&&SPR&&scene.ground){glFrame();return;}
   const g=ctx,s=view.dpr*view.zoom,vw=view.w/view.zoom,vh=view.h/view.zoom;
@@ -3323,7 +3333,7 @@ const SFX=(()=>{
   const mus={name:null,g:null,step:0,next:0};
   function musicTick(){
     let want=null,lvl=1;
-    if(state==='race'||RACE){want='race';}
+    if(state==='race'||RACE||state==='bull'||BULL){want='race';}
     else if(state==='dive'||DIVE){want='wadi';}
     else if(state==='battle'||(state==='fade'&&B)){want=B&&B.ended?null:B&&B.boss?'boss':'battle';}
     else if(state==='title'||state==='chapter')want='village';
@@ -3442,6 +3452,8 @@ function openShop(id){
   renderShop(true);shopEl.hidden=false;gameEl.classList.add('talking');
 }
 function closeShop(){if(state!=='shop')return;SFX.play('menuClose');shopEl.hidden=true;gameEl.classList.remove('talking');state='play';talkCooldown=.3;saveGame();}
+// later systems add their own shop tabs and buttons here
+const SHOP_TABS={},SHOP_CLICKS=[];
 function renderShop(reset){
   $('shopMoney').innerHTML=COIN+baisa(P.money);
   shopTabs.innerHTML=SHOP[shopId].tabs.map(([k,n])=>`<button type="button" data-stab="${k}" aria-selected="${k===shopTab}">${n}</button>`).join('');
@@ -3451,6 +3463,7 @@ function renderShop(reset){
   if(shopTab==='buy'){
     html+=`<div class="list">${SHOP[shopId].stock.map(id=>{const it=ITEMS[id],ok=P.money>=it.price;
       return row(id,it.key&&P.inv[id]?'<span class="tag-eq">تملكها</span>':`<button type="button" class="btn" data-buy="${id}"${ok?'':' disabled'}>${baisa(it.price)}</button>`);}).join('')}</div>`;
+  }else if(SHOP_TABS[shopTab]){html+=SHOP_TABS[shopTab]();
   }else if(shopTab==='race'){html+=raceBoard();
   }else if(shopTab==='haggle'){html+=haggleBoard();
   }else if(shopTab==='inn'){html+=innBoard();
@@ -3482,6 +3495,7 @@ shopEl.addEventListener('click',e=>{
   if(d.arena){startArena(d.arena);return;}
   if(d.expo){runExpo();return;}
   if(breedClick(d))return;
+  for(const f of SHOP_CLICKS)if(f(d,b))return;
   if(d.stab){SFX.play('tab');shopTab=d.stab;shopMsg='';renderShop(true);return;}
   if(d.buy){const it=ITEMS[d.buy];if(P.money<it.price){SFX.play('error');return;}P.money-=it.price;P.inv[d.buy]=(P.inv[d.buy]||0)+1;if(shopId==='peddler')achUnlock('peddler');if(SHOP[shopId].stock&&['sweets','scent','fishmonger'].includes(shopId))achUnlock('souq');SFX.play('coin');shopMsg=`اشتريت ${it.name}.${it.slot?' تجده في القائمة ← العتاد.':''}`;renderShop();saveGame();return;}
   if(d.sell){const v=shopSell(d.sell);P.inv[d.sell]--;P.money+=v;SFX.play('coin');shopMsg=`بعت ${ITEMS[d.sell].name} بـ${baisa(v)}.`;renderShop();saveGame();return;}
@@ -4976,7 +4990,7 @@ function startRace(id){
   setTimeout(()=>{
     const Rn=mulberry((Date.now()&0xffff)+7),obs=[];
     for(let d=70;d<r.len-40;d+=26+Rn()*30){obs.push({d,lane:(Rn()*3)|0,kind:Rn()<.6?'rock':'bush',hit:false});if(Rn()<.25)obs.push({d:d+2,lane:(obs[obs.length-1].lane+1+((Rn()*2)|0))%3,kind:'rock',hit:false});}
-    RACE={id,r,t0:time,phase:'count',d:0,v:0,lane:1,laneT:1,stam:100,tired:0,stumble:-9,combo:0,fb:null,fbT:-9,lastTap:-9,whip:-9,
+    RACE={mine:farmCamel()||{name:'الريح',col:'#c49a62',spd:1,sta:1},id,r,t0:time,phase:'count',d:0,v:0,lane:1,laneT:1,stam:100,tired:0,stumble:-9,combo:0,fb:null,fbT:-9,lastTap:-9,whip:-9,
       riv:[{name:'البرق',d:0,v:0,lane:0,base:r.riv[0],col:'#8c6a44',rider:'#2f5b8f',ph:Math.random(),fin:null},{name:'الغزالة',d:0,v:0,lane:2,base:r.riv[1],col:'#d8b98a',rider:'#3f7a3a',ph:Math.random(),fin:null}],
       obs,fin:null,place:0,lastBeat:-1,dust:[],stickLatch:0};
     state='race';gameEl.classList.add('racing');actBtn.classList.add('ready');
@@ -4993,7 +5007,7 @@ function racePress(){
   else if(off<.075){R.combo=Math.min(5,R.combo+1);gain=1.6+.08*R.combo;cost=3;label=R.combo>=3?`ممتاز ×${AR(R.combo)}`:'ممتاز!';SFX.play('perfect');}
   else if(off<.15){R.combo=0;gain=.9;cost=5;label='جيد';SFX.play('swing');}
   else{R.combo=0;gain=.2;cost=8;label=ph<.5?'متأخر':'مبكر';}
-  R.v=Math.min(17,R.v+gain);R.stam=Math.max(0,R.stam-cost);R.fb=label;R.fbT=time;
+  gain*=R.mine.spd;cost/=R.mine.sta;R.v=Math.min(17*R.mine.spd,R.v+gain);R.stam=Math.max(0,R.stam-cost);R.fb=label;R.fbT=time;
   if(R.stam<=0&&R.tired<=0){R.tired=2.6;R.fb='الناقة تعبت! دعها ترتاح';R.fbT=time;SFX.play('grunt',{vol:1});}
 }
 function raceTick(dt){
@@ -5010,7 +5024,7 @@ function raceTick(dt){
   const b=Math.floor(rk/BEAT);if(b!==R.lastBeat){R.lastBeat=b;SFX.play('hoof',{vol:.9});}
   // player physics
   if(R.tired>0)R.tired-=dt;
-  const stumbling=time-R.stumble<.6,vmax=R.tired>0?9:17;
+  const stumbling=time-R.stumble<.6,vmax=R.tired>0?9:17*R.mine.spd;
   R.v-=(R.v-8)*.6*dt;if(stumbling)R.v=Math.min(R.v,5);R.v=Math.min(R.v,vmax);
   R.stam=Math.min(100,R.stam+(time-R.lastTap>.35?10:6)*dt);
   if(R.fin==null){R.d+=R.v*dt;
@@ -5033,6 +5047,7 @@ function finishRace(){
   const R=RACE;R.phase='done';R.doneT=time;
   const est=o=>o.fin!=null?o.fin:(R.fin+(R.r.len-o.d)/Math.max(6,o.v));
   R.place=1+R.riv.filter(o=>est(o)<R.fin).length;
+  if(typeof farmCamelResult==='function')farmCamelResult(R.place);
   P.race=P.race||{};const rec=P.race[R.id]=P.race[R.id]||{best:0,won:false,wins:0};
   R.newBest=!rec.best||R.fin<rec.best;if(R.newBest)rec.best=R.fin;
   R.prize=0;R.medal=false;
@@ -5126,12 +5141,12 @@ function renderRace(){
   for(const p of R.dust){const q=(time-p.t0)/.8,x=sx(p.d)+p.vx*q*ppm-q*10,y=laneY(p.lane)+2-q*10;g.fillStyle=`rgba(225,195,150,${.45*(1-q)})`;g.beginPath();g.arc(x,y,3+q*7,0,TAU);g.fill();}
   // camels, back lanes first
   const sc=clamp(laneH/50,.65,1),list=R.riv.map(o=>({lane:o.lane,draw:()=>drawRaceCamel(g,sx(o.d),laneY(o.lane)+6,sc,o.phase||0,o.col,o.rider,-9)}));
-  list.push({lane:R.lane,draw:()=>{const st=time-R.stumble<.6;g.save();if(st){g.translate(px,laneY(R.lane)+6);g.rotate(Math.sin((time-R.stumble)*20)*.06);g.translate(-px,-(laneY(R.lane)+6));}drawRaceCamel(g,px,laneY(R.lane)+6,sc,R.gait||0,'#c49a62','#a8322a',R.whip);g.restore();}});
+  list.push({lane:R.lane,draw:()=>{const st=time-R.stumble<.6;g.save();if(st){g.translate(px,laneY(R.lane)+6);g.rotate(Math.sin((time-R.stumble)*20)*.06);g.translate(-px,-(laneY(R.lane)+6));}drawRaceCamel(g,px,laneY(R.lane)+6,sc,R.gait||0,R.mine.col,'#a8322a',R.whip);g.restore();}});
   list.sort((a,b)=>a.lane-b.lane).forEach(o=>o.draw());
   // name tags
   g.font='700 10px system-ui,-apple-system,"SF Arabic",sans-serif';
   for(const o of R.riv){const x=sx(o.d);if(x<-20||x>W+20)continue;g.fillStyle='rgba(30,18,8,.55)';rr(g,x-20,laneY(o.lane)-sc*92,40,14,6);g.fill();g.fillStyle='#fdf3dc';g.fillText(o.name,x,laneY(o.lane)-sc*92+7);}
-  g.fillStyle='rgba(169,71,42,.9)';rr(g,px-20,laneY(R.lane)-sc*92,40,14,6);g.fill();g.fillStyle='#fff';g.fillText('الريح',px,laneY(R.lane)-sc*92+7);
+  g.fillStyle='rgba(169,71,42,.9)';rr(g,px-20,laneY(R.lane)-sc*92,40,14,6);g.fill();g.fillStyle='#fff';g.fillText(R.mine.name,px,laneY(R.lane)-sc*92+7);
   if(night>.3){g.fillStyle=`rgba(10,16,44,${night*.45})`;g.fillRect(0,0,W,H);}
   drawRaceHud(g,W,H,px,laneY(R.lane)-sc*92,k);
 }
@@ -5739,7 +5754,7 @@ const PLACES=[
   {id:'bayda',name:'المدينة البيضاء',ch:9,x:66,y:12,region:'أرض المدن المتحاربة'},
 ];
 const placeOpen=p=>p.id==='village'||!!P.flags['town_'+p.id];
-const placeKnown=p=>p.ch===0||!!P.flags['ch'+p.ch];
+const placeKnown=p=>p.farm?!!(P.farm&&P.farm.owned):p.ch===0||!!P.flags['ch'+p.ch];
 let mapEl=null;
 function ensureMapEl(){
   if(mapEl)return mapEl;
@@ -5753,7 +5768,7 @@ function ensureMapEl(){
   return mapEl;
 }
 function mapSvg(){
-  const lines=[['village','sidr'],['sidr','ghaim'],['village','qurm'],['qurm','lulu'],['village','manjam'],['manjam','abraj'],['village','dabab'],['dabab','luban'],['ghaim','rih'],['rih','bayda'],['lulu','bayda']];
+  const lines=[['village','sidr'],['sidr','ghaim'],['village','qurm'],['qurm','lulu'],['village','manjam'],['manjam','abraj'],['village','dabab'],['dabab','luban'],['ghaim','rih'],['rih','bayda'],['lulu','bayda']].concat(P.farm&&P.farm.owned?[['village','mazraa']]:[]);
   const at=id=>PLACES.find(p=>p.id===id);
   return `<defs><radialGradient id="sea" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#e9d7ae"/><stop offset="1" stop-color="#c9ab76"/></radialGradient></defs>
   <rect width="100" height="100" fill="#5f97ad"/><path d="M6 8 Q30 2 58 6 Q86 4 94 18 Q98 40 92 58 Q96 80 84 96 Q50 99 20 96 Q4 86 5 60 Q2 30 6 8Z" fill="url(#sea)" stroke="#8a6a3e" stroke-width=".6"/>
@@ -6771,6 +6786,300 @@ areaNpc('sagha','كبير الصاغة','bayda',970,390,LK('m',{robe:'#efe7d6',h
 areaNpc('jawaher','المربّية جواهر','bayda',440,610,LK('f',{dress:'#5f8a44',dressSh:'#46703a',scarf:'#c9a046',scarfSh:'#a8862e'}),{
   linesFn:()=>['أربّي الوحوش من عشرين سنة. اختاروا اثنين من وحوشكم، وأعطيكم بيضة منهما.','الصغير يأتي أقوى من والديه. وبعض الأزواج المختلفة… تأتي بالعجائب.'],
   onSaid:()=>setTimeout(()=>{if(state==='play')openShop('breed');},150)});
+
+// ---- src/world/bull-fight.js ----
+// مناطحة الثيران في مرسى اللؤلؤ: حلبة شيخ الحلبة راشد بن سيف، ثلاثة نزالات وكأس الجمعة، ونزال صديقين على نفس الجوال
+// قواعد الدفع والنطح والخروج من الحلبة مأخوذة من لعبة «مناطح الثيران التراثي» ثم كُيّفت للعبة
+
+/* =========================================================
+   THE RING MASTER AND THE BOUTS
+   ========================================================= */
+const BULL_LOOK=LK('m',{robe:'#e9e2d2',robeSh:'#cbbfa6',hw:['#7a2f2a','#e9c86a','#f3ead8'],beard:'#2a1e16',skin:'#9a6a42'});
+const RINGMASTER=areaNpc('ringmaster','شيخ الحلبة راشد بن سيف','lulu',1012,548,BULL_LOOK,{dir:'left',shop:'bull',
+  lines:['حيّاك في حلبة المرسى! المناطحة عندنا تراث من أيام الأجداد في الباطنة.','الثور اللي يدفع خصمه برّا الحلبة يفوز بالجولة، والفايز بجولتين ياخذ النزال.','وكل جمعة عندنا كأس الجمعة للأبطال.'],
+  repeat:['تبي تناطح؟ عندي ثور «الأدهم» تقدر تستعيره، أو جيب ثورك من مزرعتك.']});
+AREAS.lulu.area.features.push({kind:'bullring',x:1012,y:640});
+SHOP.bull={title:'حلبة المناطحة',sub:'شيخ الحلبة راشد بن سيف',tabs:[['bull','النزالات']],stock:[]};
+ITEMS.bullmedal={name:'وسام الحلبة',slot:'acc',icon:'amulet',col:'#a8322a',stats:{atk:3,def:2},price:0,desc:'قرن نحاسي على شريط أحمر، لمن فاز بكأس الجمعة في حلبة المرسى.'};
+const isFriday=()=>dayNow()%7===5;
+const BOUTS={
+  easy:{name:'نزال المبتدئين',fee:30,prize:120,foe:{name:'الصخّاب',col:'#8a5a3a',collar:'#2f6b4f',pow:.82,sta:.9,slam:.02,iq:.55},desc:'ثور شاب متهوّر، يدفع كثيرًا ويتعب بسرعة.'},
+  mid:{name:'نزال الباطنة',fee:60,prize:300,need:'easy',foe:{name:'الأشهب',col:'#c9c2b8',collar:'#2f5f8f',pow:1,sta:1,slam:.035,iq:.8},desc:'ثور مجرّب يعرف متى يرتاح ومتى ينطح.'},
+  hard:{name:'كأس الجمعة',fee:150,prize:900,need:'mid',friday:true,foe:{name:'الجبار',col:'#2a201c',collar:'#c9a046',pow:1.16,sta:1.12,slam:.05,iq:1},desc:'بطل الحلبة. قوي وصبور، ونطحته تهزّ الأرض.'},
+};
+const DEFAULT_BULL={name:'الأدهم',col:'#2b2724',collar:'#a8322a',pow:1,sta:1};
+// the player's bull: from the farm when one is chosen, otherwise the ring master's own
+function myBull(){const f=typeof farmBull==='function'?farmBull():null;return f||DEFAULT_BULL;}
+SHOP_TABS.bull=function(){
+  const R=P.bulls||{},b=myBull(),fri=isFriday();
+  const rows=Object.entries(BOUTS).map(([id,o])=>{
+    const rec=R[id]||{},locked=o.need&&!(R[o.need]&&R[o.need].won),closed=o.friday&&!fri,ok=!locked&&!closed&&P.money>=o.fee;
+    const chips=`<span class="chip">الدخول ${baisa(o.fee)}</span><span class="chip up">الجائزة ${baisa(o.prize)}${id==='hard'?' ووسام الحلبة':''}</span>${rec.wins?`<span class="chip up">فزت ${AR(rec.wins)}</span>`:''}`;
+    return `<div class="row"><span class="grow"><span class="val">${o.name}: ${o.foe.name}</span><span class="lbl">${locked?`افز أولًا في «${BOUTS[o.need].name}».`:closed?'يُقام يوم الجمعة فقط.':o.desc}</span><span class="chips">${chips}</span></span>${locked||closed?'<span class="chip">مقفل</span>':`<button type="button" class="btn" data-bull="${id}"${ok?'':' disabled'}>ناطح</button>`}</div>`;}).join('');
+  return `<p class="muted">ثورك: <b>${b.name}</b> · القوة ${AR(Math.round(b.pow*100))} · النَّفَس ${AR(Math.round(b.sta*100))}${b===DEFAULT_BULL?' (مستعار من الحلبة)':''}. اليوم ${fri?'جمعة، وكأس الجمعة مفتوح':'ليس جمعة'}.</p>
+  <p class="muted">حرّك العصا ليتجه ثورك ويدفع، واضغط «تفاعل» للنطحة. الدفع والنطح يُتعبان الثور، فاتركه يرتاح لحظة. من يُخرج خصمه من الحلبة يفوز بالجولة، والنزال لمن يفوز بجولتين.</p>
+  <div class="list">${rows}<div class="row"><span class="grow"><span class="val">نزال صديقين</span><span class="lbl">لاعبان على نفس الجوال: الأول بالعصا وزر «تفاعل»، والثاني بالأزرار في أعلى الشاشة.</span><span class="chips"><span class="chip">مجاني</span></span></span><button type="button" class="btn" data-bull="friend">ابدأ</button></div></div>`;
+};
+SHOP_CLICKS.push(d=>{if(!d.bull)return false;startBull(d.bull);return true;});
+
+/* =========================================================
+   THE FIGHT (units: the ring has a radius of 7.85, a bull is about 2 long)
+   ========================================================= */
+let BULL=null;
+const RING_R=7.85,BULL_MIN=2.05;
+function newBullBody(o,x,a){return {x,z:0,vx:0,vz:0,a,sta:100,slamT:0,slamCd:0,clash:false,push:false,pow:o.pow,stm:o.sta,name:o.name,col:o.col,collar:o.collar,gait:0,hitT:-9,ai:o.ai};}
+function startBull(id){
+  const o=BOUTS[id],friend=id==='friend';
+  if(!friend){if(P.money<o.fee){SFX.play('error');return;}P.money-=o.fee;SFX.play('coin');}
+  shopEl.hidden=true;gameEl.classList.remove('talking');state='fade';fadeEl.classList.add('on');resetInput();
+  setTimeout(()=>{
+    const me=myBull(),foe=friend?{name:'ثور الصديق',col:'#7a3a22',collar:'#2f5f8f',pow:1,sta:1}:o.foe;
+    BULL={id,o,friend,t0:time,phase:'count',round:1,wins:[0,0],a:newBullBody(me,-3.2,0),b:newBullBody(foe,3.2,Math.PI),foe,msg:null,msgT:-9,shake:0,p2:{l:false,r:false,push:false,slam:false},dust:[]};
+    BULL.b.ai=friend?null:foe;
+    state='bull';gameEl.classList.add('racing');actBtn.classList.add('ready');fadeEl.classList.remove('on');SFX.play('crowd');
+    bullP2Panel(friend);
+  },450);
+}
+function bullReset(){const B2=BULL;Object.assign(B2.a,{x:-3.2,z:0,vx:0,vz:0,a:0,sta:100,slamT:0,slamCd:0,clash:false});Object.assign(B2.b,{x:3.2,z:0,vx:0,vz:0,a:Math.PI,sta:100,slamT:0,slamCd:0,clash:false});B2.t0=time;B2.phase='count';}
+function bullSlam(b){if(b.slamCd>0||b.sta<18)return;b.slamT=.28;b.slamCd=1.6;b.sta-=18;b.vx+=Math.cos(b.a)*7.5;b.vz+=Math.sin(b.a)*7.5;SFX.play('perfect');}
+function bullPress(){
+  const B2=BULL;if(!B2)return;
+  if(B2.phase==='done'){if(time-B2.doneT>.6)endBull();return;}
+  if(B2.phase==='run')bullSlam(B2.a);
+}
+function bullTick(dt){
+  const B2=BULL;if(!B2)return;const k=time-B2.t0;
+  if(B2.phase==='count'){if(k>=2.4){B2.phase='run';SFX.play('go');}return;}
+  if(B2.phase==='done')return;
+  if(B2.phase==='point'){if(k>1.8){if(B2.wins[0]>=2||B2.wins[1]>=2)finishBull();else{B2.round++;bullReset();}}return;}
+  const A=B2.a,Bb=B2.b;
+  // player one: the stick points where the bull should go, and pushing it drives him forward
+  const v=inputVector();A.push=false;
+  if(v){const ta=Math.atan2(-v.y,v.x),d=Math.atan2(Math.sin(ta-A.a),Math.cos(ta-A.a));A.a+=clamp(d,-3*dt,3*dt);A.push=true;}
+  // player two (same phone) or the ring's bull
+  Bb.push=false;
+  if(B2.friend){const p=B2.p2;if(p.l)Bb.a+=2.4*dt;if(p.r)Bb.a-=2.4*dt;Bb.push=p.push;if(p.slam){bullSlam(Bb);p.slam=false;}}
+  else{const o=Bb.ai,dx=A.x-Bb.x,dz=A.z-Bb.z,ta=Math.atan2(dz,dx)+Math.sin(time*.9)*(1-o.iq)*.6,d=Math.atan2(Math.sin(ta-Bb.a),Math.cos(ta-Bb.a));
+    Bb.a+=clamp(d,-2.2*dt*(.7+o.iq*.4),2.2*dt*(.7+o.iq*.4));
+    const tired=Bb.sta<(o.iq>.7?22:8);Bb.rest=(Bb.rest||0)-dt;if(tired&&Bb.rest<=0)Bb.rest=.8+o.iq;Bb.push=Bb.rest<=0;
+    if(Math.hypot(dx,dz)<2.9&&Math.random()<o.slam*(60*dt))bullSlam(Bb);}
+  for(const b of [A,Bb]){
+    if(b.push&&b.sta>2){const acc=(b.clash?11.5:14)*(.85+.15*b.pow);b.vx+=Math.cos(b.a)*acc*dt;b.vz+=Math.sin(b.a)*acc*dt;b.sta=Math.max(0,b.sta-4.5*dt/b.stm);}
+    else b.sta=Math.min(100,b.sta+9*dt*b.stm);
+    if(b.slamT>0)b.slamT-=dt;if(b.slamCd>0)b.slamCd-=dt;
+    b.vx*=Math.pow(.08,dt);b.vz*=Math.pow(.08,dt);b.x+=b.vx*dt;b.z+=b.vz*dt;
+    b.gait+=Math.hypot(b.vx,b.vz)*dt*.45;
+  }
+  // locked horns: whoever pushes harder (and faces the other) moves both
+  const dx=Bb.x-A.x,dz=Bb.z-A.z,dist=Math.hypot(dx,dz);
+  if(dist<BULL_MIN&&dist>.001){
+    if(!A.clash){SFX.play('hit');shake(4,.25);buzz(25);}
+    A.clash=Bb.clash=true;const nx=dx/dist,nz=dz/dist,ov=BULL_MIN-dist;
+    A.x-=nx*ov*.5;A.z-=nz*ov*.5;Bb.x+=nx*ov*.5;Bb.z+=nz*ov*.5;
+    const face=(b,sx,sz)=>Math.max(.3,Math.cos(Math.atan2(sz,sx)-b.a));
+    const f1=((A.push&&A.sta>2?5.2:1.5)+(A.slamT>0?11:0))*A.pow*face(A,nx,nz),f2=((Bb.push&&Bb.sta>2?5.2:1.5)+(Bb.slamT>0?11:0))*Bb.pow*face(Bb,-nx,-nz);
+    const net=(f1-f2)*dt*2.4;A.x+=nx*net;A.z+=nz*net;Bb.x+=nx*net;Bb.z+=nz*net;
+    if((A.slamT>0||Bb.slamT>0)&&time-(B2.boomT||0)>.3){B2.boomT=time;shake(7,.3);buzz(50);SFX.play('stumble');(A.slamT>0?Bb:A).hitT=time;}
+    if(fxOn()&&Math.random()<dt*12)B2.dust.push({x:(A.x+Bb.x)/2,z:(A.z+Bb.z)/2,t0:time});
+  }else A.clash=Bb.clash=false;
+  B2.dust=B2.dust.filter(p=>time-p.t0<.9);
+  const r1=Math.hypot(A.x,A.z),r2=Math.hypot(Bb.x,Bb.z);
+  if(r1>RING_R||r2>RING_R){const w=r1>RING_R?1:0;B2.wins[w]++;B2.phase='point';B2.t0=time;B2.pointWin=w;
+    B2.msg=w===0?`${A.name} يفوز بالجولة!`:`${Bb.name} يفوز بالجولة!`;B2.msgT=time;SFX.play(w===0?'quest':'cancel');SFX.play('crowd');}
+}
+function finishBull(){
+  const B2=BULL;B2.phase='done';B2.doneT=time;const won=B2.wins[0]>B2.wins[1];B2.won=won;B2.prize=0;B2.medal=false;
+  if(!B2.friend){P.bulls=P.bulls||{};const rec=P.bulls[B2.id]=P.bulls[B2.id]||{wins:0,won:false};
+    if(won){B2.prize=B2.o.prize;P.money+=B2.prize;rec.wins++;if(B2.id==='hard'&&!rec.won){P.inv.bullmedal=(P.inv.bullmedal||0)+1;B2.medal=true;}rec.won=true;SFX.play('fanfare');}
+    else SFX.play('cancel');
+    if(typeof farmBullResult==='function')farmBullResult(won);
+    saveGame();}
+  else SFX.play('fanfare');
+}
+function endBull(){
+  state='fade';fadeEl.classList.add('on');bullP2Panel(false);
+  setTimeout(()=>{BULL=null;gameEl.classList.remove('racing');state='play';talkCooldown=.5;hero.x=RINGMASTER.x-34;hero.y=RINGMASTER.y+16;hero.dir='right';fadeEl.classList.remove('on');
+    if(P.inv.bullmedal&&!P.flags.bullMedalNote){P.flags.bullMedalNote=1;notify('حصلت على وسام الحلبة<small>البسه من القائمة ← العتاد</small>',3.4);$('menuDot').hidden=false;}},450);
+}
+
+/* ---------- second player's buttons (same phone), along the top of the screen ---------- */
+let p2El=null;
+function bullP2Panel(on){
+  if(!p2El){p2El=document.createElement('div');p2El.id='bullP2';p2El.hidden=true;
+    p2El.innerHTML='<div class="p2g"><button type="button" data-k="r" aria-label="يمين">→</button><button type="button" data-k="l" aria-label="يسار">←</button></div><div class="p2g"><button type="button" data-k="slam" class="hot">نطحة</button><button type="button" data-k="push">دفع</button></div>';
+    gameEl.appendChild(p2El);
+    const set=(e,v)=>{const b=e.target.closest('button');if(!b||!BULL)return;e.preventDefault();const k=b.dataset.k;if(k==='slam'){if(v)BULL.p2.slam=true;}else BULL.p2[k]=v;b.classList.toggle('down',v);};
+    p2El.addEventListener('pointerdown',e=>set(e,true));['pointerup','pointercancel','pointerleave'].forEach(n=>p2El.addEventListener(n,e=>set(e,false)));
+    window.addEventListener('keydown',e=>{if(!BULL||!BULL.friend)return;const m={KeyJ:'l',KeyL:'r',KeyI:'push',KeyK:'slam'}[e.code];if(m){if(m==='slam')BULL.p2.slam=true;else BULL.p2[m]=true;}});
+    window.addEventListener('keyup',e=>{if(!BULL||!BULL.friend)return;const m={KeyJ:'l',KeyL:'r',KeyI:'push'}[e.code];if(m)BULL.p2[m]=false;});}
+  p2El.hidden=!on;
+}
+
+/* ---------- drawing: a top-down ring when 3D is not available, and the HUD over both ---------- */
+function renderBull(){
+  if(typeof glBull==='function'&&glBull())return;
+  const B2=BULL,g=ctx,d=view.dpr,W=view.w,H=view.h,cx=W/2,cy=H*.56,s=Math.min(W,H)*.042;
+  g.setTransform(d,0,0,d,0,0);g.fillStyle='#3a2a1c';g.fillRect(0,0,W,H);
+  g.fillStyle='#d9b27a';ell(g,cx,cy,RING_R*s,RING_R*s*.62);g.fill();g.strokeStyle='#7a4a26';g.lineWidth=5;ell(g,cx,cy,RING_R*s+3,RING_R*s*.62+3);g.stroke();
+  for(const b of [B2.a,B2.b]){const x=cx+b.x*s,y=cy-b.z*s*.62;g.save();g.translate(x,y);g.rotate(-b.a);g.fillStyle=b.col;ell(g,0,0,s*1.1,s*.55);g.fill();g.fillStyle=b.collar;g.fillRect(s*.4,-s*.5,s*.18,s);
+    g.fillStyle=b.col;ell(g,s*1.05,0,s*.42,s*.36);g.fill();g.strokeStyle='#efe2c4';g.lineWidth=3;g.beginPath();g.moveTo(s*1.2,-s*.3);g.lineTo(s*1.4,-s*.6);g.moveTo(s*1.2,s*.3);g.lineTo(s*1.4,s*.6);g.stroke();g.restore();}
+  drawBullHud(g,W,H);
+}
+function drawBullHud(g,W,H){
+  const B2=BULL,font=(w,s)=>`${w} ${s}px system-ui,-apple-system,"SF Arabic",sans-serif`,k=time-B2.t0;
+  g.textAlign='center';g.textBaseline='middle';
+  const plate=(x,b,wins,right)=>{const w=Math.min(170,W*.36),x0=right?W-insets.r-12-w:insets.l+12,y0=insets.t+(B2.friend?66:12);
+    g.fillStyle='rgba(30,18,8,.65)';rr(g,x0,y0,w,46,12);g.fill();g.fillStyle='#fdf3dc';g.font=font(800,13);g.textAlign=right?'left':'right';g.fillText(b.name,right?x0+10:x0+w-10,y0+14);
+    g.textAlign='center';g.fillStyle='rgba(255,255,255,.18)';rr(g,x0+10,y0+28,w-20,8,4);g.fill();g.fillStyle=b.sta>40?'#7ee08a':b.sta>15?'#f2c44e':'#e0694f';rr(g,x0+10,y0+28,Math.max(6,(w-20)*b.sta/100),8,4);g.fill();
+    for(let i=0;i<2;i++){g.fillStyle=i<wins?'#ffd36b':'rgba(255,255,255,.25)';circ(g,right?x0+w-14-i*12:x0+14+i*12,y0+14,4);}};
+  plate(0,B2.a,B2.wins[0],false);plate(0,B2.b,B2.wins[1],true);
+  g.fillStyle='rgba(30,18,8,.65)';rr(g,W/2-56,insets.t+(B2.friend?66:12),112,26,10);g.fill();g.fillStyle='#fdf3dc';g.font=font(700,12);g.fillText(`${B2.o?B2.o.name:'نزال صديقين'} · الجولة ${AR(B2.round)}`,W/2,insets.t+(B2.friend?79:25));
+  if(B2.phase==='count'){const n=3-Math.floor(k*1.25),txt=n>0?AR(n):'ناطح!';g.font=font(900,n>0?60:46);g.lineWidth=6;g.strokeStyle='rgba(30,15,5,.8)';g.strokeText(txt,W/2,H*.4);g.fillStyle='#ffd36b';g.fillText(txt,W/2,H*.4);
+    if(B2.round===1){g.font=font(700,13);const m='العصا: اتجه وادفع · «تفاعل»: نطحة';const tw=g.measureText(m).width+24;g.fillStyle='rgba(30,18,8,.7)';rr(g,W/2-tw/2,H-insets.b-36,tw,26,10);g.fill();g.fillStyle='#fdf3dc';g.fillText(m,W/2,H-insets.b-23);}}
+  if(B2.msg&&time-B2.msgT<1.8){g.font=font(800,20);g.lineWidth=4;g.strokeStyle='rgba(30,15,5,.85)';g.strokeText(B2.msg,W/2,H*.36);g.fillStyle='#fff6d6';g.fillText(B2.msg,W/2,H*.36);}
+  if(B2.phase==='done'&&time-B2.doneT>.4){const pw=Math.min(340,W-40),ph=170,x0=(W-pw)/2,y0=(H-ph)/2;
+    g.fillStyle='rgba(30,18,8,.92)';rr(g,x0,y0,pw,ph,16);g.fill();g.strokeStyle='#d9a85c';g.lineWidth=2;g.stroke();
+    g.fillStyle=B2.won?'#ffd36b':'#fdf3dc';g.font=font(900,22);g.fillText(B2.friend?(B2.won?`فاز ${B2.a.name}!`:`فاز ${B2.b.name}!`):B2.won?'فزت بالنزال!':'خسرت النزال',W/2,y0+32);
+    g.fillStyle='#fdf3dc';g.font=font(600,13);g.fillText(`الجولات ${AR(B2.wins[0])} مقابل ${AR(B2.wins[1])}`,W/2,y0+66);
+    if(!B2.friend)g.fillText(B2.prize?`ربحت ${AR(B2.prize)} بيسة${B2.medal?' ووسام الحلبة':''}`:'جرّب مرة ثانية، أو قوِّ ثورك في المزرعة',W/2,y0+92);
+    g.font=font(700,12);g.fillStyle='#e9c98a';g.fillText('اضغط «تفاعل» للعودة',W/2,y0+140);}
+}
+
+// ---- src/world/farm.js ----
+// مزرعة الوادي: تشتريها من الدلّال سيف في عين الوادي، وفيها بيتك وحظائر للهجن والثيران والأبقار.
+// تُطعم الحلال وتدرّبه وتحلب البقر وتزاوج، وتشارك بناقتك في سباق الهجن وبثورك في حلبة المناطحة
+
+/* =========================================================
+   THE FARM AREA
+   ========================================================= */
+const FARM_PRICE=1500,FARM_MAX=4,FEED_ITEM='alaf';
+const PENS={camel:{x0:110,x1:350,y0:500,y1:690,gate:'n',name:'حظيرة الهجن'},bull:{x0:760,x1:1000,y0:500,y1:690,gate:'n',name:'حظيرة الثيران'},cow:{x0:760,x1:1000,y0:150,y1:320,gate:'s',name:'حظيرة البقر'}};
+defineArea({id:'mazraa',name:'مزرعة الوادي',kind:'town',biome:'lush',W:1100,H:760,seed:88,
+  plaza:{x:560,y:430,rx:90,ry:60},
+  paths:[{pts:[[560,370],[560,262]],w:40},{pts:[[470,430],[230,430],[230,500]],w:36},{pts:[[650,430],[880,430],[880,500]],w:36},{pts:[[880,430],[880,320]],w:30},{pts:[[560,490],[560,760]],w:44}],
+  houses:[{x:460,base:262,w:200,wallH:96,roofH:58,door:.5,trim:'#2f6b4f',roof:['#c75e3a','#9c3f26']}],
+  lamps:[[490,380],[630,380],[490,480],[630,480]],
+  features:[{kind:'post',x:660,y:690,col:10},{kind:'farmyard',x:0,y:0}],
+  keep:[[230,595,150],[880,595,150],[880,235,140],[560,560,60],[180,250,90]],density:12,rockShare:.12,
+  exits:[{edge:'s',x:560,y:760,r:50,to:'village',at:{x:1040,y:470},dir:'left'}],
+  inn:{x:560,y:330},innName:'بيتك في المزرعة',arrive:{x:560,y:640,dir:'up'}});
+// fences round the pens, with a gate facing the yard
+for(const k in PENS){const p=PENS[k],C=AREAS.mazraa.colliders,gx=(p.x0+p.x1)/2,gw=30;
+  const wall=(x,y,w,h)=>C.push({t:'r',x,y,w,h,tag:'fence'});
+  wall(p.x0,p.y0-4,p.x1-p.x0,8);wall(p.x0,p.y1-4,p.x1-p.x0,8);wall(p.x0-4,p.y0,8,p.y1-p.y0);wall(p.x1-4,p.y0,8,p.y1-p.y0);
+  // open the gate: replace the gate side with two pieces
+  const gy=p.gate==='n'?p.y0:p.y1;C.splice(C.findIndex(c=>c.tag==='fence'&&c.y===gy-4&&c.w===p.x1-p.x0),1);
+  wall(p.x0,gy-4,gx-gw-p.x0,8);wall(gx+gw,gy-4,p.x1-gx-gw,8);}
+PLACES.push({id:'mazraa',name:'مزرعة الوادي',ch:0,x:40,y:74,farm:true});
+
+/* ---------- the land broker in the village, and the farmhand on the farm ---------- */
+const BROKER=areaNpc('saif','الدلّال سيف','village',968,404,LK('m',{robe:'#e6dcc6',robeSh:'#c9bc9e',hw:['#2f5f8f','#e9c86a','#f3ead8'],beard:'#3a2a1c',skin:'#b07a50'}),{dir:'down',shop:'farmdeal',
+  lines:['السلام عليكم! أنا سيف، دلّال الأراضي في عين الوادي.','عندي مزرعة جنوب الوادي: بيت وثلاث حظائر وماء من الفلج. تصلح للهجن والثيران والبقر.'],
+  repeat:['المزرعة تنتظر صاحبها. تبي تشوفها؟']});
+const MUSALLAM=areaNpc('musallam','الراعي مسلّم','mazraa',600,540,LK('m',{robe:'#cdb08a',robeSh:'#a98c66',head:'kumma',hw:['#f7f3ea','#2f6b4f'],beard:'#2a1e16',skin:'#9a6a42'}),{dir:'down',shop:'farm',
+  lines:['هلا بصاحب المزرعة! أنا مسلّم، أرعى الحلال وأعلفه.','اشترِ الحلال من عندي، وأطعمه ودرّبه كل يوم. الناقة القوية تفوز بالسباق، والثور القوي يغلب في الحلبة.'],
+  repeat:['الحلال بخير. تبي تشوفه؟']});
+SHOP.farmdeal={title:'الدلّال سيف',sub:'أراضٍ ومزارع في الوادي',tabs:[['farmdeal','المزرعة']],stock:[]};
+SHOP.farm={title:'مزرعة الوادي',sub:'الراعي مسلّم',tabs:[['herd','الحلال'],['farmbuy','سوق الحلال'],['home','البيت']],stock:[]};
+ITEMS.alaf={name:'علف',icon:'leaf',col:'#a8913a',price:12,desc:'برسيم وشعير. وجبة يوم لرأس واحد من الحلال.'};
+ITEMS.milk={name:'حليب طازج',use:'hp',amount:45,icon:'flask',col:'#f3efe4',price:20,desc:'حليب بقر من مزرعتك. يعيد ٤٥ من الصحة.'};
+ITEMS.ghee={name:'سمن بلدي',use:'hp',amount:110,icon:'honey',col:'#e9c86a',price:70,desc:'سمن مخضوض من حليب مزرعتك. يعيد ١١٠ من الصحة.'};
+ITEMS.farmdeed={name:'صك مزرعة الوادي',key:true,icon:'key',col:'#c9a046',price:0,desc:'صك ملكية المزرعة جنوب عين الوادي. تصلها من خريطة القوافل.'};
+
+/* =========================================================
+   THE HERD
+   ========================================================= */
+const SPECIES={
+  camel:{name:'ناقة',plural:'الهجن',price:400,stats:[['spd','السرعة'],['sta','التحمّل']],cols:['#c49a62','#d8b98a','#a8794a','#e6d2b0','#8c6a44'],names:['المها','الشاهين','الوضحاء','مزنة','الغيمة','صفوى','الهيلة','شامة']},
+  bull:{name:'ثور',plural:'الثيران',price:500,stats:[['pow','القوة'],['sta','النَّفَس']],cols:['#2b2724','#7a3a22','#a86a3a','#4a3a30','#c9c2b8'],names:['الهدّار','الطوفان','الرعد','بارق','صخر','الشهم','العنيد','الريّان']},
+  cow:{name:'بقرة',plural:'البقر',price:250,stats:[['milk','الحليب']],cols:['#8a5a3a','#f1ece2','#5a4636','#c9a676','#3a2e28'],names:['حليمة','الدهماء','سعفة','بركة','نوّارة','زينة','غلا','سمحة']},
+};
+const COLLARS=['#a8322a','#2f6b4f','#2f5f8f','#c9a046','#7a2f5a'];
+const farm=()=>P.farm||null;
+const today=()=>dayNow();
+const rnd2=(a,b)=>a+Math.random()*(b-a);
+function newAnimal(sp,base){
+  const S=SPECIES[sp],F=farm(),used=new Set(F.herd.map(a=>a.name)),nm=S.names.find(n=>!used.has(n))||S.names[(Math.random()*S.names.length)|0];
+  const a={id:'a'+Date.now().toString(36)+((Math.random()*999)|0),sp,name:nm,col:S.cols[(Math.random()*S.cols.length)|0],collar:COLLARS[(Math.random()*COLLARS.length)|0],fed:-1,trained:-1,milked:-1,s:{}};
+  for(const [k] of S.stats)a.s[k]=Math.min(1.45,base?base[k]:rnd2(.82,1));
+  return a;
+}
+const herdOf=sp=>(farm()?farm().herd:[]).filter(a=>a.sp===sp);
+const pct=v=>AR(Math.round(v*100));
+// used by the race and the ring
+function farmCamel(){const F=farm();if(!F||!F.ride)return null;const a=F.herd.find(q=>q.id===F.ride);return a?{name:a.name,col:a.col,spd:a.s.spd,sta:a.s.sta}:null;}
+function farmBull(){const F=farm();if(!F||!F.champ)return null;const a=F.herd.find(q=>q.id===F.champ);return a?{name:a.name,col:a.col,collar:a.collar,pow:a.s.pow,sta:a.s.sta}:null;}
+function farmBullResult(won){const F=farm(),a=F&&F.herd.find(q=>q.id===F.champ);if(a&&won)a.s.pow=Math.min(1.45,a.s.pow+.01);}
+function farmCamelResult(place){const F=farm(),a=F&&F.herd.find(q=>q.id===F.ride);if(a&&place===1)a.s.spd=Math.min(1.45,a.s.spd+.01);}
+// calves born overnight
+function farmTick(){
+  const F=farm();if(!F||!F.births||!F.births.length)return;
+  const now=(P.clock??540);for(let i=F.births.length-1;i>=0;i--){const b=F.births[i];if(now<b.ready)continue;F.births.splice(i,1);
+    if(herdOf(b.sp).length>=FARM_MAX){notify(`وُلد ${SPECIES[b.sp].name} في المزرعة<small>لكن الحظيرة ممتلئة، فباعه مسلّم بـ${baisa(SPECIES[b.sp].price)}</small>`,3.6);P.money+=SPECIES[b.sp].price;continue;}
+    const a=newAnimal(b.sp,b.base);F.herd.push(a);notify(`وُلد في المزرعة ${b.sp==='cow'?'عجلة':b.sp==='bull'?'عجل':'حُوار'}: «${a.name}»<small>تجده في ${PENS[b.sp].name}</small>`,3.6);$('menuDot').hidden=false;}
+}
+
+/* ---------- the broker's board ---------- */
+SHOP_TABS.farmdeal=function(){
+  const F=farm();
+  if(F&&F.owned)return `<p class="muted">المزرعة ملكك. تصلها من خريطة القوافل عند أي عمود قوافل، أو أوصلك إليها الآن.</p><div class="list"><div class="row"><span class="grow"><span class="val">مزرعة الوادي</span><span class="lbl">بيت وثلاث حظائر: الهجن، والثيران، والبقر.</span></span><button type="button" class="btn" data-farmgo="1">اذهب إلى المزرعة</button></div></div>`;
+  if(!chapterDone)return '<p class="muted">«تعرّف على أهل القرية أول، وبعدها نتكلم في الأراضي.»</p>';
+  return `<p class="muted">مزرعة جنوب عين الوادي: بيت ترتاح فيه، وحظيرة للهجن، وحظيرة للثيران، وحظيرة للبقر. كل حظيرة تتسع لأربعة رؤوس.</p>
+  <div class="list"><div class="row"><span class="grow"><span class="val">صك مزرعة الوادي</span><span class="lbl">تشتري الحلال بعدها من الراعي مسلّم في المزرعة.</span><span class="chips"><span class="chip">${baisa(FARM_PRICE)}</span></span></span><button type="button" class="btn" data-farmbuy="1"${P.money>=FARM_PRICE?'':' disabled'}>اشترِ المزرعة</button></div></div>`;
+};
+/* ---------- the farmhand's boards ---------- */
+SHOP_TABS.farmbuy=function(){
+  const rows=Object.entries(SPECIES).map(([sp,S])=>{const n=herdOf(sp).length,full=n>=FARM_MAX,ok=!full&&P.money>=S.price;
+    return `<div class="row"><span class="grow"><span class="val">${S.name}</span><span class="lbl">${sp==='camel'?'تشارك بها في سباق الهجن في وادي الفلج.':sp==='bull'?'تناطح به في حلبة مرسى اللؤلؤ.':'تحلبها كل يوم، وحليبها يعيد الصحة ويُباع.'}</span><span class="chips"><span class="chip">${baisa(S.price)}</span><span class="chip">${AR(n)} من ${AR(FARM_MAX)} في الحظيرة</span></span></span><button type="button" class="btn" data-farmanimal="${sp}"${ok?'':' disabled'}>${full?'الحظيرة ممتلئة':'اشترِ'}</button></div>`;}).join('');
+  const own=P.inv[FEED_ITEM]||0;
+  return `<div class="list">${rows}<div class="row"><span class="grow"><span class="val">علف ×٥</span><span class="lbl">وجبة يوم لكل رأس. الحلال الشبعان يستفيد من التدريب أكثر.</span><span class="chips"><span class="chip">تملك ${AR(own)}</span></span></span><button type="button" class="btn" data-farmfeed="5"${P.money>=ITEMS.alaf.price*5?'':' disabled'}>${baisa(ITEMS.alaf.price*5)}</button></div></div>`;
+};
+SHOP_TABS.herd=function(){
+  const F=farm(),d=today(),feed=P.inv[FEED_ITEM]||0;
+  if(!F.herd.length)return '<p class="muted">الحظائر فاضية. اشترِ ناقة أو ثورًا أو بقرة من «سوق الحلال».</p>';
+  const card=a=>{const S=SPECIES[a.sp],fedT=a.fed===d,trT=a.trained===d,mkT=a.milked===d;
+    const stats=S.stats.map(([k,n])=>`<span class="chip">${n} ${pct(a.s[k])}</span>`).join('');
+    const role=a.sp==='camel'?(F.ride===a.id?'<span class="chip up">ناقة السباق</span>':`<button type="button" class="btn ghost" data-farmride="${a.id}">للسباق</button>`)
+      :a.sp==='bull'?(F.champ===a.id?'<span class="chip up">ثور الحلبة</span>':`<button type="button" class="btn ghost" data-farmchamp="${a.id}">للحلبة</button>`):'';
+    const acts=[`<button type="button" class="btn" data-farmeat="${a.id}"${fedT||!feed?' disabled':''}>${fedT?'شبعان':'أطعم'}</button>`,
+      a.sp==='cow'?`<button type="button" class="btn" data-farmmilk="${a.id}"${mkT?' disabled':''}>${mkT?'حُلبت اليوم':'احلب'}</button>`:`<button type="button" class="btn" data-farmtrain="${a.id}"${trT?' disabled':''}>${trT?'تدرّب اليوم':'درّب'}</button>`,role].join('');
+    return `<div class="row"><span class="grow"><span class="val">${a.name} <span class="chip">${S.name}</span></span><span class="chips">${stats}</span></span><span class="actions">${acts}</span></div>`;};
+  const sec=sp=>{const L=herdOf(sp);return L.length?`<h4>${SPECIES[sp].plural}</h4><div class="list">${L.map(card).join('')}</div>`:'';};
+  const camels=herdOf('camel').length>=2,pair=herdOf('bull').length&&herdOf('cow').length,full=sp=>herdOf(sp).length>=FARM_MAX,busy=(F.births||[]).length;
+  const breed=`<h4>التزاوج</h4><p class="muted">المولود يولد في اليوم التالي، ويأتي أقوى قليلًا من أبويه. الرسوم ${baisa(150)}.</p><div class="actions">
+    <button type="button" class="btn" data-farmbreed="camel"${camels&&!full('camel')&&!busy&&P.money>=150?'':' disabled'}>زاوج ناقتين</button>
+    <button type="button" class="btn" data-farmbreed="cattle"${pair&&!(full('bull')&&full('cow'))&&!busy&&P.money>=150?'':' disabled'}>زاوج ثورًا وبقرة</button></div>${busy?'<p class="muted">في الحظيرة مولود ينتظر، يأتي غدًا.</p>':''}`;
+  return `<p class="muted">علف عندك: ${AR(feed)}. كل رأس يأكل مرة ويتدرّب مرة في اليوم.</p>${sec('camel')}${sec('bull')}${sec('cow')}${breed}`;
+};
+SHOP_TABS.home=function(){
+  return `<div class="list"><div class="row"><span class="grow"><span class="val">ارتح في بيتك</span><span class="lbl">تنامون في بيتكم بلا مقابل، وتعود إليكم قوتكم كاملة. وإن خسرتم معركة قريبة تستيقظون هنا.</span></span><button type="button" class="btn" data-farmrest="1">ارتح</button></div></div>`;
+};
+SHOP_CLICKS.push(d=>{
+  const F=farm(),done=(msg,snd='coin')=>{SFX.play(snd);shopMsg=msg;renderShop();saveGame();return true;};
+  if(d.farmbuy){if(P.money<FARM_PRICE||!chapterDone){SFX.play('error');return true;}P.money-=FARM_PRICE;P.farm={owned:true,herd:[],births:[],ride:null,champ:null};P.inv.farmdeed=1;P.flags.town_mazraa=1;P.inv[FEED_ITEM]=(P.inv[FEED_ITEM]||0)+5;return done('صارت مزرعة الوادي ملكك! وأهداك سيف خمس حزم علف.','fanfare');}
+  if(d.farmgo){closeShop();setTimeout(()=>enterArea('mazraa'),120);return true;}
+  if(!F)return false;
+  if(d.farmanimal){const S=SPECIES[d.farmanimal];if(P.money<S.price||herdOf(d.farmanimal).length>=FARM_MAX){SFX.play('error');return true;}P.money-=S.price;const a=newAnimal(d.farmanimal);F.herd.push(a);
+    if(a.sp==='camel'&&!F.ride)F.ride=a.id;if(a.sp==='bull'&&!F.champ)F.champ=a.id;return done(`اشتريت ${S.name}: «${a.name}». تجدها في ${PENS[a.sp].name}.`);}
+  if(d.farmfeed){const n=+d.farmfeed,c=ITEMS.alaf.price*n;if(P.money<c){SFX.play('error');return true;}P.money-=c;P.inv[FEED_ITEM]=(P.inv[FEED_ITEM]||0)+n;return done(`اشتريت ${AR(n)} حزم علف.`);}
+  const a=F.herd.find(q=>q.id===(d.farmeat||d.farmtrain||d.farmmilk||d.farmride||d.farmchamp));
+  if(d.farmeat&&a){if(a.fed===today()||!(P.inv[FEED_ITEM]>0)){SFX.play('error');return true;}P.inv[FEED_ITEM]--;a.fed=today();const k=SPECIES[a.sp].stats[SPECIES[a.sp].stats.length-1][0];a.s[k]=Math.min(1.45,a.s[k]+.012);return done(`أكلت «${a.name}» وشبعت.`,'itemGet');}
+  if(d.farmtrain&&a){if(a.trained===today()){SFX.play('error');return true;}a.trained=today();const k=SPECIES[a.sp].stats[0][0],g=a.fed===today()?.03:.012;a.s[k]=Math.min(1.45,a.s[k]+g);
+    return done(`درّبت «${a.name}»: ${SPECIES[a.sp].stats[0][1]} صارت ${pct(a.s[k])}${a.fed===today()?'':'. أطعمها قبل التدريب لتستفيد أكثر'}.`,'swing');}
+  if(d.farmmilk&&a){if(a.milked===today()){SFX.play('error');return true;}a.milked=today();const n=1+(a.s.milk>1.15?1:0),ghee=a.fed===today()&&Math.random()<.35+.3*(a.s.milk-1);P.inv.milk=(P.inv.milk||0)+n;if(ghee)P.inv.ghee=(P.inv.ghee||0)+1;
+    a.s.milk=Math.min(1.45,a.s.milk+.006);return done(`حلبت «${a.name}»: ${AR(n)} حليب${ghee?' وسمن بلدي':''}.`,'water');}
+  if(d.farmride&&a){F.ride=a.id;return done(`«${a.name}» صارت ناقتك في سباق الهجن.`,'confirm');}
+  if(d.farmchamp&&a){F.champ=a.id;return done(`«${a.name}» صار ثورك في حلبة المناطحة.`,'confirm');}
+  if(d.farmbreed){if(P.money<150||(F.births||[]).length){SFX.play('error');return true;}
+    const best=(sp,k)=>herdOf(sp).slice().sort((x,y)=>y.s[k]-x.s[k]);
+    let sp,base;
+    if(d.farmbreed==='camel'){const [x,y]=best('camel','spd');if(!y){SFX.play('error');return true;}sp='camel';base={spd:Math.max(x.s.spd,y.s.spd)+rnd2(.01,.06),sta:(x.s.sta+y.s.sta)/2+rnd2(.01,.06)};}
+    else{const b=best('bull','pow')[0],c=best('cow','milk')[0];if(!b||!c){SFX.play('error');return true;}sp=herdOf('bull').length>=FARM_MAX?'cow':herdOf('cow').length>=FARM_MAX?'bull':Math.random()<.5?'bull':'cow';
+      base=sp==='bull'?{pow:b.s.pow+rnd2(.01,.06),sta:b.s.sta+rnd2(0,.04)}:{milk:c.s.milk+rnd2(.01,.06)};}
+    P.money-=150;(F.births=F.births||[]).push({sp,base,ready:(P.clock??540)+1440});return done('تزاوجت الحلال. المولود يأتي غدًا إن شاء الله.','quest');}
+  if(d.farmrest){P.hp=null;P.mp=null;P.ally={hp:null,mp:null};healPets();P.lastTown='mazraa';return done('نمتم في بيتكم، وعادت إليكم قوتكم.','heal');}
+  return false;
+});
 
 // ---- src/ui/minimap.js ----
 // الخريطة الصغيرة
@@ -9181,6 +9490,7 @@ function glBuildScene(sc){
     }
   }
   if(sc.area&&sc.area.plaza&&typeof festOf==='function')festDecor3D(sc);
+  if(sc.area)for(const f of sc.area.features||[]){if(f.kind==='bullring'&&typeof bullPen3D==='function')bullPen3D(f);if(f.kind==='farmyard'&&typeof farmYard3D==='function')farmYard3D(sc,f);}
   own.push(...geo.finish(true));
   s.fogMode=BABYLON.Scene.FOGMODE_LINEAR;
 }
@@ -9320,6 +9630,7 @@ function glFrame(){
   if(GLB.B)glBattleEnd();
   if(GLR.R)glRaceEnd();
   if(GLD.D)glDiveEnd();
+  if(GLBULL.B)glBullEnd();
   GL.cam.fov=FOV;
   if(GL.shadowQ!==glQuality()){glShadows();glResize();}
   if(W3.id!==scene.id||W3.cv!==scene.ground)glBuildScene(scene);
@@ -9853,7 +10164,7 @@ function glRaceBuild(){
     geo.add(hill,x+Rn()*260,-14,Z0+520+Rn()*180,Rn()*TAU,260+Rn()*160,34+Rn()*40,150,dn);}
   GLR.own.push(...geo.finish(true));
   GL.matSink=sink;
-  GLR.camels=[makeCamel('#c49a62','#a8322a'),...R.riv.map(o=>makeCamel(o.col,o.rider))];
+  GLR.camels=[makeCamel(R.mine.col,'#a8322a'),...R.riv.map(o=>makeCamel(o.col,o.rider))];
 }
 // returns true when the race was drawn in 3D; the caller then stops (HUD is drawn here too)
 function glRace(){
@@ -9882,7 +10193,7 @@ function glRace(){
   g.font='700 10px system-ui,-apple-system,"SF Arabic",sans-serif';
   const tag=(x,z,name,mine)=>{const p=pj(x,96,z);if(p[0]<-30||p[0]>W+30)return p;g.fillStyle=mine?'rgba(169,71,42,.9)':'rgba(30,18,8,.55)';rr(g,p[0]-20,p[1]-7,40,14,6);g.fill();g.fillStyle=mine?'#fff':'#fdf3dc';g.fillText(name,p[0],p[1]);return p;};
   R.riv.forEach(o=>tag(o.d*RM,raceZ(o.lane),o.name,false));
-  const me=tag(X,raceZ(R.lane),'الريح',true);
+  const me=tag(X,raceZ(R.lane),R.mine.name,true);
   drawRaceHud(g,W,H,me[0],me[1]-7,k);
   return true;
 }
@@ -9974,6 +10285,170 @@ function glDive(){
   for(const b of D.bubbles){const q=(time-b.t0)/1.6,p=pj((b.x-.5)*WD+Math.sin(time*5+b.t0)*4,-b.d*DIVE_H+q*90+16);g.strokeStyle=`rgba(230,250,255,${.75*(1-q)})`;g.lineWidth=1.2;g.beginPath();g.arc(p[0],p[1],2+q*2.5,0,TAU);g.stroke();}
   drawDiveHud(g,W,H,pj(0,0)[1]);
   return true;
+}
+
+// ---- src/gl/bull3d.js ----
+// حلبة المناطحة ثلاثية الأبعاد، وثيران مجسّمة (وأبقار وعجول وهجن للمزرعة) بحركة المشي
+
+/* =========================================================
+   3D BULLS, COWS, CALVES AND FARM CAMELS (models face +X)
+   ========================================================= */
+function bovineProtos(col,collar,cow){
+  const key='bov'+col+collar+(cow?'c':''),dk=shade3(col,-.22),lt=shade3(col,.14),horn='#efe2c4';
+  return {body:protoOf(key,()=>{const a=[
+    shp(sph(1,12),col,0,30,0,{s:[56,26,26]}),shp(sph(1,10),lt,4,26,0,{s:[40,16,22]}),
+    cow?shp(sph(1,8),'#f3d6d0',-6,17,0,{s:[14,7,12]}):shp(sph(1,10),dk,10,44,0,{s:[20,15,15]}),
+    shp(sph(1,10),col,26,34,0,{s:[18,20,17]}),shp(sph(1,10),col,36,30,0,{s:[18,15,14]}),shp(sph(1,8),'#c9a28a',44,25,0,{s:[10,9,11]}),
+    shp(sph(2.6,6),'#1c120a',41,35,6.4),shp(sph(2.6,6),'#1c120a',41,35,-6.4),shp(sph(1,6),dk,32,40,8.4,{s:[6,3,8]}),shp(sph(1,6),dk,32,40,-8.4,{s:[6,3,8]}),
+    shp(cyl(20,1.2,2.4,5),dk,-30,25,0,{r:[0,0,.25]}),shp(sph(3,5),dk,-32,15,0),
+    shp(cyl(4,22,24,10),collar,20,33,0,{r:[0,0,1.2]})];
+    if(cow){[-1,1].forEach(s=>a.push(shp(cyl(9,1,3,5),horn,34,43,s*6,{r:[s*.6,0,.3]})));for(let i=0;i<5;i++)a.push(shp(sph(1,6),'#f4efe4',-16+i*8,34+((i*5)%7),(i%2?1:-1)*11,{s:[7,6,4]}));}
+    else [-1,1].forEach(s=>{a.push(shp(cyl(14,3,5,5),horn,34,44,s*10,{r:[s*1.2,0,0]}),shp(cyl(10,.4,3,5),horn,36,51,s*15,{r:[s*.3,0,-.3]}));});
+    return a;},false),
+    leg:protoOf('bleg'+col,()=>[shp(cyl(17,6,4.6,6),col,0,-8,0),shp(cyl(4,5,5,6),'#3a2a1c',0,-17,0)],false)};
+}
+function makeBovine(col,collar,cow,sc0=1){
+  const pr=bovineProtos(col,collar,cow),root=new BABYLON.TransformNode('bov',GL.scene),lift=new BABYLON.TransformNode('bl',GL.scene);lift.parent=root;root.scaling.setAll(sc0);
+  const body=protoMesh(pr.body,'bbody',GL.mats.people);body.parent=lift;glCast(body);
+  const legs=[[16,6],[16,-6],[-16,6],[-16,-6]].map(([x,z])=>{const m=protoMesh(pr.leg,'bleg',GL.mats.people);m.parent=lift;m.position.set(x,19,z);glCast(m);return m;});
+  return {root,lift,legs,body};
+}
+function poseBovine(c,x,z,a,ph,moving,push){
+  c.root.position.set(x,0,z);c.root.rotation.y=-a;
+  const s=moving?Math.sin(ph*TAU):0,k=moving?.5:0;
+  c.legs[0].rotation.z=s*k;c.legs[1].rotation.z=-s*k;c.legs[2].rotation.z=-s*k;c.legs[3].rotation.z=s*k;
+  c.lift.rotation.z=push?-.08:0;c.lift.position.y=moving?Math.abs(s)*1.2:0;
+}
+// a riderless camel for the farm (same body as the race camels)
+function farmCamelProtos(col){
+  const dk=shade3(col,-.18),lt=shade3(col,.12);
+  return {body:protoOf('fcam'+col,()=>[shp(sph(1,10),col,0,36,0,{s:[40,19,17]}),shp(sph(1,8),lt,-3,47,0,{s:[19,16,13]}),shp(cyl(28,6,9,7),col,22,49,0,{r:[0,0,-.62]}),
+    shp(sph(1,8),col,32,63,0,{s:[13,8,8]}),shp(sph(1,6),lt,38,61,0,{s:[8,6,6]}),shp(sph(1.8,5),'#2a1d18',35,64.5,3.4),shp(sph(1.8,5),'#2a1d18',35,64.5,-3.4),
+    shp(cyl(4,0,2.6,4),dk,28,68,3),shp(cyl(4,0,2.6,4),dk,28,68,-3),shp(cyl(15,1.2,2.4,5),dk,-21,34,0,{r:[0,0,.5]}),shp(sph(3.4,5),dk,-25,27,0)],false),
+    leg:protoOf('cleg'+col,()=>[shp(cyl(17,5.4,4,6),col,0,-8,0),shp(cyl(15,3.4,3,6),dk,0,-22,0),shp(sph(1,6),dk,1,-30.5,0,{s:[7,3.4,6]})],false)};
+}
+function makeFarmCamel(col,sc0=1){
+  const pr=farmCamelProtos(col),root=new BABYLON.TransformNode('fc',GL.scene),lift=new BABYLON.TransformNode('fcl',GL.scene);lift.parent=root;root.scaling.setAll(sc0);
+  const body=protoMesh(pr.body,'fcb',GL.mats.people);body.parent=lift;glCast(body);
+  const legs=[[14,5],[14,-5],[-14,5],[-14,-5]].map(([x,z])=>{const m=protoMesh(pr.leg,'fcleg',GL.mats.people);m.parent=lift;m.position.set(x,32,z);glCast(m);return m;});
+  return {root,lift,legs,body};
+}
+
+/* =========================================================
+   THE RING
+   ========================================================= */
+const GLBULL={B:null,own:[],mats:[],bulls:[],Z0:200000};
+const BU=44;   // ring units to world units
+function glBullEnd(){
+  if(!GLBULL.B)return;
+  for(const m of GLBULL.own)m.dispose();for(const m of GLBULL.mats)m.dispose(true,true);for(const c of GLBULL.bulls)c.root.dispose(false,false);
+  GLBULL.own=[];GLBULL.mats=[];GLBULL.bulls=[];GLBULL.B=null;W3.snap=true;
+}
+function glBullBuild(){
+  const B2=BULL,s=GL.scene,Z0=GLBULL.Z0,sink=GL.matSink,R=RING_R*BU,Rn=mulberry(707);GLBULL.B=B2;GL.matSink=GLBULL.mats;
+  const ground=MB().CreateGround('bg',{width:4000,height:4000},s);ground.position.set(0,-.5,Z0);const gm=new BABYLON.StandardMaterial('bgm',s);gm.diffuseColor=col3('#cdb488');gm.specularColor=BABYLON.Color3.Black();GLBULL.mats.push(gm);ground.material=gm;ground.receiveShadows=true;GLBULL.own.push(ground);
+  // sand of the ring, raked
+  const cv=document.createElement('canvas');cv.width=cv.height=512;const g=cv.getContext('2d');
+  const gr=g.createRadialGradient(256,256,20,256,256,256);gr.addColorStop(0,'#e3c48e');gr.addColorStop(1,'#c9a066');g.fillStyle=gr;g.fillRect(0,0,512,512);
+  for(let i=0;i<1800;i++){g.fillStyle=i%3?'rgba(120,80,40,.10)':'rgba(255,240,205,.16)';g.fillRect(Rn()*512,Rn()*512,1+Rn()*3,1+Rn()*2);}
+  g.strokeStyle='rgba(140,95,50,.14)';g.lineWidth=2;for(let r=30;r<256;r+=18){g.beginPath();g.arc(256,256,r,0,TAU);g.stroke();}
+  const sm=canvasMat('sand',cv);sm.alphaCutOff=0;
+  const sand=MB().CreateDisc('sand',{radius:R+10,tessellation:48},s);sand.rotation.x=Math.PI/2;sand.position.set(0,.4,Z0);sand.material=sm;sand.receiveShadows=true;GLBULL.own.push(sand);
+  // sand uv: disc UVs are 0..1 by default, which maps the picture across it
+  const geo=new Geo();
+  // the low wall round the ring, with gaps for the handlers, and a white boundary line
+  for(let i=0;i<48;i++){const a0=i/48*TAU,a1=(i+1)/48*TAU;if(i%12===0)continue;const r=R+14;
+    const p0=[Math.cos(a0)*r,Z0+Math.sin(a0)*r],p1=[Math.cos(a1)*r,Z0+Math.sin(a1)*r];
+    geo.quad([p0[0],18,p0[1]],[p1[0],18,p1[1]],[p1[0],0,p1[1]],[p0[0],0,p0[1]],i%2?'#b8925a':'#a8834f');
+    geo.quad([p0[0],18,p0[1]],[p1[0],18,p1[1]],[p1[0]*1.04,18,Z0+(p1[1]-Z0)*1.04],[p0[0]*1.04,18,Z0+(p0[1]-Z0)*1.04],'#e3c596');}
+  for(let i=0;i<72;i++){const a0=i/72*TAU,a1=(i+.6)/72*TAU,r=R;geo.quad([Math.cos(a0)*r,1,Z0+Math.sin(a0)*r],[Math.cos(a1)*r,1,Z0+Math.sin(a1)*r],[Math.cos(a1)*(r-4),1,Z0+Math.sin(a1)*(r-4)],[Math.cos(a0)*(r-4),1,Z0+Math.sin(a0)*(r-4)],'#f6efe0');}
+  // the crowd: rings of people behind the wall, more on the far side
+  const robe=['#f4efe4','#f4efe4','#efe7d6','#1d1a1c','#c0392b','#2f6b4f','#e9c86a','#7a2f5a'],head=protoOf('rhead',()=>[shp(sph(8,6),'#b97d52',0,0,0)]);
+  for(let row=0;row<3;row++)for(let i=0;i<110+row*16;i++){const a=i/(110+row*16)*TAU+row*.05;if(Math.sin(a)<-.55)continue;const r=R+34+row*20+Rn()*6,x=Math.cos(a)*r,z=Z0+Math.sin(a)*r,c=robe[(Rn()*robe.length)|0],h=22+Rn()*6;
+    geo.box(x,row*8,z,12,h*1.3,10,c);geo.add(head,x,row*8+h*1.3+5,z,0,1.3);if(Rn()<.5){const hc=hex3(Rn()<.5?'#f7f3ea':'#a8322a');geo.add(protoOf('rcap',()=>[shp(cyl(5,13,14,8),'#ffffff',0,0,0)]),x,row*8+h*1.3+11,z,0,1.3,1.3,1.3,hc);}}
+  // shade awnings, palms and the sea beyond the town
+  for(const a of [Math.PI*.35,Math.PI*.5,Math.PI*.65]){const r=R+90,x=Math.cos(a)*r,z=Z0+Math.sin(a)*r;
+    geo.box(x-38,0,z,3,60,3,'#6b4a2b');geo.box(x+38,0,z,3,60,3,'#6b4a2b');geo.quad([x-44,62,z-14],[x+44,62,z-14],[x+44,58,z+18],[x-44,58,z+18],'#e9dcc0');}
+  for(let i=0;i<14;i++){const a=Rn()*Math.PI*.9+Math.PI*.05,r=R+130+Rn()*140;geo.add(palmProto((Rn()*3)|0),Math.cos(a)*r,0,Z0+Math.sin(a)*r,Rn()*TAU,1.5+Rn()*.5);}
+  geo.quad([-3000,0,Z0+900],[3000,0,Z0+900],[3000,-2,Z0+2400],[-3000,-2,Z0+2400],'#4f9fb8');
+  GLBULL.own.push(...geo.finish(true));
+  GL.matSink=sink;
+  GLBULL.bulls=[makeBovine(B2.a.col,B2.a.collar,false,1.05),makeBovine(B2.b.col,B2.b.collar,false,1.05)];
+}
+function glBull(){
+  if(!GL.ok)return false;
+  const B2=BULL;if(GLBULL.B!==B2){glBullEnd();if(GLB.B)glBattleEnd();if(GLR.R)glRaceEnd();if(GLD.D)glDiveEnd();glBullBuild();}
+  const Z0=GLBULL.Z0,cam=GL.cam,A=B2.a,Bb=B2.b,mx=(A.x+Bb.x)/2*BU,mz=Z0+(A.z+Bb.z)/2*BU,sep=Math.hypot(A.x-Bb.x,A.z-Bb.z)*BU,asp=view.w/Math.max(1,view.h),so=shakeOffset();
+  const D=(520+sep*.55)*Math.max(1,1.3/asp);
+  GLBULL.cx=(GLBULL.cx??mx)+(mx-(GLBULL.cx??mx))*.08;GLBULL.cz=(GLBULL.cz??mz)+(mz-(GLBULL.cz??mz))*.08;GLBULL.d=(GLBULL.d??D)+(D-(GLBULL.d??D))*.05;
+  cam.fov=.5;cam.position.set(GLBULL.cx*.6+so[0],GLBULL.d*.62+so[1],GLBULL.cz-GLBULL.d*.9);cam.setTarget(V3(GLBULL.cx*.6,20,GLBULL.cz+20));
+  const n=nightAmount()*.7,du=duskAmount(),sun=GL.sun,d=sun.direction;
+  sun.intensity=.74*(1-n)+.08;sun.diffuse.set(1,mix(.94,.66,du),mix(.82,.42,du));GL.hemi.intensity=mix(.62,.46,n);GL.hemi.diffuse.set(mix(1,.5,n),mix(.96,.58,n),mix(.9,.95,n));GL.hemi.groundColor.set(mix(.66,.22,n),mix(.56,.22,n),mix(.42,.36,n));
+  GL.sg.darkness=mix(.36,.72,n);sun.position.set(-d.x*1500,-d.y*1500,Z0-d.z*1500);sun.orthoLeft=-700;sun.orthoRight=700;sun.orthoTop=700;sun.orthoBottom=-700;
+  if(W3.lantern)W3.lantern.setEnabled(false);
+  const sky=n>.4?[.16,.18,.3]:[mix(.62,.95,du),mix(.8,.66,du),mix(.92,.48,du)];GL.scene.clearColor.set(sky[0],sky[1],sky[2],1);GL.scene.fogColor.set(sky[0],sky[1],sky[2]);GL.scene.fogStart=1600;GL.scene.fogEnd=3600;
+  [A,Bb].forEach((b,i)=>{const m=GLBULL.bulls[i],sp=Math.hypot(b.vx,b.vz);poseBovine(m,b.x*BU,Z0+b.z*BU,b.a,b.gait,sp>.25||b.push,b.push&&b.clash);
+    m.lift.position.x=b.slamT>0?6:0;m.root.setEnabled(!(time-b.hitT<.3&&Math.floor((time-b.hitT)*20)%2));});
+  GL.scene.render();
+  const g=ctx,dp=view.dpr;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.setTransform(dp,0,0,dp,0,0);
+  // dust where the horns meet
+  const e=GL.engine;for(const p of B2.dust){const q=(time-p.t0)/.9,pp=BABYLON.Vector3.Project(V3(p.x*BU,10+q*30,Z0+p.z*BU),BABYLON.Matrix.IdentityReadOnly,GL.scene.getTransformMatrix(),cam.viewport.toGlobal(e.getRenderWidth(),e.getRenderHeight())),k=view.w/e.getRenderWidth();
+    g.fillStyle=`rgba(225,195,150,${.5*(1-q)})`;g.beginPath();g.arc(pp.x*k+(q*20*Math.sin(p.t0*9)),pp.y*k,6+q*16,0,TAU);g.fill();}
+  drawBullHud(g,view.w,view.h);
+  return true;
+}
+
+/* ---------- the ring master's corner in Pearl Harbour: a small pen with a tethered bull ---------- */
+function bullPen3D(f){
+  const geo=new Geo(),x=f.x,z=-f.y;
+  for(let i=0;i<12;i++){const a=i/12*TAU;geo.box(x+Math.cos(a)*34,0,z+Math.sin(a)*24,4,22,4,'#6f4a2b','#57381f');}
+  for(let i=0;i<12;i++){const a0=i/12*TAU,a1=(i+1)/12*TAU;for(const h of [9,17])geo.quad([x+Math.cos(a0)*34,h+2,z+Math.sin(a0)*24],[x+Math.cos(a1)*34,h+2,z+Math.sin(a1)*24],[x+Math.cos(a1)*34,h,z+Math.sin(a1)*24],[x+Math.cos(a0)*34,h,z+Math.sin(a0)*24],'#9a6a3d');}
+  geo.box(x+14,0,z+8,16,8,8,'#7a5a3a','#3f6fa0');
+  W3.own.push(...geo.finish(true));
+  const b=makeBovine('#2b2724','#a8322a',false,.62);W3.penBull=b;b.root.position.set(x-6,0,z);b.root.rotation.y=.4;
+  W3.dyn.push({m:b.body,anim:t=>{b.lift.rotation.z=Math.sin(t*.8)*.03;b.legs[0].rotation.z=Math.max(0,Math.sin(t*.5))*.2;}});
+  W3.own.push({dispose:()=>b.root.dispose(false,false)});
+}
+
+/* =========================================================
+   THE FARM: pens with gates, troughs and hay, and your herd wandering inside
+   ========================================================= */
+function farmYard3D(sc){
+  const geo=new Geo();
+  for(const k in PENS){const p=PENS[k],gx=(p.x0+p.x1)/2,gy=p.gate==='n'?p.y0:p.y1;
+    const run=(x0,y0,x1,y1)=>{const len=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.round(len/26));
+      for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;geo.box(x,0,-y,5,24,5,'#6f4a2b','#57381f');}
+      const mx=(x0+x1)/2,my=(y0+y1)/2,h=y0===y1;for(const hh of [9,17])geo.box(mx,hh,-my,h?len:3,3.4,h?3:len,'#9a6a3d','#bd8e58');};
+    run(p.x0,p.y0===gy?p.y1:p.y0,p.x1,p.y0===gy?p.y1:p.y0);run(p.x0,p.y0,p.x0,p.y1);run(p.x1,p.y0,p.x1,p.y1);
+    run(p.x0,gy,gx-30,gy);run(gx+30,gy,p.x1,gy);
+    // trough, hay and a shade roof in the back corner
+    const by=p.gate==='n'?p.y1-26:p.y0+26;
+    geo.box(p.x0+60,0,-by,70,12,16,'#7a5a3a','#3f6fa0');
+    for(let i=0;i<3;i++)geo.box(p.x1-40-i*16,0,-(by+(p.gate==='n'?-8:8)),14,10+i%2*4,14,'#d9b860','#e9cc78');
+    const sx=p.x1-60,sz=-by;geo.box(sx-34,0,sz,4,44,4,'#6b4a2b');geo.box(sx+34,0,sz,4,44,4,'#6b4a2b');geo.box(sx-34,0,sz+(p.gate==='n'?-30:30),4,40,4,'#6b4a2b');geo.box(sx+34,0,sz+(p.gate==='n'?-30:30),4,40,4,'#6b4a2b');
+    geo.quad([sx-40,46,sz],[sx+40,46,sz],[sx+40,40,sz+(p.gate==='n'?-34:34)],[sx-40,40,sz+(p.gate==='n'?-34:34)],'#d9c08e');
+  }
+  W3.own.push(...geo.finish(true));
+  // the herd: kept in step with P.farm every frame
+  const live=new Map();
+  const ctl={m:{isEnabled:()=>true,setEnabled(){}},anim:t=>{
+    const F=farm(),ids=new Set();
+    if(F)for(const a of F.herd){ids.add(a.id);let o=live.get(a.id);
+      if(!o){const p=PENS[a.sp],m=a.sp==='camel'?makeFarmCamel(a.col,.9):makeBovine(a.col,a.collar,a.sp==='cow',a.sp==='bull'?.78:.7);
+        o={m,a,p,x:rnd2(p.x0+40,p.x1-40),y:rnd2(p.y0+40,p.y1-40),dir:Math.random()*TAU,tx:null,wait:Math.random()*3,ph:0};live.set(a.id,o);}
+      const dt=Math.min(.05,t-(o.last??t));o.last=t;
+      if(o.wait>0){o.wait-=dt;o.moving=false;}
+      else{if(o.tx==null){o.tx=rnd2(o.p.x0+30,o.p.x1-30);o.ty=rnd2(o.p.y0+30,o.p.y1-30);}
+        const dx=o.tx-o.x,dy=o.ty-o.y,d=Math.hypot(dx,dy);
+        if(d<4){o.tx=null;o.wait=2+Math.random()*5;o.moving=false;}
+        else{const sp=a.sp==='camel'?22:16;o.x+=dx/d*sp*dt;o.y+=dy/d*sp*dt;const ta=Math.atan2(-dy,dx);let df=Math.atan2(Math.sin(ta-o.dir),Math.cos(ta-o.dir));o.dir+=clamp(df,-2*dt,2*dt);o.moving=true;o.ph+=dt*.9;}}
+      if(a.sp==='camel'){o.m.root.position.set(o.x,0,-o.y);o.m.root.rotation.y=-o.dir;const s=o.moving?Math.sin(o.ph*TAU):0;o.m.legs.forEach((l,i)=>l.rotation.z=(i%2?s:-s)*.45);}
+      else poseBovine(o.m,o.x,-o.y,o.dir,o.ph,o.moving,false);
+    }
+    for(const [id,o] of live)if(!ids.has(id)){o.m.root.dispose(false,false);live.delete(id);}
+  }};
+  W3.dyn.push(ctl);
+  W3.own.push({dispose:()=>{for(const o of live.values())o.m.root.dispose(false,false);live.clear();}});
 }
 
 // ---- src/boot.js ----

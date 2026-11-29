@@ -16,7 +16,7 @@ const PLACES=[
   {id:'bayda',name:'المدينة البيضاء',ch:9,x:66,y:12,region:'أرض المدن المتحاربة'},
 ];
 const placeOpen=p=>p.id==='village'||!!P.flags['town_'+p.id];
-const placeKnown=p=>p.ch===0||!!P.flags['ch'+p.ch];
+const placeKnown=p=>p.farm?!!(P.farm&&P.farm.owned):p.ch===0||!!P.flags['ch'+p.ch];
 let mapEl=null;
 function ensureMapEl(){
   if(mapEl)return mapEl;
@@ -30,7 +30,7 @@ function ensureMapEl(){
   return mapEl;
 }
 function mapSvg(){
-  const lines=[['village','sidr'],['sidr','ghaim'],['village','qurm'],['qurm','lulu'],['village','manjam'],['manjam','abraj'],['village','dabab'],['dabab','luban'],['ghaim','rih'],['rih','bayda'],['lulu','bayda']];
+  const lines=[['village','sidr'],['sidr','ghaim'],['village','qurm'],['qurm','lulu'],['village','manjam'],['manjam','abraj'],['village','dabab'],['dabab','luban'],['ghaim','rih'],['rih','bayda'],['lulu','bayda']].concat(P.farm&&P.farm.owned?[['village','mazraa']]:[]);
   const at=id=>PLACES.find(p=>p.id===id);
   return `<defs><radialGradient id="sea" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#e9d7ae"/><stop offset="1" stop-color="#c9ab76"/></radialGradient></defs>
   <rect width="100" height="100" fill="#5f97ad"/><path d="M6 8 Q30 2 58 6 Q86 4 94 18 Q98 40 92 58 Q96 80 84 96 Q50 99 20 96 Q4 86 5 60 Q2 30 6 8Z" fill="url(#sea)" stroke="#8a6a3e" stroke-width=".6"/>

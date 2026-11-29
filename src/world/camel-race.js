@@ -39,7 +39,7 @@ function startRace(id){
   setTimeout(()=>{
     const Rn=mulberry((Date.now()&0xffff)+7),obs=[];
     for(let d=70;d<r.len-40;d+=26+Rn()*30){obs.push({d,lane:(Rn()*3)|0,kind:Rn()<.6?'rock':'bush',hit:false});if(Rn()<.25)obs.push({d:d+2,lane:(obs[obs.length-1].lane+1+((Rn()*2)|0))%3,kind:'rock',hit:false});}
-    RACE={id,r,t0:time,phase:'count',d:0,v:0,lane:1,laneT:1,stam:100,tired:0,stumble:-9,combo:0,fb:null,fbT:-9,lastTap:-9,whip:-9,
+    RACE={mine:farmCamel()||{name:'الريح',col:'#c49a62',spd:1,sta:1},id,r,t0:time,phase:'count',d:0,v:0,lane:1,laneT:1,stam:100,tired:0,stumble:-9,combo:0,fb:null,fbT:-9,lastTap:-9,whip:-9,
       riv:[{name:'البرق',d:0,v:0,lane:0,base:r.riv[0],col:'#8c6a44',rider:'#2f5b8f',ph:Math.random(),fin:null},{name:'الغزالة',d:0,v:0,lane:2,base:r.riv[1],col:'#d8b98a',rider:'#3f7a3a',ph:Math.random(),fin:null}],
       obs,fin:null,place:0,lastBeat:-1,dust:[],stickLatch:0};
     state='race';gameEl.classList.add('racing');actBtn.classList.add('ready');
@@ -56,7 +56,7 @@ function racePress(){
   else if(off<.075){R.combo=Math.min(5,R.combo+1);gain=1.6+.08*R.combo;cost=3;label=R.combo>=3?`ممتاز ×${AR(R.combo)}`:'ممتاز!';SFX.play('perfect');}
   else if(off<.15){R.combo=0;gain=.9;cost=5;label='جيد';SFX.play('swing');}
   else{R.combo=0;gain=.2;cost=8;label=ph<.5?'متأخر':'مبكر';}
-  R.v=Math.min(17,R.v+gain);R.stam=Math.max(0,R.stam-cost);R.fb=label;R.fbT=time;
+  gain*=R.mine.spd;cost/=R.mine.sta;R.v=Math.min(17*R.mine.spd,R.v+gain);R.stam=Math.max(0,R.stam-cost);R.fb=label;R.fbT=time;
   if(R.stam<=0&&R.tired<=0){R.tired=2.6;R.fb='الناقة تعبت! دعها ترتاح';R.fbT=time;SFX.play('grunt',{vol:1});}
 }
 function raceTick(dt){
@@ -73,7 +73,7 @@ function raceTick(dt){
   const b=Math.floor(rk/BEAT);if(b!==R.lastBeat){R.lastBeat=b;SFX.play('hoof',{vol:.9});}
   // player physics
   if(R.tired>0)R.tired-=dt;
-  const stumbling=time-R.stumble<.6,vmax=R.tired>0?9:17;
+  const stumbling=time-R.stumble<.6,vmax=R.tired>0?9:17*R.mine.spd;
   R.v-=(R.v-8)*.6*dt;if(stumbling)R.v=Math.min(R.v,5);R.v=Math.min(R.v,vmax);
   R.stam=Math.min(100,R.stam+(time-R.lastTap>.35?10:6)*dt);
   if(R.fin==null){R.d+=R.v*dt;
@@ -96,6 +96,7 @@ function finishRace(){
   const R=RACE;R.phase='done';R.doneT=time;
   const est=o=>o.fin!=null?o.fin:(R.fin+(R.r.len-o.d)/Math.max(6,o.v));
   R.place=1+R.riv.filter(o=>est(o)<R.fin).length;
+  if(typeof farmCamelResult==='function')farmCamelResult(R.place);
   P.race=P.race||{};const rec=P.race[R.id]=P.race[R.id]||{best:0,won:false,wins:0};
   R.newBest=!rec.best||R.fin<rec.best;if(R.newBest)rec.best=R.fin;
   R.prize=0;R.medal=false;
@@ -189,12 +190,12 @@ function renderRace(){
   for(const p of R.dust){const q=(time-p.t0)/.8,x=sx(p.d)+p.vx*q*ppm-q*10,y=laneY(p.lane)+2-q*10;g.fillStyle=`rgba(225,195,150,${.45*(1-q)})`;g.beginPath();g.arc(x,y,3+q*7,0,TAU);g.fill();}
   // camels, back lanes first
   const sc=clamp(laneH/50,.65,1),list=R.riv.map(o=>({lane:o.lane,draw:()=>drawRaceCamel(g,sx(o.d),laneY(o.lane)+6,sc,o.phase||0,o.col,o.rider,-9)}));
-  list.push({lane:R.lane,draw:()=>{const st=time-R.stumble<.6;g.save();if(st){g.translate(px,laneY(R.lane)+6);g.rotate(Math.sin((time-R.stumble)*20)*.06);g.translate(-px,-(laneY(R.lane)+6));}drawRaceCamel(g,px,laneY(R.lane)+6,sc,R.gait||0,'#c49a62','#a8322a',R.whip);g.restore();}});
+  list.push({lane:R.lane,draw:()=>{const st=time-R.stumble<.6;g.save();if(st){g.translate(px,laneY(R.lane)+6);g.rotate(Math.sin((time-R.stumble)*20)*.06);g.translate(-px,-(laneY(R.lane)+6));}drawRaceCamel(g,px,laneY(R.lane)+6,sc,R.gait||0,R.mine.col,'#a8322a',R.whip);g.restore();}});
   list.sort((a,b)=>a.lane-b.lane).forEach(o=>o.draw());
   // name tags
   g.font='700 10px system-ui,-apple-system,"SF Arabic",sans-serif';
   for(const o of R.riv){const x=sx(o.d);if(x<-20||x>W+20)continue;g.fillStyle='rgba(30,18,8,.55)';rr(g,x-20,laneY(o.lane)-sc*92,40,14,6);g.fill();g.fillStyle='#fdf3dc';g.fillText(o.name,x,laneY(o.lane)-sc*92+7);}
-  g.fillStyle='rgba(169,71,42,.9)';rr(g,px-20,laneY(R.lane)-sc*92,40,14,6);g.fill();g.fillStyle='#fff';g.fillText('الريح',px,laneY(R.lane)-sc*92+7);
+  g.fillStyle='rgba(169,71,42,.9)';rr(g,px-20,laneY(R.lane)-sc*92,40,14,6);g.fill();g.fillStyle='#fff';g.fillText(R.mine.name,px,laneY(R.lane)-sc*92+7);
   if(night>.3){g.fillStyle=`rgba(10,16,44,${night*.45})`;g.fillRect(0,0,W,H);}
   drawRaceHud(g,W,H,px,laneY(R.lane)-sc*92,k);
 }

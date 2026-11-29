@@ -234,7 +234,7 @@ const SFX=(()=>{
   const mus={name:null,g:null,step:0,next:0};
   function musicTick(){
     let want=null,lvl=1;
-    if(state==='race'||RACE){want='race';}
+    if(state==='race'||RACE||state==='bull'||BULL){want='race';}
     else if(state==='dive'||DIVE){want='wadi';}
     else if(state==='battle'||(state==='fade'&&B)){want=B&&B.ended?null:B&&B.boss?'boss':'battle';}
     else if(state==='title'||state==='chapter')want='village';

@@ -74,7 +74,7 @@ function glRaceBuild(){
     geo.add(hill,x+Rn()*260,-14,Z0+520+Rn()*180,Rn()*TAU,260+Rn()*160,34+Rn()*40,150,dn);}
   GLR.own.push(...geo.finish(true));
   GL.matSink=sink;
-  GLR.camels=[makeCamel('#c49a62','#a8322a'),...R.riv.map(o=>makeCamel(o.col,o.rider))];
+  GLR.camels=[makeCamel(R.mine.col,'#a8322a'),...R.riv.map(o=>makeCamel(o.col,o.rider))];
 }
 // returns true when the race was drawn in 3D; the caller then stops (HUD is drawn here too)
 function glRace(){
@@ -103,7 +103,7 @@ function glRace(){
   g.font='700 10px system-ui,-apple-system,"SF Arabic",sans-serif';
   const tag=(x,z,name,mine)=>{const p=pj(x,96,z);if(p[0]<-30||p[0]>W+30)return p;g.fillStyle=mine?'rgba(169,71,42,.9)':'rgba(30,18,8,.55)';rr(g,p[0]-20,p[1]-7,40,14,6);g.fill();g.fillStyle=mine?'#fff':'#fdf3dc';g.fillText(name,p[0],p[1]);return p;};
   R.riv.forEach(o=>tag(o.d*RM,raceZ(o.lane),o.name,false));
-  const me=tag(X,raceZ(R.lane),'الريح',true);
+  const me=tag(X,raceZ(R.lane),R.mine.name,true);
   drawRaceHud(g,W,H,me[0],me[1]-7,k);
   return true;
 }

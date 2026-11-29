@@ -44,6 +44,8 @@
  "src/story/chapter7.js",
  "src/story/chapter8.js",
  "src/story/chapter9.js",
+ "src/world/bull-fight.js",
+ "src/world/farm.js",
  "src/ui/minimap.js",
  "src/core/save.js",
  "src/ui/menu.js",
@@ -66,5 +68,6 @@
  "src/gl/battle3d.js",
  "src/gl/race3d.js",
  "src/gl/dive3d.js",
+ "src/gl/bull3d.js",
  "src/boot.js"
 ]

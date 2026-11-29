@@ -53,6 +53,8 @@ function openShop(id){
   renderShop(true);shopEl.hidden=false;gameEl.classList.add('talking');
 }
 function closeShop(){if(state!=='shop')return;SFX.play('menuClose');shopEl.hidden=true;gameEl.classList.remove('talking');state='play';talkCooldown=.3;saveGame();}
+// later systems add their own shop tabs and buttons here
+const SHOP_TABS={},SHOP_CLICKS=[];
 function renderShop(reset){
   $('shopMoney').innerHTML=COIN+baisa(P.money);
   shopTabs.innerHTML=SHOP[shopId].tabs.map(([k,n])=>`<button type="button" data-stab="${k}" aria-selected="${k===shopTab}">${n}</button>`).join('');
@@ -62,6 +64,7 @@ function renderShop(reset){
   if(shopTab==='buy'){
     html+=`<div class="list">${SHOP[shopId].stock.map(id=>{const it=ITEMS[id],ok=P.money>=it.price;
       return row(id,it.key&&P.inv[id]?'<span class="tag-eq">تملكها</span>':`<button type="button" class="btn" data-buy="${id}"${ok?'':' disabled'}>${baisa(it.price)}</button>`);}).join('')}</div>`;
+  }else if(SHOP_TABS[shopTab]){html+=SHOP_TABS[shopTab]();
   }else if(shopTab==='race'){html+=raceBoard();
   }else if(shopTab==='haggle'){html+=haggleBoard();
   }else if(shopTab==='inn'){html+=innBoard();
@@ -93,6 +96,7 @@ shopEl.addEventListener('click',e=>{
   if(d.arena){startArena(d.arena);return;}
   if(d.expo){runExpo();return;}
   if(breedClick(d))return;
+  for(const f of SHOP_CLICKS)if(f(d,b))return;
   if(d.stab){SFX.play('tab');shopTab=d.stab;shopMsg='';renderShop(true);return;}
   if(d.buy){const it=ITEMS[d.buy];if(P.money<it.price){SFX.play('error');return;}P.money-=it.price;P.inv[d.buy]=(P.inv[d.buy]||0)+1;if(shopId==='peddler')achUnlock('peddler');if(SHOP[shopId].stock&&['sweets','scent','fishmonger'].includes(shopId))achUnlock('souq');SFX.play('coin');shopMsg=`اشتريت ${it.name}.${it.slot?' تجده في القائمة ← العتاد.':''}`;renderShop();saveGame();return;}
   if(d.sell){const v=shopSell(d.sell);P.inv[d.sell]--;P.money+=v;SFX.play('coin');shopMsg=`بعت ${ITEMS[d.sell].name} بـ${baisa(v)}.`;renderShop();saveGame();return;}

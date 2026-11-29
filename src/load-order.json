@@ -59,6 +59,7 @@
  "src/gl/engine.js",
  "src/gl/builders.js",
  "src/gl/people.js",
+ "src/gl/props3d.js",
  "src/gl/world.js",
  "src/gl/monsters3d.js",
  "src/gl/bosses3d.js",

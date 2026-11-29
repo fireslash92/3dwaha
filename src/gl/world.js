@@ -7,13 +7,13 @@
    chapters 5–8) goes through here. Known things become real 3D shapes; anything else stands up
    as a cut-out painted by its own 2D drawing code, so no scene is left behind.
    ========================================================= */
-const W3={id:null,cv:null,own:[],bills:[],live:[],people:new Map(),hero:null,heroKey:'',fol:null,glows:[],pools:[],rr:0,fountain:null,snap:true,lantern:null};
+const W3={id:null,cv:null,own:[],bills:[],live:[],people:new Map(),hero:null,heroKey:'',fol:null,glows:[],pools:[],rr:0,fountain:null,snap:true,lantern:null,dyn:[]};
 const LEAN=.22;                                  // cut-outs lean back a little so the tilted camera does not squash them
 
 /* ---------- which static is what: matched by position against the scene's own data ---------- */
 function glTag(sc){
-  const idx=new Map();for(const d of sc.statics)if(!d.k){const key=d.x+'|'+d.y;if(!idx.has(key))idx.set(key,d);}
-  const tag=(x,y,k)=>{const d=idx.get(x+'|'+y);if(d&&!d.k)d.k=k;};
+  const idx=new Map();for(const d of sc.statics)if(!d.k){const key=d.x+'|'+d.y;if(!idx.has(key))idx.set(key,[]);idx.get(key).push(d);}
+  const tag=(x,y,k)=>{const L=idx.get(x+'|'+y);const d=L&&L.find(q=>!q.k);if(d)d.k=k;};
   const trees=a=>a.forEach(tr=>tag(tr.x,tr.y,{t:'tree',kind:tr.kind,v:tr.v||0}));
   if(sc.id==='village'){
     MAP.houses.forEach(h=>tag(h.x,h.base,{t:'house',h,spr:SPR.houses[h.id],depth:108}));
@@ -27,7 +27,7 @@ function glTag(sc){
   }else if(sc.forest)trees(FOREST.trees);
   else if(sc.wadi){trees(WADI.trees);WADI.rocks.forEach(r=>tag(r.x,r.y,{t:'rock',kind:'wadi',v:r.v,s:r.r/15}));}
   else if(sc.fort)trees(FORT.palms);
-  else if(sc.interior){sc.statics.forEach((d,i)=>{const p=sc.cfg.props[i];if(p)d.k={key:'in_'+p.t+(p.s||1)};});}
+  else if(sc.interior){sc.statics.forEach((d,i)=>{const p=sc.cfg.props[i];if(p)d.k={key:'in_'+p.t+(p.s||1),p};});}
   else if(sc.area){
     const B0=BIOMES[sc.biome];
     for(const p of sc.props){
@@ -79,7 +79,7 @@ function glDisposeScene(){
   for(const f of W3.people.values())disposeFigure(f);
   if(W3.fol){disposeFigure(W3.fol);W3.fol=null;}
   for(const l of W3.live){l.mesh.dispose();}
-  W3.own=[];W3.bills=[];W3.live=[];GL.ownMats=[];GL.matSink=GL.ownMats;W3.people.clear();W3.fountain=null;BILLKEY.clear();
+  W3.own=[];W3.bills=[];W3.live=[];W3.dyn=[];GL.ownMats=[];GL.matSink=GL.ownMats;W3.people.clear();W3.fountain=null;BILLKEY.clear();
 }
 function glBuildScene(sc){
   glDisposeScene();
@@ -105,7 +105,7 @@ function glBuildScene(sc){
   const geo=new Geo(),R=mulberry(sc.W*7+sc.H),rails=[];
   for(const d of sc.statics){
     const k=d.k,x=d.x,z=-d.y;
-    if(!k||k.key){makeBill(d);continue;}
+    if(!k||k.key){if(k&&k.p?interiorProp3D(geo,k.p):glProp3D(sc,d,geo))continue;makeBill(d);continue;}
     if(k.t==='tree'){const pl=k.kind==='palm',sz=(pl?1.12:1.08)*(.9+R()*.24);geo.add(treeProto(k.kind,k.v),x,0,z,pl?R()*TAU:R()*.9-.45,sz,sz*(.94+R()*.14),sz,[.92+R()*.14,.92+R()*.14,.94+R()*.1]);}
     else if(k.t==='rock'){const sz=(k.s||1)*(.9+R()*.25);geo.add(rockProto(k.kind,k.v),x,0,z,R()*.8-.4,sz);}
     else if(k.t==='bush')geo.add(bushProto(k.v),x,0,z,R()*.6-.3,1.05+R()*.2);
@@ -132,6 +132,7 @@ function glBuildScene(sc){
       geo.box(x*DT+DT/2,0,-(y*DT+d/2),DT,south?30:22,d,front,B0.wall[1]);
     }
   }
+  if(sc.area&&sc.area.plaza&&typeof festOf==='function')festDecor3D(sc);
   own.push(...geo.finish(true));
   s.fogMode=BABYLON.Scene.FOGMODE_LINEAR;
 }
@@ -155,7 +156,7 @@ function glLive(t){
   };
   for(const a of ANIMALS)if(a.scene===scene.id)put(a.x,a.y,(g,t2)=>drawAnimal(g,a,t2));
   if(scene.id==='village'){put(COOP.x,COOP.y,g=>drawCoop(g));if(PEDDLER.scene==='village')put(PEDDLER.x+34,PEDDLER.y-2,(g,t2)=>drawDonkey(g,PEDDLER.x+34,PEDDLER.y-2,t2));}
-  marketDrawables(d=>put(d.x,d.y+2,d.draw));
+  {const fd=typeof festDrawables==='function'?festDrawables:null;if(fd)festDrawables=()=>{};try{marketDrawables(d=>put(d.x,d.y+2,d.draw));}finally{if(fd)festDrawables=fd;}}
   for(const pk of PICKUPS)if(pk.scene===scene.id&&pickupActive(pk))put(pk.x,pk.y,(g,t2)=>drawPickup(g,pk,t2));
   for(;i<W3.live.length;i++)W3.live[i].mesh.setEnabled(false);
 }
@@ -275,7 +276,7 @@ function glFrame(){
   if(GL.shadowQ!==glQuality()){glShadows();glResize();}
   if(W3.id!==scene.id||W3.cv!==scene.ground)glBuildScene(scene);
   const t=time;
-  glCamera(dt);glLight(t);glPeople(dt,t);glLive(t);
+  glCamera(dt);glLight(t);glPeople(dt,t);glLive(t);glDynTick(t);
   if(W3.fountain){const dry=dryVillage();W3.fountain.water.position.y=dry?14.2:15.6+Math.sin(t*2)*.2;W3.fountain.water.material.alpha=dry?.25:.86;W3.fountain.bowl.setEnabled(!dry);if(W3.fountain.ps){if(dry)W3.fountain.ps.stop();else if(!W3.fountain.ps.isStarted())W3.fountain.ps.start();}}
   // refresh one or two of the 2D cut-outs each frame, so their flames, gates and seasons stay alive
   for(let n=GL.coarse?1:2,tries=0;n>0&&tries<W3.bills.length;tries++){

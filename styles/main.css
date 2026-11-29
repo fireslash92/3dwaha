@@ -417,9 +417,3 @@ button.row{cursor:pointer}
 #warBar em.done{background:#6fbf73}#warBar em.now{background:#ffd36b}
 @media (orientation:portrait){#warBar{top:calc(env(safe-area-inset-top,0px) + 58px)}}
 
-/* ---------- bull fight: second player's buttons along the top ---------- */
-#bullP2{position:absolute;z-index:7;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;justify-content:space-between;padding:0 calc(env(safe-area-inset-right,0px) + 12px) 0 calc(env(safe-area-inset-left,0px) + 12px);pointer-events:none}
-#bullP2 .p2g{display:flex;gap:8px;pointer-events:auto}
-#bullP2 button{min-width:56px;min-height:48px;border-radius:14px;border:2px solid #f0cf94;background:rgba(40,24,12,.78);color:#fff4df;font:700 16px/1 var(--font-display)}
-#bullP2 button.hot{background:radial-gradient(circle at 40% 30%,#c9693f,#8f3a1f 72%)}
-#bullP2 button.down{transform:scale(.94);filter:brightness(1.2)}

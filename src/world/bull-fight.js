@@ -1,4 +1,4 @@
-// مناطحة الثيران في مرسى اللؤلؤ: حلبة شيخ الحلبة راشد بن سيف، ثلاثة نزالات وكأس الجمعة، ونزال صديقين على نفس الجوال
+// مناطحة الثيران في مرسى اللؤلؤ: حلبة شيخ الحلبة راشد بن سيف، ثلاثة نزالات وكأس الجمعة
 // قواعد الدفع والنطح والخروج من الحلبة مأخوذة من لعبة «مناطح الثيران التراثي» ثم كُيّفت للعبة
 'use strict';
 
@@ -29,7 +29,7 @@ SHOP_TABS.bull=function(){
     return `<div class="row"><span class="grow"><span class="val">${o.name}: ${o.foe.name}</span><span class="lbl">${locked?`افز أولًا في «${BOUTS[o.need].name}».`:closed?'يُقام يوم الجمعة فقط.':o.desc}</span><span class="chips">${chips}</span></span>${locked||closed?'<span class="chip">مقفل</span>':`<button type="button" class="btn" data-bull="${id}"${ok?'':' disabled'}>ناطح</button>`}</div>`;}).join('');
   return `<p class="muted">ثورك: <b>${b.name}</b> · القوة ${AR(Math.round(b.pow*100))} · النَّفَس ${AR(Math.round(b.sta*100))}${b===DEFAULT_BULL?' (مستعار من الحلبة)':''}. اليوم ${fri?'جمعة، وكأس الجمعة مفتوح':'ليس جمعة'}.</p>
   <p class="muted">حرّك العصا ليتجه ثورك ويدفع، واضغط «تفاعل» للنطحة. الدفع والنطح يُتعبان الثور، فاتركه يرتاح لحظة. من يُخرج خصمه من الحلبة يفوز بالجولة، والنزال لمن يفوز بجولتين.</p>
-  <div class="list">${rows}<div class="row"><span class="grow"><span class="val">نزال صديقين</span><span class="lbl">لاعبان على نفس الجوال: الأول بالعصا وزر «تفاعل»، والثاني بالأزرار في أعلى الشاشة.</span><span class="chips"><span class="chip">مجاني</span></span></span><button type="button" class="btn" data-bull="friend">ابدأ</button></div></div>`;
+  <div class="list">${rows}</div>`;
 };
 SHOP_CLICKS.push(d=>{if(!d.bull)return false;startBull(d.bull);return true;});
 
@@ -40,15 +40,14 @@ let BULL=null;
 const RING_R=7.85,BULL_MIN=2.05;
 function newBullBody(o,x,a){return {x,z:0,vx:0,vz:0,a,sta:100,slamT:0,slamCd:0,clash:false,push:false,pow:o.pow,stm:o.sta,name:o.name,col:o.col,collar:o.collar,gait:0,hitT:-9,ai:o.ai};}
 function startBull(id){
-  const o=BOUTS[id],friend=id==='friend';
-  if(!friend){if(P.money<o.fee){SFX.play('error');return;}P.money-=o.fee;SFX.play('coin');}
+  const o=BOUTS[id];if(!o)return;
+  if(P.money<o.fee){SFX.play('error');return;}P.money-=o.fee;SFX.play('coin');
   shopEl.hidden=true;gameEl.classList.remove('talking');state='fade';fadeEl.classList.add('on');resetInput();
   setTimeout(()=>{
-    const me=myBull(),foe=friend?{name:'ثور الصديق',col:'#7a3a22',collar:'#2f5f8f',pow:1,sta:1}:o.foe;
-    BULL={id,o,friend,t0:time,phase:'count',round:1,wins:[0,0],a:newBullBody(me,-3.2,0),b:newBullBody(foe,3.2,Math.PI),foe,msg:null,msgT:-9,shake:0,p2:{l:false,r:false,push:false,slam:false},dust:[]};
-    BULL.b.ai=friend?null:foe;
+    const me=myBull(),foe=o.foe;
+    BULL={id,o,t0:time,phase:'count',round:1,wins:[0,0],a:newBullBody(me,-3.2,0),b:newBullBody(foe,3.2,Math.PI),foe,msg:null,msgT:-9,shake:0,dust:[]};
+    BULL.b.ai=foe;
     state='bull';gameEl.classList.add('racing');actBtn.classList.add('ready');fadeEl.classList.remove('on');SFX.play('crowd');
-    bullP2Panel(friend);
   },450);
 }
 function bullReset(){const B2=BULL;Object.assign(B2.a,{x:-3.2,z:0,vx:0,vz:0,a:0,sta:100,slamT:0,slamCd:0,clash:false});Object.assign(B2.b,{x:3.2,z:0,vx:0,vz:0,a:Math.PI,sta:100,slamT:0,slamCd:0,clash:false});B2.t0=time;B2.phase='count';}
@@ -67,10 +66,9 @@ function bullTick(dt){
   // player one: the stick points where the bull should go, and pushing it drives him forward
   const v=inputVector();A.push=false;
   if(v){const ta=Math.atan2(-v.y,v.x),d=Math.atan2(Math.sin(ta-A.a),Math.cos(ta-A.a));A.a+=clamp(d,-3*dt,3*dt);A.push=true;}
-  // player two (same phone) or the ring's bull
+  // the ring's bull
   Bb.push=false;
-  if(B2.friend){const p=B2.p2;if(p.l)Bb.a+=2.4*dt;if(p.r)Bb.a-=2.4*dt;Bb.push=p.push;if(p.slam){bullSlam(Bb);p.slam=false;}}
-  else{const o=Bb.ai,dx=A.x-Bb.x,dz=A.z-Bb.z,ta=Math.atan2(dz,dx)+Math.sin(time*.9)*(1-o.iq)*.6,d=Math.atan2(Math.sin(ta-Bb.a),Math.cos(ta-Bb.a));
+  {const o=Bb.ai,dx=A.x-Bb.x,dz=A.z-Bb.z,ta=Math.atan2(dz,dx)+Math.sin(time*.9)*(1-o.iq)*.6,d=Math.atan2(Math.sin(ta-Bb.a),Math.cos(ta-Bb.a));
     Bb.a+=clamp(d,-2.2*dt*(.7+o.iq*.4),2.2*dt*(.7+o.iq*.4));
     const tired=Bb.sta<(o.iq>.7?22:8);Bb.rest=(Bb.rest||0)-dt;if(tired&&Bb.rest<=0)Bb.rest=.8+o.iq;Bb.push=Bb.rest<=0;
     if(Math.hypot(dx,dz)<2.9&&Math.random()<o.slam*(60*dt))bullSlam(Bb);}
@@ -100,31 +98,18 @@ function bullTick(dt){
 }
 function finishBull(){
   const B2=BULL;B2.phase='done';B2.doneT=time;const won=B2.wins[0]>B2.wins[1];B2.won=won;B2.prize=0;B2.medal=false;
-  if(!B2.friend){P.bulls=P.bulls||{};const rec=P.bulls[B2.id]=P.bulls[B2.id]||{wins:0,won:false};
+  {P.bulls=P.bulls||{};const rec=P.bulls[B2.id]=P.bulls[B2.id]||{wins:0,won:false};
     if(won){B2.prize=B2.o.prize;P.money+=B2.prize;rec.wins++;if(B2.id==='hard'&&!rec.won){P.inv.bullmedal=(P.inv.bullmedal||0)+1;B2.medal=true;}rec.won=true;SFX.play('fanfare');}
     else SFX.play('cancel');
     if(typeof farmBullResult==='function')farmBullResult(won);
     saveGame();}
-  else SFX.play('fanfare');
 }
 function endBull(){
-  state='fade';fadeEl.classList.add('on');bullP2Panel(false);
+  state='fade';fadeEl.classList.add('on');
   setTimeout(()=>{BULL=null;gameEl.classList.remove('racing');state='play';talkCooldown=.5;hero.x=RINGMASTER.x-34;hero.y=RINGMASTER.y+16;hero.dir='right';fadeEl.classList.remove('on');
     if(P.inv.bullmedal&&!P.flags.bullMedalNote){P.flags.bullMedalNote=1;notify('حصلت على وسام الحلبة<small>البسه من القائمة ← العتاد</small>',3.4);$('menuDot').hidden=false;}},450);
 }
 
-/* ---------- second player's buttons (same phone), along the top of the screen ---------- */
-let p2El=null;
-function bullP2Panel(on){
-  if(!p2El){p2El=document.createElement('div');p2El.id='bullP2';p2El.hidden=true;
-    p2El.innerHTML='<div class="p2g"><button type="button" data-k="r" aria-label="يمين">→</button><button type="button" data-k="l" aria-label="يسار">←</button></div><div class="p2g"><button type="button" data-k="slam" class="hot">نطحة</button><button type="button" data-k="push">دفع</button></div>';
-    gameEl.appendChild(p2El);
-    const set=(e,v)=>{const b=e.target.closest('button');if(!b||!BULL)return;e.preventDefault();const k=b.dataset.k;if(k==='slam'){if(v)BULL.p2.slam=true;}else BULL.p2[k]=v;b.classList.toggle('down',v);};
-    p2El.addEventListener('pointerdown',e=>set(e,true));['pointerup','pointercancel','pointerleave'].forEach(n=>p2El.addEventListener(n,e=>set(e,false)));
-    window.addEventListener('keydown',e=>{if(!BULL||!BULL.friend)return;const m={KeyJ:'l',KeyL:'r',KeyI:'push',KeyK:'slam'}[e.code];if(m){if(m==='slam')BULL.p2.slam=true;else BULL.p2[m]=true;}});
-    window.addEventListener('keyup',e=>{if(!BULL||!BULL.friend)return;const m={KeyJ:'l',KeyL:'r',KeyI:'push'}[e.code];if(m)BULL.p2[m]=false;});}
-  p2El.hidden=!on;
-}
 
 /* ---------- drawing: a top-down ring when 3D is not available, and the HUD over both ---------- */
 function renderBull(){
@@ -139,19 +124,19 @@ function renderBull(){
 function drawBullHud(g,W,H){
   const B2=BULL,font=(w,s)=>`${w} ${s}px system-ui,-apple-system,"SF Arabic",sans-serif`,k=time-B2.t0;
   g.textAlign='center';g.textBaseline='middle';
-  const plate=(x,b,wins,right)=>{const w=Math.min(170,W*.36),x0=right?W-insets.r-12-w:insets.l+12,y0=insets.t+(B2.friend?66:12);
+  const plate=(x,b,wins,right)=>{const w=Math.min(170,W*.36),x0=right?W-insets.r-12-w:insets.l+12,y0=insets.t+12;
     g.fillStyle='rgba(30,18,8,.65)';rr(g,x0,y0,w,46,12);g.fill();g.fillStyle='#fdf3dc';g.font=font(800,13);g.textAlign=right?'left':'right';g.fillText(b.name,right?x0+10:x0+w-10,y0+14);
     g.textAlign='center';g.fillStyle='rgba(255,255,255,.18)';rr(g,x0+10,y0+28,w-20,8,4);g.fill();g.fillStyle=b.sta>40?'#7ee08a':b.sta>15?'#f2c44e':'#e0694f';rr(g,x0+10,y0+28,Math.max(6,(w-20)*b.sta/100),8,4);g.fill();
     for(let i=0;i<2;i++){g.fillStyle=i<wins?'#ffd36b':'rgba(255,255,255,.25)';circ(g,right?x0+w-14-i*12:x0+14+i*12,y0+14,4);}};
   plate(0,B2.a,B2.wins[0],false);plate(0,B2.b,B2.wins[1],true);
-  g.fillStyle='rgba(30,18,8,.65)';rr(g,W/2-56,insets.t+(B2.friend?66:12),112,26,10);g.fill();g.fillStyle='#fdf3dc';g.font=font(700,12);g.fillText(`${B2.o?B2.o.name:'نزال صديقين'} · الجولة ${AR(B2.round)}`,W/2,insets.t+(B2.friend?79:25));
+  g.fillStyle='rgba(30,18,8,.65)';rr(g,W/2-56,insets.t+12,112,26,10);g.fill();g.fillStyle='#fdf3dc';g.font=font(700,12);g.fillText(`${B2.o.name} · الجولة ${AR(B2.round)}`,W/2,insets.t+25);
   if(B2.phase==='count'){const n=3-Math.floor(k*1.25),txt=n>0?AR(n):'ناطح!';g.font=font(900,n>0?60:46);g.lineWidth=6;g.strokeStyle='rgba(30,15,5,.8)';g.strokeText(txt,W/2,H*.4);g.fillStyle='#ffd36b';g.fillText(txt,W/2,H*.4);
     if(B2.round===1){g.font=font(700,13);const m='العصا: اتجه وادفع · «تفاعل»: نطحة';const tw=g.measureText(m).width+24;g.fillStyle='rgba(30,18,8,.7)';rr(g,W/2-tw/2,H-insets.b-36,tw,26,10);g.fill();g.fillStyle='#fdf3dc';g.fillText(m,W/2,H-insets.b-23);}}
   if(B2.msg&&time-B2.msgT<1.8){g.font=font(800,20);g.lineWidth=4;g.strokeStyle='rgba(30,15,5,.85)';g.strokeText(B2.msg,W/2,H*.36);g.fillStyle='#fff6d6';g.fillText(B2.msg,W/2,H*.36);}
   if(B2.phase==='done'&&time-B2.doneT>.4){const pw=Math.min(340,W-40),ph=170,x0=(W-pw)/2,y0=(H-ph)/2;
     g.fillStyle='rgba(30,18,8,.92)';rr(g,x0,y0,pw,ph,16);g.fill();g.strokeStyle='#d9a85c';g.lineWidth=2;g.stroke();
-    g.fillStyle=B2.won?'#ffd36b':'#fdf3dc';g.font=font(900,22);g.fillText(B2.friend?(B2.won?`فاز ${B2.a.name}!`:`فاز ${B2.b.name}!`):B2.won?'فزت بالنزال!':'خسرت النزال',W/2,y0+32);
+    g.fillStyle=B2.won?'#ffd36b':'#fdf3dc';g.font=font(900,22);g.fillText(B2.won?'فزت بالنزال!':'خسرت النزال',W/2,y0+32);
     g.fillStyle='#fdf3dc';g.font=font(600,13);g.fillText(`الجولات ${AR(B2.wins[0])} مقابل ${AR(B2.wins[1])}`,W/2,y0+66);
-    if(!B2.friend)g.fillText(B2.prize?`ربحت ${AR(B2.prize)} بيسة${B2.medal?' ووسام الحلبة':''}`:'جرّب مرة ثانية، أو قوِّ ثورك في المزرعة',W/2,y0+92);
+    g.fillText(B2.prize?`ربحت ${AR(B2.prize)} بيسة${B2.medal?' ووسام الحلبة':''}`:'جرّب مرة ثانية، أو قوِّ ثورك في المزرعة',W/2,y0+92);
     g.font=font(700,12);g.fillStyle='#e9c98a';g.fillText('اضغط «تفاعل» للعودة',W/2,y0+140);}
 }

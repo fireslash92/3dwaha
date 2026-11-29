@@ -9,6 +9,7 @@ function render(){
   if(B){renderBattle();return;}
   if(RACE){renderRace();return;}
   if(BULL){renderBull();return;}
+  if(TILA_G){renderTila();return;}
   if(DIVE){renderDive();return;}
   if(GL.ok&&SPR&&scene.ground){glFrame();return;}
   const g=ctx,s=view.dpr*view.zoom,vw=view.w/view.zoom,vh=view.h/view.zoom;

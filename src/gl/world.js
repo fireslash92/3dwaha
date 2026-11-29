@@ -276,6 +276,7 @@ function glFrame(){
   if(GLR.R)glRaceEnd();
   if(GLD.D)glDiveEnd();
   if(GLBULL.B)glBullEnd();
+  if(GLT.G)glTilaEnd();
   GL.cam.fov=FOV;
   if(GL.shadowQ!==glQuality()){glShadows();glResize();}
   if(W3.id!==scene.id||W3.cv!==scene.ground)glBuildScene(scene);

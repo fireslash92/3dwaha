@@ -53,7 +53,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();if(state==='menu')closeMenu();else if(state==='play')openMenu();return;}
   if(state==='menu'||state==='battle'||state==='shop')return;
   const k=KEYMAP[e.code];
-  if(k){e.preventDefault();if(state==='play'||state==='race'||state==='dive'||state==='bull'||state==='anbar')keys[k]=true;return;}
+  if(k){e.preventDefault();if(state==='play'||state==='race'||state==='dive'||state==='bull'||state==='anbar'||state==='tila')keys[k]=true;return;}
   if(e.code==='KeyE'||e.code==='Space'||e.code==='Enter'||e.code==='NumpadEnter'){
     e.preventDefault();fishHold=true;if(e.repeat)return;
     if(state==='title')startGame();else if(state==='chapter')closeChapter();else act();

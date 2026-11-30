@@ -91,6 +91,7 @@ function glBuildScene(sc){
   const gm=new BABYLON.StandardMaterial('ground',s);gm.diffuseTexture=gt;gm.specularColor=BABYLON.Color3.Black();gm.backFaceCulling=false;GL.ownMats.push(gm);
   const top=sc.interior?WALL:0;
   const floor=texQuad('floor',[0,0,-top],[sc.W,0,-top],[sc.W,0,-sc.H],[0,0,-sc.H],[0,top/sc.H,1,1],gm);floor.receiveShadows=true;own.push(floor);
+  if(typeof glGround==='function')glGround(sc,gm);
   const bgc=col3(sc.bg||'#22301a');
   if(sc.interior){
     const hW=WALL*1.12,wall=texQuad('wall',[0,hW,-top+2],[sc.W,hW,-top+2],[sc.W,0,-top],[0,0,-top],[0,0,1,top/sc.H],gm,[0,.75,-.66]);wall.receiveShadows=true;own.push(wall);
@@ -115,7 +116,7 @@ function glBuildScene(sc){
     else if(k.t==='lamp')geo.add(lampProto(),x,0,z,0,1.05);
     else if(k.t==='prop')geo.add(k.p==='bench'?benchProto():k.p==='barrel'?barrelProto():k.p==='column'?columnProto(k.v):crateProto(),x,0,z+(k.p==='bench'?5:4),k.p==='column'?R()*TAU:0,1.05);
     else if(k.t==='fence'){geo.box(x,0,z,5.4,25,5.4,'#6f4a2b','#57381f');if(!k.first)rails.push([k.px,k.py,d.x,d.y]);}
-    else if(k.t==='house'){if(k.spr)buildHouse(geo,k.h,k.spr,k.depth,own);else makeBill(d);}
+    else if(k.t==='house'){if(typeof omaniHouse==='function')omaniHouse(geo,k.h,k.depth,sc);else if(k.spr)buildHouse(geo,k.h,k.spr,k.depth,own);else makeBill(d);}
     else if(k.t==='fountain')W3.fountain=buildFountain(MAP.fountain,own);
     else makeBill(d);
   }

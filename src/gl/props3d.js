@@ -138,6 +138,7 @@ function areaFeature3D(sc,f,geo){
   if(k==='cart'){cart3D(geo,f);return true;}
   if(k==='column'){column3D(geo,f.x,f.y,f.v);return true;}
   if(k==='heart'){heart3D(f);return true;}
+  if(typeof featureModel==='function'&&featureModel(geo,f))return true;
   const big=PR_BIG[k];if(big){const key=f.spr||{boat:'dhow'}[k]||k,spr=Array.isArray(ASPR[key])?ASPR[key][f.v||0]:ASPR[key];if(spr){thickCut(spr,f.x,f.y,big[0],big[1]);return true;}}
   return false;
 }

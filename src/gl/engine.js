@@ -35,6 +35,7 @@ function glInit(){
     const skin=new BABYLON.StandardMaterial('people',s);skin.specularColor=new BABYLON.Color3(.06,.05,.04);skin.specularPower=12;GL.mats.people=skin;
     GL.glowTex=glGlowTexture();
     if(typeof glLookInit==='function')glLookInit();
+    if(typeof kkLoad==='function')setTimeout(kkLoad,0);
     cv.addEventListener('webglcontextlost',ev=>{ev.preventDefault();GL.ok=false;cv.hidden=true;});
   }catch(err){console.warn('3D unavailable, staying in 2D',err);GL.ok=false;cv.hidden=true;}
 }

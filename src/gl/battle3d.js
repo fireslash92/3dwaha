@@ -99,6 +99,7 @@ function glBattle(t,so,z,fx0,fy0){
     poseFigure(f,p.x-SW/2+dx,0,'left',lunging,lunging?ha*20:0,.016,t,id==='hero'?0:2);
     f.root.position.set(p.x-SW/2+dx,ko?2:dy,bZ(p.y));
     f.root.rotation.x=ko?-1.35:0;
+    if(f.kk){f.root.rotation.x=0;f.root.position.y=dy*.5;kkBattle(f,ko?'ko':hh<.4?'hit':lunging?'lunge':m.act==='cast'&&ha<.9?'cast':m.act==='win'?'win':m.guard?'guard':'idle');f.root.setEnabled(true);continue;}
     const cast=m.act==='cast'&&ha<.6,win=m.act==='win'&&ha<2.5;
     if(cast||win){f.armL.rotation.x=-2.4;f.armR.rotation.x=f.cane?-.25:-2.4;}else if(lunging){f.armR.rotation.x=-1.6+Math.sin(ha/.5*Math.PI)*1.2;}
     f.root.setEnabled(!(hh<.35&&Math.floor(hh*20)%2&&!ko));

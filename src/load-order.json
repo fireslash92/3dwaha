@@ -64,6 +64,7 @@
  "src/gl/look.js",
  "src/gl/builders.js",
  "src/gl/people.js",
+ "src/gl/kaykit.js",
  "src/gl/omani.js",
  "src/gl/props3d.js",
  "src/gl/world.js",

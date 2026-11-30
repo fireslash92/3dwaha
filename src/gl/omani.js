@@ -190,7 +190,8 @@ function glGround(sc,gm){
     if(gg>r+10&&gg>b+14&&br>46&&br<200){{const k=1.15+R()*.25;grass.add(blade,x,0,-y,R()*TAU,.7+R()*.6,.45+R()*.55,.7+R()*.6,[r/255*k*2.2,gg/255*k*1.45,b/255*k*2.2]);}placed++;}
     else if(r>gg&&gg>b&&r-b>34&&br>120&&br<225&&pebs<n*.07&&R()<.18){grass.sw=0;grass.add(peb,x,0,-y,R()*TAU,.5+R()*.9,.5+R()*.6,.5+R()*.9,[r/255*.9,gg/255*.85,b/255*.8]);grass.sw=1;pebs++;placed++;}}
   W3.own.push(...grass.finish(false));
-  // hills past the edges give the land a horizon
+  // hills past the edges give the land a horizon (only where no terrain was raised)
+  if(terrainStyle(sc))return;
   const B0=sc.area?BIOMES[sc.biome]:null,hc=hex3(B0?B0.base[1]:sc.id==='village'?'#3f6a30':sc.wadi||sc.fort?'#a8794a':'#2c4a22'),hills=new Geo(),hp=protoOf('hill',()=>[shp(ico(1,1),'#ffffff',0,0,0)]);
   const ring=(cx,cz,w,hgt)=>hills.add(hp,cx,-12,cz,R()*TAU,w,hgt,w*.7,[hc[0]*(.8+R()*.3),hc[1]*(.8+R()*.3),hc[2]*(.8+R()*.3)]);
   for(let x=-200;x<sc.W+300;x+=150+R()*80){ring(x,180+R()*140,130+R()*90,70+R()*90);ring(x,-sc.H-180-R()*120,120+R()*90,50+R()*60);}
@@ -199,3 +200,75 @@ function glGround(sc,gm){
 }
 function grassProto(){return protoOf('grass',()=>{const a=[];for(let i=0;i<5;i++){const an=i/5*TAU,lean=.25+(i%2)*.15;a.push(shp(cyl(10+(i%3)*3,0,2.6,3),i%2?'#6aa048':'#5a9040',Math.cos(an)*1.6,6+(i%3)*1.5,Math.sin(an)*1.6,{r:[Math.sin(an)*lean,0,-Math.cos(an)*lean]}));}return a;},false);}
 function pebbleProto(){return protoOf('pebble',()=>[shp(ico(1,1),'#ffffff',0,1.4,0,{s:[3.2,2.2,2.6]}),shp(ico(1,1),'#e6e0d6',4,1,2,{s:[2,1.6,2]})],true);}
+
+/* =========================================================
+   INSIDE THE HOUSES: a real plaster wall with niches, a lattice window and its shaft of light,
+   palm-beam ends, hanging lanterns that light the room, and floor cushions along the walls
+   ========================================================= */
+function interior3D(sc,own){
+  const cfg=sc.cfg,geo=new Geo(),W=sc.W,zw=-WALL,hW=WALL*1.15,wall=cfg.wall[0],wallD=cfg.wall[1];
+  geo.box(W/2,0,zw+8,W,hW,16,wall,wallD);                                   // the back wall
+  geo.box(W/2,0,zw-.4,W,9,1,'#b99a6e');                                     // plaster skirting
+  geo.box(W/2,hW-12,zw-.4,W,12,1,'#4c311d');                                // the ceiling beam
+  for(let x=10;x<W;x+=22)geo.add(protoOf('beamEnd',()=>[shp(cyl(14,8,8,8),'#6a4529',0,0,-7,{r:[Math.PI/2,0,0]}),shp(cyl(14.2,4,4,8),'#4c311d',0,0,-7,{r:[Math.PI/2,0,0]})],false),x,hW-6,zw,0,1);
+  // niches with a pot in each
+  for(const nx of cfg.niches){const cx=nx+15;
+    geo.box(cx,40,zw-.6,32,34,1.2,'#a8875a');geo.box(cx,42,zw-1.1,26,30,1,'#7a5a36');geo.add(protoOf('nicheArch',()=>[shp(cyl(1.2,26,26,12),'#7a5a36',0,0,0,{r:[Math.PI/2,0,0],s:[1,1,.55]})],false),cx,72,zw-1.1,0,1);
+    geo.box(cx,40,zw-3,30,2.4,6,'#c8a97b');geo.add(protoOf('jarN',()=>[shp(sph(1,8),'#a8713e',0,7,0,{s:[11,14,11]}),shp(cyl(4,6,7,8),'#8a5a2e',0,15,0),shp(cyl(1.6,8,8,8),'#d9ae4f',0,12,0)],false),cx,42,zw-5,0,1);}
+  // the lattice window, with warm daylight behind it and a shaft falling to the floor
+  const W0=cfg.window.x,wy=hW-78;
+  geo.box(W0+28,wy-4,zw-1,64,56,2,'#5b3820');geo.box(W0+28,wy-8,zw-4,70,4,8,'#8a6a48');
+  for(let k=0;k<=56;k+=8)geo.box(W0+k,wy,zw-2.6,1.8,48,1.2,'#6e4527');for(let k=0;k<=48;k+=8)geo.box(W0+28,wy+k,zw-2.6,56,1.8,1.2,'#6e4527');
+  const glowM=new BABYLON.StandardMaterial('winglow',GL.scene);glowM.disableLighting=true;glowM.emissiveColor=new BABYLON.Color3(1,.88,.62);GL.ownMats.push(glowM);
+  const pane=MB().CreatePlane('pane',{width:56,height:48},GL.scene);pane.position.set(W0+28,wy+24,zw-1.6);pane.material=glowM;own.push(pane);
+  const shM=new BABYLON.StandardMaterial('shaft',GL.scene);shM.disableLighting=true;shM.emissiveColor=new BABYLON.Color3(1,.86,.55);shM.alpha=.12;shM.alphaMode=BABYLON.Engine.ALPHA_ADD;shM.disableDepthWrite=true;shM.backFaceCulling=false;GL.ownMats.push(shM);
+  const shaft=texQuad('shaft',[W0+4,wy+46,zw-3],[W0+52,wy+46,zw-3],[W0+96,0,zw-150],[W0+30,0,zw-150],[0,0,1,1],shM);own.push(shaft);
+  // hanging lanterns on the wall, and the warm light they give
+  const lm=new BABYLON.StandardMaterial('lglass',GL.scene);lm.disableLighting=true;lm.emissiveColor=new BABYLON.Color3(1,.78,.42);GL.ownMats.push(lm);
+  let lx0=0;for(const lx of cfg.lanterns){lx0+=lx;
+    geo.box(lx,hW-30,zw-6,1.4,12,1.4,'#2f2924');geo.add(protoOf('ilantern',()=>[shp(cyl(4,12,2,6),'#2f2924',0,6,0),shp(boxm(11,1.6,11),'#2f2924',0,-8,0),shp(boxm(11,1.6,11),'#2f2924',0,3,0)],false),lx,hW-44,zw-8,0,1);
+    const gl=MB().CreateBox('lglass',{width:8,height:10,depth:8},GL.scene);gl.position.set(lx,hW-47,zw-8);gl.material=lm;own.push(gl);}
+  const pl=new BABYLON.PointLight('roomlight',V3(lx0/cfg.lanterns.length,hW-40,zw-60),GL.scene);pl.diffuse=new BABYLON.Color3(1,.74,.44);pl.specular=BABYLON.Color3.Black();pl.intensity=.55;pl.range=520;own.push(pl);
+  // floor cushions along the walls, with pillows against the wall
+  const [c0,c1,c2]=cfg.cush;
+  for(const c of cfg.cushions){
+    if(c.side==='back'){geo.box((c.a+c.b)/2,0,zw-9,c.b-c.a,7,18,c0,shade3(c0,.12));for(let x=c.a+11;x<c.b-6;x+=22){geo.add(protoOf('pillow'+c2,()=>[shp(boxm(20,16,7),c2,0,8,0,{r:[-.25,0,0]}),shp(boxm(14,2,7.4),c1,0,10,0,{r:[-.25,0,0]})],false),x,6,zw-3,0,1);}}
+    else{const x=c.side==='left'?22+9:W-22-9;geo.box(x,0,-(c.a+c.b)/2,18,7,c.b-c.a,c0,shade3(c0,.12));for(let y=c.a+11;y<c.b-6;y+=22)geo.add(protoOf('pillowS'+c2,()=>[shp(boxm(7,16,20),c2,0,8,0,{r:[0,0,.25]}),shp(boxm(7.4,2,14),c1,0,10,0,{r:[0,0,.25]})],false),c.side==='left'?24:W-24,6,-y,c.side==='left'?0:Math.PI,1);}
+  }
+  own.push(...geo.finish(true));
+}
+
+/* =========================================================
+   TERRAIN AROUND EACH MAP: land rises from the edges into valley sides, mountains or canyon walls
+   ========================================================= */
+function terrainStyle(sc){
+  if(sc.id==='village')return {amp:150,cols:['#3f6a30','#5a7a3a','#8a8a5a'],open:null};
+  if(sc.forest)return {amp:180,cols:['#24401c','#2f5226','#5a6a4a']};
+  if(sc.wadi)return {amp:260,cols:['#a8794a','#c98a5a','#e0b080'],steep:true};
+  if(sc.fort)return {amp:170,cols:['#a8794a','#c9a46e','#e0c08a']};
+  if(!sc.area)return null;
+  const b=sc.biome,B0=BIOMES[b];
+  if(B0.dark)return null;
+  const m={snow:{amp:300,cols:['#8a949c','#b8c2ca','#f4f8fa'],snowCap:true},swamp:{amp:60,cols:['#5f6a3e','#6f7a4a','#8a9660']},coast:{amp:90,cols:['#c9ad7a','#d9c08e','#b8a684'],open:'n'},
+    canyon:{amp:260,cols:['#8a5232','#b8784a','#d99a6a'],steep:true},ruins:{amp:140,cols:['#b89a68','#c9ad7a','#e6d2a4']},lush:{amp:170,cols:['#2f5a26','#3f6a30','#6a8a4a']},luban:{amp:130,cols:['#a8915e','#bfa676','#dcc89a']}}[b];
+  return m||{amp:140,cols:[B0.base[1],B0.base[0],B0.base[2]]};
+}
+function glTerrain(sc,own){
+  const st=terrainStyle(sc);if(!st||lookTier()===0)return false;
+  const W=sc.W,H=sc.H,pad=1100,nx=lookTier()>1?72:48,nz=lookTier()>1?60:40,pos=[],col=[],idx=[],c=st.cols.map(hex3),R=mulberry(W+H*3);
+  const ph=[R()*9,R()*9,R()*9];
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+    const x=-pad+(W+pad*2)*i/nx,y=-pad+(H+pad*2)*j/nz;
+    let dx=Math.max(0,-x,x-W),dy=Math.max(0,-y,y-H);if(st.open==='n'&&y<H)dy=0,dx=0;
+    const d=Math.hypot(dx,dy),k=Math.min(1,d/(st.steep?240:420)),ridge=.6+.4*Math.sin(x*.006+ph[0])*Math.sin(y*.007+ph[1])+.2*Math.sin(x*.019+y*.013+ph[2]);
+    const h=d<=0?-3:Math.pow(st.steep?Math.min(1,k*1.3):k*k*(3-2*k),1)*st.amp*ridge-2;
+    pos.push(x,h,-y);const t=Math.max(0,Math.min(1,h/st.amp));
+    let cc=t<.5?c[0].map((v,q)=>v+(c[1][q]-v)*t*2):c[1].map((v,q)=>v+(c[2][q]-v)*(t-.5)*2);
+    if(st.snowCap&&t>.55)cc=cc.map(v=>v+(.96-v)*Math.min(1,(t-.55)*3));
+    const n=.92+R()*.12;col.push(cc[0]*n,cc[1]*n,cc[2]*n,1);
+  }
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,cI=a+nx+1,d=cI+1;idx.push(a,cI,b,b,cI,d);}
+  const m=new BABYLON.Mesh('terrain',GL.scene),vd=new BABYLON.VertexData();vd.positions=pos;vd.indices=idx;vd.colors=col;const nr=[];BABYLON.VertexData.ComputeNormals(pos,idx,nr);vd.normals=nr;vd.applyToMesh(m);
+  m.material=GL.mats.solid;m.hasVertexAlpha=false;m.receiveShadows=true;m.freezeWorldMatrix();own.push(m);
+  return true;
+}

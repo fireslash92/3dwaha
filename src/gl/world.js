@@ -94,11 +94,14 @@ function glBuildScene(sc){
   if(typeof glGround==='function')glGround(sc,gm);
   const bgc=col3(sc.bg||'#22301a');
   if(sc.interior){
-    const hW=WALL*1.12,wall=texQuad('wall',[0,hW,-top+2],[sc.W,hW,-top+2],[sc.W,0,-top],[0,0,-top],[0,0,1,top/sc.H],gm,[0,.75,-.66]);wall.receiveShadows=true;own.push(wall);
+    const hW=WALL*1.12;
+    if(typeof interior3D==='function'&&lookTier()>0)interior3D(sc,own);
+    else{const wall=texQuad('wall',[0,hW,-top+2],[sc.W,hW,-top+2],[sc.W,0,-top],[0,0,-top],[0,0,1,top/sc.H],gm,[0,.75,-.66]);wall.receiveShadows=true;own.push(wall);}
     const geo=new Geo(),wc=sc.cfg.wall[1];
     geo.box(-11,0,-sc.H/2-top/2,22,hW,sc.H-top,wc);geo.box(sc.W+11,0,-sc.H/2-top/2,22,hW,sc.H-top,wc);geo.box(sc.W/2,hW,-top+12,sc.W+44,6,26,'#5b3820');
     own.push(...geo.finish(false));
   }else{
+    if(typeof glTerrain==='function')glTerrain(sc,own);
     const sk=new BABYLON.StandardMaterial('skirt',s);sk.diffuseColor=bgc;sk.specularColor=BABYLON.Color3.Black();GL.ownMats.push(sk);
     const skirt=MB().CreateGround('skirt',{width:9000,height:9000},s);skirt.position.set(sc.W/2,-1.5,-sc.H/2);skirt.material=sk;own.push(skirt);
   }

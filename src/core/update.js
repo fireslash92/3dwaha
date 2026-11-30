@@ -94,7 +94,7 @@ function update(dt){
       if(scene.forest&&hero.y<FH-150&&Math.hypot(hero.x-FOREST.clearing.x,hero.y-FOREST.clearing.y)>FOREST.clearing.r+10||scene.wadi&&hero.x>150&&hero.x<1080&&hero.y<500||scene.fort&&hero.y>320&&hero.y<830||scene.area&&areaEncOk()){encounterMeter-=moved;if(encounterMeter<=0){resetMeter();startEncounter();}}
     }else{hero.moving=false;hero.phase=0;
       // something can appear on top of a hero standing still (market stalls at dawn): step clear of it
-      if((hero.unstuckT=(hero.unstuckT||0)-dt)<=0){hero.unstuckT=.25;const p=resolve(hero.x,hero.y,HERO_R,collidersFor(hero),scene.W,scene.H);hero.x=p.x;hero.y=p.y;}}
+      {const p=resolve(hero.x,hero.y,HERO_R,collidersFor(hero),scene.W,scene.H);hero.x=p.x;hero.y=p.y;}}
     target=findTarget();
     if(v&&scene.id==='village'){for(const h of MAP.houses)if(v.y<-.4&&Math.abs(hero.x-h.doorX)<15&&hero.y>h.base&&hero.y<h.base+11){enterHouse(h);break;}}
     if(state==='play'&&scene.interior&&hero.y>IH-18&&hero.x>GAP0&&hero.x<GAP1)exitHouse();

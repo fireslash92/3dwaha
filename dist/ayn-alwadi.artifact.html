@@ -9711,7 +9711,9 @@ function figureProtos(L,hero){
   const face=(zf=0)=>{
     head.push(hh(sph(17,14),skin,0,31.5,0),hh(sph(3,6),skin,-8.3,31,0,{s:[.6,1,1]}),hh(sph(3,6),skin,8.3,31,0,{s:[.6,1,1]}));
     for(const s of [-1,1]){
-      head.push(hh(sph(3.5,10),'#fbf6ee',s*3.2,32.3,-7.5+zf,{s:[1,1.18,.55]}),hh(sph(2.3,10),'#3a2418',s*3.2,32.1,-8.15+zf,{s:[1,1.25,.5]}),hh(sph(.9,6),'#ffffff',s*2.6,33,-8.55+zf));
+      // set into the face: a flat white, a flat iris just on top of it, and a hooded upper lid
+      head.push(hh(sph(3.1,12),'#f6efe4',s*3.1,32.2,-7.45+zf,{s:[1,1.12,.3]}),hh(sph(2.1,12),'#3a2418',s*3.1,32,-7.82+zf,{s:[1,1.15,.22]}),hh(sph(.7,6),'#ffffff',s*2.6,32.8,-8.02+zf,{s:[1,1,.4]}),
+        hh(sph(3.5,10),shade3(skin,-.05),s*3.1,33.5,-7.25+zf,{s:[1.02,.55,.42]}));
       head.push(hh(boxm(3.6,.9,1),browC,s*3.3,35.6,-7.4+zf,{r:[0,0,s*(old?.18:-.08)]}));
       if(child||fem)head.push(hh(sph(1,8),'#e8907a',s*5.5,29.6,-6.6+zf,{s:[1.8,1,.4]}));
     }
@@ -9766,7 +9768,7 @@ function figureProtos(L,hero){
       :[shp(cyl(4,3,2.8,8),skin,0,-2,0),shp(sph(1,8),'#6b4026',0,-4.8,-1.2,{s:[5,2,8.4]}),shp(boxm(1.2,1.4,5),'#4a2a14',0,-3.6,-2)];
   }
   const mk=a=>a&&a.length?makeProto(a,false):null;
-  const lids=makeProto([-1,1].map(s=>shp(sph(3.9,10),skin,s*3.2,-1.95,-.2,{s:[1,1,.6]})),false);
+  const lids=makeProto([-1,1].map(s=>shp(sph(3.5,10),skin,s*3.1,-1.9,.15,{s:[1.02,1,.42]})),false);
   const mouth=makeProto([shp(sph(1,10),'#6a2a22',0,0,0,{s:[2.8,1,1]}),shp(sph(1,8),'#f6ece4',0,.35,-.3,{s:[2.2,.4,.6]})],false);
   return FIG[key]={torso:mk(torso),hem:mk(hem),head:mk(head),arm:mk(arm),fore:mk(fore),thigh:mk(thigh),shin:mk(shin),lids,mouth,hemPivot,
     sc:child?.82:1,hero:!!hero,headScale:child?1.12:1,mouthZ:L.beard?-8.95:-8.1,eyeZ:fem?-7.7:L.beard?-7.8:-7.5};

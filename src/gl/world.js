@@ -175,14 +175,16 @@ function glPeople(dt,t){
   if(!W3.hero||W3.heroKey!==hk){if(W3.hero)disposeFigure(W3.hero);W3.hero=heroFigure();W3.heroKey=hk;}
   const show=state!=='title';
   W3.hero.root.setEnabled(show);
-  poseFigure(W3.hero,hero.x,hero.y,hero.dir,hero.moving,hero.phase,dt,t);
+  const tn=state==='dialog'&&talkNpc&&talkNpc.look?talkNpc:null;
+  poseFigure(W3.hero,hero.x,hero.y,hero.dir,hero.moving,hero.phase,dt,t,0,tn?{look:tn}:null);
   const seen=new Set();
   for(const n of NPCS){
     if(n.scene!==scene.id||!n.look)continue;
     let f=W3.people.get(n.id);
     if(!f){f=makeFigure(n.look,'',n.id);f.yaw=DIR_YAW[n.dir]||0;W3.people.set(n.id,f);}
     seen.add(n.id);f.root.setEnabled(true);
-    poseFigure(f,n.x,n.y,n.dir,n.moving,n.phase,dt,t,n.x);
+    const near=!n.moving&&state!=='title'&&Math.hypot(hero.x-n.x,hero.y-n.y)<95;
+    poseFigure(f,n.x,n.y,n.dir,n.moving,n.phase,dt,t,n.x,tn===n?{look:hero,talk:true}:near?{look:hero}:null);
   }
   for(const [id,f] of W3.people)if(!seen.has(id))f.root.setEnabled(false);
   const fo=follower();

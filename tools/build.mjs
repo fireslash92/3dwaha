@@ -20,9 +20,8 @@ const TITLE='أسرار عين الوادي';
 const FONT='<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&display=swap">';
 
 // 1) index.html
-import {readFileSync as rfs} from 'node:fs';
-const VENDOR='vendor/babylon.js',KKDATA='vendor/kaykit-data.js',LOADER='vendor/babylon.glTF2FileLoader.min.js',KAYKIT=['assets/kaykit/Mage.glb','assets/kaykit/Barbarian.glb','assets/kaykit/Rogue.glb'];
-const tags=`<script src="${VENDOR}"></script>\n<script src="${LOADER}"></script>\n`+order.map(p=>`<script src="${p}?v=${version}"></script>`).join('\n');
+const VENDOR='vendor/babylon.js';
+const tags=`<script src="${VENDOR}"></script>\n`+order.map(p=>`<script src="${p}?v=${version}"></script>`).join('\n');
 writeFileSync(join(root,'index.html'),`<!doctype html>
 <!-- هذا الملف يُولَّد تلقائيًا من tools/build.mjs، فلا تعدّله يدويًا -->
 <html lang="ar" dir="rtl">
@@ -54,7 +53,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 `);
 
 // 2) sw.js
-const assets=['./','index.html','manifest.webmanifest','styles/main.css?v='+version,'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',VENDOR,LOADER,...KAYKIT,...order.map(p=>`${p}?v=${version}`)];
+const assets=['./','index.html','manifest.webmanifest','styles/main.css?v='+version,'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',VENDOR,...order.map(p=>`${p}?v=${version}`)];
 writeFileSync(join(root,'sw.js'),`// يُولَّد تلقائيًا من tools/build.mjs
 const CACHE='ayn-alwadi-${version}';
 const ASSETS=${JSON.stringify(assets,null,1)};
@@ -71,9 +70,6 @@ self.addEventListener('fetch',e=>{
 });
 `);
 
-// packed models for hosts that do not serve .glb files
-writeFileSync(join(root,KKDATA),'window.KK_GLB={'+KAYKIT.map(f=>`${JSON.stringify(f.split('/').pop().replace('.glb',''))}:${JSON.stringify(rfs(join(root,f)).toString('base64'))}`).join(',')+'};\n');
-
 // 3) single-file artifact
 const bundle=sources.map(s=>`// ---- ${s.p} ----\n`+s.code.replace(/^'use strict';\n/m,'')).join('\n');
 mkdirSync(join(root,'dist'),{recursive:true});
@@ -87,13 +83,11 @@ ${css}</style>
 ${markup}
 
 <script src="${VENDOR}"></script>
-<script src="${LOADER}"></script>
 <script>
 (() => {
 'use strict';
 ${bundle}
 })();
 </script>
-<script src="${KKDATA}" async></script>
 `);
 console.log(`built v${version}: ${order.length} source files`);

@@ -79,7 +79,6 @@ function figureProtos(L,hero){
     sc:child?.82:1,hero:!!hero,headScale:child?1.12:1,mouthZ:L.beard?-8.95:-8.1,eyeZ:fem?-7.7:L.beard?-7.8:-7.5};
 }
 function makeFigure(L,hero,name){
-  const kp=typeof KK!=='undefined'&&KK.ready&&kkPresetFor(L,hero);if(kp)try{return kkFigure(kp,name);}catch(err){console.warn('kaykit figure',err);}
   const pr=figureProtos(L,hero),sc=GL.scene,N=(n,p,x=0,y=0,z=0)=>{const t=new BABYLON.TransformNode(n,sc);t.parent=p;t.position.set(x,y,z);return t;};
   const root=new BABYLON.TransformNode('p_'+name,sc),lift=N('l',root);root.scaling.setAll(pr.sc*1.06);
   const mesh=(p,n,parent,x=0,y=0,z=0,shadow=true)=>{if(!p)return null;const m=protoMesh(p,n,GL.mats.people);m.parent=parent;m.position.set(x,y,z);m.receiveShadows=false;if(shadow)glCast(m);return m;};
@@ -101,7 +100,6 @@ function makeFigure(L,hero,name){
 const DIR_YAW={down:0,up:Math.PI,left:Math.PI/2,right:-Math.PI/2};
 // o: {look:{x,y}} turns the head toward someone, {talk:true} moves the mouth and hands
 function poseFigure(f,x,y,dir,moving,phase,dt,t,seed=0,o){
-  if(f.kk)return kkPose(f,x,y,dir,moving,phase,dt,t,seed,o);
   f.root.position.set(x,0,-y);
   let d=DIR_YAW[dir]-f.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));f.yaw+=d*Math.min(1,dt*12);f.root.rotation.y=f.yaw;
   const sw=moving?Math.sin(phase):0,cw=moving?Math.cos(phase):0,H=f.hero,A=H?.62:.42,K=H?.9:.55,ARM=H?.7:.45;
@@ -130,11 +128,11 @@ function poseFigure(f,x,y,dir,moving,phase,dt,t,seed=0,o){
   if(f.mouth)f.mouth.scaling.y=1+f.talkA*Math.max(0,Math.sin(t*15+seed)*Math.sin(t*6.1+seed*2))*2.2;
   if(f.lids){if(t>f.blinkAt+.14)f.blinkAt=t+2+Math.random()*3.5;const b=t>f.blinkAt?1:.04;f.lids.scaling.y=b;f.lids.setEnabled(b>.05);}
 }
-function disposeFigure(f){if(f.kk){kkDispose(f);return;}f.root.dispose(false,false);}
+function disposeFigure(f){f.root.dispose(false,false);}
 const heroLookKey=()=>(P.eq.body==='dishdasha'?'robe':'tunic')+(P.eq.head==='kumma'?'K':'');
 function heroFigure(){
   const k=heroLookKey();
-  if(k.startsWith('robe'))return makeFigure(Object.assign({__heroRobe:true},HERO_ROBE,{head:k.endsWith('K')?'kumma':'x',hw:HERO_KUMMA.hw,hair:HP.hair,skin:HP.skin}),'','hero');
+  if(k.startsWith('robe'))return makeFigure(Object.assign({},HERO_ROBE,{head:k.endsWith('K')?'kumma':'x',hw:HERO_KUMMA.hw,hair:HP.hair,skin:HP.skin}),'','hero');
   if(k.endsWith('K')){ // tunic with a kumma: reuse the tunic body and hide the spikes under the cap
     const f=makeFigure({skin:HP.skin},'tunic','hero'),cap=protoMesh(protoOf('herokumma',()=>[shp(cyl(7.4,16.6,18.6,16),HERO_KUMMA.hw[0],0,39.4,1),shp(cyl(2.4,18.9,19.1,16),HERO_KUMMA.hw[1],0,37,1),shp(cyl(5,10,16.4,14),HERO_KUMMA.hw[0],0,44,1)],false),'cap',GL.mats.people);
     cap.parent=f.head;cap.position.y=-NECK;glCast(cap);return f;

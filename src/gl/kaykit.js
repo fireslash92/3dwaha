@@ -13,6 +13,7 @@ const KK_DRESS={
   salem:{base:'Barbarian',cols:{'0,0':LOOKS.salem.skin,'7,2':LOOKS.salem.skin,'1,0':'#f2eee6','6,0':'#efebe0','2,1':'#f5f2ea','7,0':'#e6e0d2','0,1':'#f5f2ea','3,0':'#d8d1c3','7,1':'#ece7dc','1,1':'#f5f2ea','3,2':'#7a5230'},extra:'robe',robe:[LOOKS.salem.robe,LOOKS.salem.robeSh],tassel:LOOKS.salem.tassel,massar:LOOKS.salem.hw,cane:true},
   aisha:{base:'Rogue',cols:{'0,0':LOOKS.aisha.skin,'7,2':LOOKS.aisha.skin,'0,1':LOOKS.aisha.dress,'1,1':LOOKS.aisha.dressSh,'6,0':LOOKS.aisha.emb,'3,0':LOOKS.aisha.dressSh,'5,0':LOOKS.aisha.emb2,'5,2':LOOKS.aisha.dress,'7,1':LOOKS.aisha.sirwal,'3,2':'#3a2418'},extra:'dress',dress:[LOOKS.aisha.dress,LOOKS.aisha.dressSh],emb:LOOKS.aisha.emb,scarf:[LOOKS.aisha.scarf,LOOKS.aisha.scarfSh,LOOKS.aisha.scarfDot]},
 };
+window.__KK=KK;
 function kkPresetFor(L,hero){
   if(hero==='tunic')return 'hero';
   if(L===LOOKS.salem)return 'salem';
@@ -23,8 +24,11 @@ function kkPresetFor(L,hero){
 async function kkLoad(){
   if(KK.loading||typeof BABYLON==='undefined'||!BABYLON.SceneLoader||!GL.ok)return;KK.loading=true;
   try{
+    // the models come either as files beside the page, or packed as text in vendor/kaykit-data.js (hosts that do not serve .glb)
+    for(let i=0;i<40&&!window.KK_GLB&&!KK.fileMode;i++){if(location.protocol!=='file:'&&i===0&&await fetch(KK.base+'Mage.glb',{method:'HEAD'}).then(r=>r.ok).catch(()=>false)){KK.fileMode=true;break;}await new Promise(r=>setTimeout(r,250));}
     for(const n of Object.keys(KK.files)){
-      const c=await BABYLON.SceneLoader.LoadAssetContainerAsync(KK.base,n+'.glb',GL.scene);
+      const packed=window.KK_GLB&&window.KK_GLB[n];
+      const c=packed?await BABYLON.SceneLoader.LoadAssetContainerAsync('','data:;base64,'+packed,GL.scene,null,'.glb'):await BABYLON.SceneLoader.LoadAssetContainerAsync(KK.base,n+'.glb',GL.scene);
       const tex=c.textures.find(t=>t.getClassName&&t.getClassName()==='Texture')||c.textures[0];
       await new Promise(r=>tex.isReady()?r():tex.onLoadObservable.addOnce(r));
       const w=tex.getSize().width,h=tex.getSize().height,px=await tex.readPixels();

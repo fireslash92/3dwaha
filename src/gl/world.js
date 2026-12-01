@@ -190,6 +190,7 @@ function glPeople(dt,t){
     const near=!n.moving&&state!=='title'&&Math.hypot(hero.x-n.x,hero.y-n.y)<95;
     poseFigure(f,n.x,n.y,n.dir,n.moving,n.phase,dt,t,n.x,tn===n?{look:hero,talk:true}:near?{look:hero}:null);
     if(n.dance&&typeof eidDance==='function')eidDance(f,n,t);
+    else if(typeof npcAct==='function'&&!(tn===n))npcAct(f,n,t,n.moving);
   }
   for(const [id,f] of W3.people)if(!seen.has(id))f.root.setEnabled(false);
   const fo=follower();

@@ -37,6 +37,7 @@ function glInit(){
     if(typeof glLookInit==='function')glLookInit();
     if(typeof glStyleInit==='function')try{glStyleInit();}catch(err){console.warn('style off',err);}
     if(typeof glLightingInit==='function')try{glLightingInit();}catch(err){console.warn('lighting off',err);}
+    if(typeof glLivingInit==='function')try{glLivingInit();}catch(err){console.warn('living off',err);}
     cv.addEventListener('webglcontextlost',ev=>{ev.preventDefault();GL.ok=false;cv.hidden=true;});
   }catch(err){console.warn('3D unavailable, staying in 2D',err);GL.ok=false;cv.hidden=true;}
 }

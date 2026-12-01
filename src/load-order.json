@@ -72,6 +72,7 @@
  "src/gl/look.js",
  "src/gl/style.js",
  "src/gl/lighting.js",
+ "src/gl/living.js",
  "src/gl/builders.js",
  "src/gl/people.js",
  "src/gl/omani.js",

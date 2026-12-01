@@ -9,7 +9,7 @@
 const FIG={},NECK=24.5,SHO_Y=22.4,SHO_X=8.4,HIP_Y=11,HIP_X=3.3;
 function figureProtos(L,hero){
   const key=JSON.stringify(L)+(hero||'');if(FIG[key])return FIG[key];
-  const torso=[],hem=[],hem2=[],tassel=[],head=[],fem=isF(L),skin=L.skin||HP.skin,old=L.age==='old',child=!!L.child;
+  const torso=[],hem=[],hem2=[],tassel=[],veil=[],head=[],fem=isF(L),skin=L.skin||HP.skin,old=L.age==='old',child=!!L.child;
   const hh=(m,c,x,y,z,o)=>shp(m,c,x,y-NECK,z,o);            // head parts, measured from the neck joint
   const browC=L.beard||L.hair||(fem?'#2a1c16':'#2a1e16');
   // the face: skin, ears, eyes with whites and a glint, brows, nose, cheeks
@@ -48,6 +48,7 @@ function figureProtos(L,hero){
       for(let i=0;i<8;i++){const a=i/8*TAU;hem.push(shp(boxm(1.6,4.8,.6),shade3(c,-.12),Math.sin(a)*8.9,-2.6,-Math.cos(a)*8.9,{r:[0,-a,0]}));hem2.push(shp(boxm(1.6,4.6,.6),shade3(c,-.12),Math.sin(a)*10,-2.3,-Math.cos(a)*10,{r:[0,-a,0]}));}
       torso.push(shp(cyl(11,15,17.6,14),L.scarfSh||L.scarf,0,24.4,2.6));
       face(-.2);
+      veil.push(shp(boxm(15,15,1.8),L.scarf,0,-7.2,0),shp(boxm(15.4,1.4,2),L.scarfTrim||L.scarfSh||L.scarf,0,-14.4,0),shp(sph(1,8),L.scarf,0,-1,0,{s:[8,2.6,1.6]}));
       head.push(hh(sph(20.4,14),L.scarf,0,32.6,2.4,{s:[1,1.02,.98]}),hh(tor(14.6,1.3,18),L.scarfTrim||L.scarfDot||L.scarf,0,32.4,-4.9,{r:[Math.PI/2-.12,0,0]}));
       if(!old)head.push(hh(sph(9,8),'#2a1c16',0,36.6,-4.6,{s:[1.5,.5,.6]}));
       if(L.scarfDot)for(let i=0;i<7;i++){const a=-1.2+i*.4;head.push(hh(sph(1.4,5),L.scarfDot,Math.sin(a)*10,33+Math.cos(a)*5,2.4-Math.cos(a)*8.6));}
@@ -64,7 +65,7 @@ function figureProtos(L,hero){
       if(L.beard)head.push(hh(sph(15,12),L.beard,0,old?27:28,-1.9,{s:[1,old?.9:.72,.86]}),hh(sph(5,8),L.beard,0,29.4,-8,{s:[1.5,.4,.5]}));
       if(L.head==='kumma'){const hw=L.hw||['#f7f3ea','#a9472a'];head.push(hh(cyl(7,15.4,17,16),hw[0],0,38.4,.3),hh(cyl(2.4,17.3,17.5,16),hw[1],0,36.3,.3),hh(cyl(.7,9,9,12),hw[1],0,42,.3),hh(cyl(1.2,16,16.4,16),hw[1],0,40.4,.3));
         for(let i=0;i<10;i++){const a=i/10*TAU;head.push(hh(sph(1.4,4),hw[1],Math.cos(a)*8.3,38.6,.3+Math.sin(a)*8.3));}}
-      else if(L.head==='massar'){const hw=L.hw||['#6d3b7a','#e3a23c','#f3ead8'];head.push(hh(sph(21,14),hw[0],0,38,.4,{s:[1,.56,1]}),hh(tor(17.6,3.6,16),hw[1],0,36,.4),hh(tor(13,2.6,14),hw[2]||hw[1],0,40.6,.4),hh(sph(5.4,8),hw[1],6.4,39.4,-6.6),
+      else if(L.head==='massar'){const hw=L.hw||['#6d3b7a','#e3a23c','#f3ead8'];veil.push(shp(boxm(4.6,10,1.2),hw[0],0,-5,0),shp(boxm(4.8,1.6,1.4),hw[1],0,-9.6,0),shp(boxm(4.8,1,1.4),hw[2]||hw[1],0,-7.6,0));head.push(hh(sph(21,14),hw[0],0,38,.4,{s:[1,.56,1]}),hh(tor(17.6,3.6,16),hw[1],0,36,.4),hh(tor(13,2.6,14),hw[2]||hw[1],0,40.6,.4),hh(sph(5.4,8),hw[1],6.4,39.4,-6.6),
         hh(tor(15.6,1.2,16),hw[2]||hw[1],0,37.6,.4,{r:[.25,0,0]}));}
       else if(L.hair)head.push(hh(sph(19,12),L.hair,0,33.4,1.9));
     }
@@ -78,7 +79,7 @@ function figureProtos(L,hero){
   const mk=a=>a&&a.length?makeProto(a,false):null;
   const lids=makeProto([-1,1].map(s=>shp(sph(3.5,10),skin,s*3.1,-1.9,.15,{s:[1.02,1,.42]})),false);
   const mouth=makeProto([shp(sph(1,10),'#6a2a22',0,0,0,{s:[2.8,1,1]}),shp(sph(1,8),'#f6ece4',0,.35,-.3,{s:[2.2,.4,.6]})],false);
-  return FIG[key]={torso:mk(torso),hem:mk(hem),hem2:mk(hem2),tassel:mk(tassel),hemLen,head:mk(head),arm:mk(arm),fore:mk(fore),thigh:mk(thigh),shin:mk(shin),lids,mouth,hemPivot,
+  return FIG[key]={torso:mk(torso),hem:mk(hem),hem2:mk(hem2),tassel:mk(tassel),veil:mk(veil),veilAt:fem?[0,35-NECK,9.2]:[5,36.5-NECK,8.6],hemLen,head:mk(head),arm:mk(arm),fore:mk(fore),thigh:mk(thigh),shin:mk(shin),lids,mouth,hemPivot,
     sc:child?.82:1,hero:!!hero,headScale:child?1.12:1,mouthZ:L.beard?-8.95:-8.1,eyeZ:fem?-7.7:L.beard?-7.8:-7.5};
 }
 function makeFigure(L,hero,name){
@@ -89,13 +90,14 @@ function makeFigure(L,hero,name){
   const hem=pr.hem?mesh(pr.hem,'hem',lift,0,pr.hemPivot,0):null,hem2=hem&&pr.hem2?mesh(pr.hem2,'hem2',hem,0,-pr.hemLen,0):null,tassel=pr.tassel?mesh(pr.tassel,'tassel',lift,0,21.4,-6.9):null;
   const head=N('neck',lift,0,NECK,0);head.scaling.setAll(pr.headScale);mesh(pr.head,'head',head);
   const lids=mesh(pr.lids,'lids',head,0,34.4-NECK,pr.eyeZ,false);
+  const veil=pr.veil?mesh(pr.veil,'veil',head,...pr.veilAt):null;
   const mouth=mesh(pr.mouth,'mouth',head,0,28.1-NECK,pr.mouthZ,false);
   const limb=(side,isArm)=>{
     const j=N(isArm?'shoulder':'hip',lift,side*(isArm?SHO_X:HIP_X),isArm?SHO_Y:HIP_Y,0);
     if(isArm){mesh(pr.arm,'upper',j);const e=N('elbow',j,0,-5.2,0);mesh(pr.fore,'fore',e);j.elbow=e;}
     else{if(pr.thigh)mesh(pr.thigh,'thigh',j);const k=N('knee',j,0,-4.4,0);mesh(pr.shin,'shin',k);j.knee=k;}
     return j;};
-  const f={root,lift,body,hem,hem2,tassel,head,lids,mouth,armL:limb(-1,true),armR:limb(1,true),legL:limb(-1,false),legR:limb(1,false),
+  const f={root,lift,body,hem,hem2,tassel,veil,head,lids,mouth,armL:limb(-1,true),armR:limb(1,true),legL:limb(-1,false),legR:limb(1,false),
     yaw:0,hero:pr.hero,cane:!!L.cane,blinkAt:1+Math.random()*3,lookY:0,lookX:0,talkA:0};
   f.armL.rotation.z=-.1;f.armR.rotation.z=.1;
   return f;
@@ -117,7 +119,7 @@ function poseFigure(f,x,y,dir,moving,phase,dt,t,seed=0,o){
   f.lift.position.y=moving?Math.abs(sw)*1.5:Math.sin(t*2.2+seed)*.3;
   f.lift.rotation.x=moving?.05:0;
   if(f.body){f.body.rotation.y=moving?sw*.07:0;f.body.scaling.y=moving?1:1+Math.sin(t*2.2+seed)*.012;}
-  if(f.hem)clothStep(f,x,y,moving,sw,cw,dt,t,seed);
+  if(f.hem||f.veil)clothStep(f,x,y,moving,sw,cw,dt,t,seed);
   // the head looks at whoever is near, and nods while speaking
   let ly=0,lx=0;
   if(o&&o.look){const wx=o.look.x-x,wz=-(o.look.y-y),wa=Math.atan2(-wx,-wz);let rel=Math.atan2(Math.sin(wa-f.yaw),Math.cos(wa-f.yaw));ly=clamp(rel,-.9,.9);lx=.06;}
@@ -135,7 +137,7 @@ function poseFigure(f,x,y,dir,moving,phase,dt,t,seed=0,o){
    the furakha at the neck swings on its own. Each is a spring (stiffness and damping) driven by the body's motion */
 function clothStep(f,x,y,moving,sw,cw,dt,t,seed){
   const px=x,pz=-y,h=Math.max(dt,1e-3);let c=f.cl;
-  if(!c)c=f.cl={px,pz,vx:0,vz:0,yaw:f.yaw,s:[0,0,0,0,0,0,0,0,0,0,0,0]};
+  if(!c)c=f.cl={px,pz,vx:0,vz:0,yaw:f.yaw,s:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]};
   let vx=(px-c.px)/h,vz=(pz-c.pz)/h;if(Math.hypot(vx,vz)>420){vx=vz=0;c.vx=c.vz=0;}
   const ax=clamp((vx-c.vx)/h,-1600,1600),az=clamp((vz-c.vz)/h,-1600,1600);c.px=px;c.pz=pz;c.vx=vx;c.vz=vz;
   let yr=(f.yaw-c.yaw);yr=Math.atan2(Math.sin(yr),Math.cos(yr))/h;c.yaw=f.yaw;
@@ -145,9 +147,11 @@ function clothStep(f,x,y,moving,sw,cw,dt,t,seed){
   const tx=clamp(lvz*.0011+laz*.00022+(moving?-sw*.045-.02:0)+wind,-.3,.3),tz=clamp(-lvx*.0011-lax*.00022+(moving?cw*.03:0)+wind*.6,-.3,.3);
   const S=c.s,spring=(i,target,K,D)=>{S[i+1]+=((target-S[i])*K-S[i+1]*D)*h;S[i]+=S[i+1]*h;S[i]=clamp(S[i],-.38,.38);return S[i];};
   // the upper ring, then the lower one following it with more lag, then a little twist when turning
-  f.hem.rotation.x=spring(0,tx,95,11);f.hem.rotation.z=spring(2,tz,95,11);
+  if(f.hem){f.hem.rotation.x=spring(0,tx,95,11);f.hem.rotation.z=spring(2,tz,95,11);}
   if(f.hem2){f.hem2.rotation.x=spring(4,S[0]*.75+tx*.45,62,7);f.hem2.rotation.z=spring(6,S[2]*.75+tz*.45,62,7);}
-  f.hem.rotation.y=spring(8,clamp(-yr*.05,-.3,.3),70,9);
+  if(f.hem)f.hem.rotation.y=spring(8,clamp(-yr*.05,-.3,.3),70,9);
+  // the shayla's back and the massar's end lift behind the head when walking, and stream in the wind
+  if(f.veil){f.veil.rotation.x=spring(12,clamp(lvz*.0028+laz*.0006+wind*3-(moving?.08:0),-.9,.25),40,5);f.veil.rotation.z=spring(14,clamp(-lvx*.002+wind*1.6,-.5,.5),40,5);}
   if(f.tassel)f.tassel.rotation.x=spring(10,clamp(lvz*.002+laz*.0005+(moving?Math.sin(t*14+seed)*.12:0)+wind*2,-.7,.7),48,4);
 }
 function disposeFigure(f){f.root.dispose(false,false);}

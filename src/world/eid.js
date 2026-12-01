@@ -152,7 +152,7 @@ function drawSwingHud(g,W,H){
   // height gauge with the three marks
   const gx=W-insets.r-34,gy=H*.24,gh=H*.5;g.fillStyle='rgba(30,18,8,.6)';rr(g,gx-8,gy-8,16,gh+16,8);g.fill();
   const cur=Math.abs(S.th)*180/Math.PI;g.fillStyle='#7ec26a';rr(g,gx-4,gy+gh*(1-Math.min(1,cur/85)),8,gh*Math.min(1,cur/85),4);g.fill();
-  g.font=font(700,11);g.textAlign='right';for(const m of [30,50,70]){const yy=gy+gh*(1-m/85);g.fillStyle=S.best>=m?'#ffd36b':'#fdf3dc';g.fillRect(gx-10,yy,20,2);g.fillText(`${AR(m)}°`,gx-14,yy);}
+  g.font=font(700,12);g.textAlign='right';for(const m of [30,50,70]){const yy=gy+gh*(1-m/85);g.fillStyle=S.best>=m?'#ffd36b':'#fdf3dc';g.fillRect(gx-10,yy,20,2);g.fillText(`${AR(m)}°`,gx-14,yy);}
   g.textAlign='center';
   if(S.phase==='count'){const n=3-Math.floor((time-S.t0)/.75);g.font=font(900,40);g.lineWidth=5;g.strokeStyle='rgba(30,15,5,.85)';const tx=n>0?AR(n):'يلا!';g.strokeText(tx,W/2,H*.4);g.fillStyle='#fff6d6';g.fillText(tx,W/2,H*.4);}
   if(S.fb&&time-S.fbT<.7){g.font=font(800,20);g.lineWidth=4;g.strokeStyle='rgba(30,15,5,.85)';g.strokeText(S.fb,W/2,H*.3);g.fillStyle=/ممتاز/.test(S.fb)?'#ffd36b':'#fff6d6';g.fillText(S.fb,W/2,H*.3);}

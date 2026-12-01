@@ -27,7 +27,7 @@ SHOP_TABS.bull=function(){
     const rec=R[id]||{},locked=o.need&&!(R[o.need]&&R[o.need].won),closed=o.friday&&!fri,ok=!locked&&!closed&&P.money>=o.fee;
     const chips=`<span class="chip">الدخول ${baisa(o.fee)}</span><span class="chip up">الجائزة ${baisa(o.prize)}${id==='hard'?' ووسام الحلبة':''}</span>${rec.wins?`<span class="chip up">فزت ${AR(rec.wins)}</span>`:''}`;
     return `<div class="row"><span class="grow"><span class="val">${o.name}: ${o.foe.name}</span><span class="lbl">${locked?`افز أولًا في «${BOUTS[o.need].name}».`:closed?'يُقام يوم الجمعة فقط.':o.desc}</span><span class="chips">${chips}</span></span>${locked||closed?'<span class="chip">مقفل</span>':`<button type="button" class="btn" data-bull="${id}"${ok?'':' disabled'}>ناطح</button>`}</div>`;}).join('');
-  return `<p class="muted">ثورك: <b>${b.name}</b> · القوة ${AR(Math.round(b.pow*100))} · النَّفَس ${AR(Math.round(b.sta*100))}${b===DEFAULT_BULL?' (مستعار من الحلبة)':''}. اليوم ${fri?'جمعة، وكأس الجمعة مفتوح':'ليس جمعة'}.</p>
+  return `<p class="muted">الجائزة كاملة مرة في اليوم لكل منافسة. ثورك: <b>${b.name}</b> · القوة ${AR(Math.round(b.pow*100))} · النَّفَس ${AR(Math.round(b.sta*100))}${b===DEFAULT_BULL?' (مستعار من الحلبة)':''}. اليوم ${fri?'جمعة، وكأس الجمعة مفتوح':'ليس جمعة'}.</p>
   <p class="muted">حرّك العصا ليتجه ثورك ويدفع، واضغط «تفاعل» للنطحة. الدفع والنطح يُتعبان الثور، فاتركه يرتاح لحظة. من يُخرج خصمه من الحلبة يفوز بالجولة، والنزال لمن يفوز بجولتين.</p>
   <div class="list">${rows}</div>`;
 };
@@ -99,7 +99,7 @@ function bullTick(dt){
 function finishBull(){
   const B2=BULL;B2.phase='done';B2.doneT=time;const won=B2.wins[0]>B2.wins[1];B2.won=won;B2.prize=0;B2.medal=false;
   {P.bulls=P.bulls||{};const rec=P.bulls[B2.id]=P.bulls[B2.id]||{wins:0,won:false};
-    if(won){B2.prize=B2.o.prize;P.money+=B2.prize;rec.wins++;if(B2.id==='hard'&&!rec.won){P.inv.bullmedal=(P.inv.bullmedal||0)+1;B2.medal=true;}rec.won=true;SFX.play('fanfare');}
+    if(won){B2.prize=dailyPrize('bull_'+B2.id,B2.o.prize,B2.o.fee);P.money+=B2.prize;rec.wins++;if(B2.id==='hard'&&!rec.won){P.inv.bullmedal=(P.inv.bullmedal||0)+1;B2.medal=true;}rec.won=true;SFX.play('fanfare');}
     else SFX.play('cancel');
     if(typeof farmBullResult==='function')farmBullResult(won);
     saveGame();}

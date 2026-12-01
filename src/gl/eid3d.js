@@ -4,6 +4,8 @@
 const EID_BPM=96;
 /* ---------- the ʿarḍa: sticks raised and lowered together on the beat, the drummer beats the rahmani ---------- */
 function eidDance(f,n,t){
+  // on phones, only the dancers' bodies cast shadows: their arms, legs and sticks would double the draw calls of the square
+  if(!f.lite&&lookTier()<2){f.lite=true;setTimeout(()=>{for(const m of f.root.getChildMeshes())if(m!==f.body&&m.name!=='head'&&GL.casters&&GL.casters.has(m)){GL.sg.removeShadowCaster(m,false);GL.casters.delete(m);}},0);}
   const beat=t*EID_BPM/60,ph=beat*Math.PI,b=Math.abs(Math.sin(ph)),i=+(n.id.slice(4))||0;
   if(n.dance==='stick'){
     if(!f.stick){const m=protoMesh(protoOf('ardastick',()=>[shp(cyl(30,1.3,1.5,6),'#6b4a2b',0,-12,0),shp(sph(2.6,6),'#4a2e18',0,3,0)],false),'stick',GL.mats.people);m.parent=f.armR.elbow;m.position.set(0,-5.6,-1.5);m.rotation.x=Math.PI*.62;glCast(m);f.stick=m;}

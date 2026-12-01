@@ -42,6 +42,10 @@ const RECIPES=[
 const baisa=n=>`${AR(n)} بيسة`;
 const COIN='<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><circle cx="12" cy="12" r="9" fill="#e0a83e" stroke="#8a5a1a" stroke-width="1.6"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#fff3cc" stroke-width="1.2"/></svg>';
 const sellValue=id=>{const it=ITEMS[id];return it.mat?it.sell:it.price?Math.floor(it.price/2):0;};
+// contest prizes: the full prize once per game day for each contest; winning it again the same day returns the entry fee and a little more
+function dailyPrize(key,prize,fee=0){P.prizeDay=P.prizeDay||{};const d=dayNow();
+  if(P.prizeDay[key]!==d){P.prizeDay[key]=d;return prize;}
+  const v=Math.round(Math.max(fee*1.5,prize*.2));notify(`فزت مرة ثانية اليوم: ${baisa(v)}<small>الجائزة الكاملة مرة واحدة في اليوم لكل منافسة</small>`,3.2);return v;}
 const shopSell=id=>Math.floor(sellValue(id)*((SHOP[shopId]&&SHOP[shopId].sellMult)||1));
 function equippedCount(id){return Object.values(P.eq).filter(x=>x===id).length;}
 const shopEl=$('shop'),shopBody=$('shopBody'),shopTabs=$('shopTabs');

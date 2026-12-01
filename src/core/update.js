@@ -90,7 +90,10 @@ function update(dt){
     const v=inputVector();
     if(v){
       hero.dir=chooseDir(v,hero.dir);
-      const sp=heroSpeed(),p=resolve(hero.x+v.x*sp*dt,hero.y+v.y*sp*dt,HERO_R,collidersFor(hero),scene.W,scene.H);
+      const sp=heroSpeed(),cl=collidersFor(hero);let p=resolve(hero.x+v.x*sp*dt,hero.y+v.y*sp*dt,HERO_R,cl,scene.W,scene.H);
+      // squeezed into a gap narrower than the hero: try sliding along one axis, otherwise stay put
+      if(overlapDepth(p.x,p.y,HERO_R,cl)>.2){const a=resolve(hero.x+v.x*sp*dt,hero.y,HERO_R,cl,scene.W,scene.H),b=resolve(hero.x,hero.y+v.y*sp*dt,HERO_R,cl,scene.W,scene.H);
+        p=overlapDepth(a.x,a.y,HERO_R,cl)<=.2?a:overlapDepth(b.x,b.y,HERO_R,cl)<=.2?b:{x:hero.x,y:hero.y};}
       const moved=Math.hypot(p.x-hero.x,p.y-hero.y);
       hero.x=p.x;hero.y=p.y;hero.moving=true;hero.phase+=dt*11;
       {const lt=trail[trail.length-1];if(!lt||Math.hypot(hero.x-lt.x,hero.y-lt.y)>=3){trail.push({x:hero.x,y:hero.y,dir:hero.dir});if(trail.length>40)trail.shift();}}

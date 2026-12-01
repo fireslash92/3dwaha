@@ -49,7 +49,7 @@ SHOP_TABS.falcon=function(){
 };
 SHOP_TABS.falconcup=function(){
   const f=myFalcon(),C=P.falcon?P.falcon.cups:{},open=falconOpen();
-  return `<p class="muted">في كل شوط تطير حبارى من بين الشجيرات. أطلق صقرك لحظة تطير، لا قبلها. الفائز من يصيد بأقل وقت.</p><div class="list">${['hawi','mahir','kas'].map(id=>{const c=FCUPS[id],r=C[id]||{},locked=c.need&&!(C[c.need]&&C[c.need].won),ok=f&&open&&!locked&&P.money>=c.fee;
+  return `<p class="muted">في كل شوط تطير حبارى من بين الشجيرات. أطلق صقرك لحظة تطير، لا قبلها. الفائز من يصيد بأقل وقت. الجائزة كاملة مرة في اليوم لكل منافسة.</p><div class="list">${['hawi','mahir','kas'].map(id=>{const c=FCUPS[id],r=C[id]||{},locked=c.need&&!(C[c.need]&&C[c.need].won),ok=f&&open&&!locked&&P.money>=c.fee;
     return `<div class="row"><span class="grow"><span class="val">${c.name}</span><span class="lbl">${locked?`افز أولًا في «${FCUPS[c.need].name}».`:`المنافسون: ${c.riv.map(q=>q[0]).join('، ')}`}</span>
       <span class="chips"><span class="chip">الدخول ${baisa(c.fee)}</span><span class="chip up">الجائزة ${baisa(c.prize)}${id==='kas'?' والجير الأبيض':''}</span>${r.best?`<span class="chip">أفضل وقت لك ${fsec(r.best)}</span>`:''}${r.won?'<span class="chip up">فزت به</span>':''}</span></span>
       <button type="button" class="btn" data-fly="${id}"${ok?'':' disabled'}>${!f?'تحتاج صقرًا':!open?'في النهار':'طيّر'}</button></div>`;}).join('')}</div>`;
@@ -150,7 +150,7 @@ function falconFinish(){
   if(F.res!=null&&(!rec.best||F.res<rec.best))rec.best=F.res;
   const all=[{name:'أنت و«'+f.pet+'»',t:F.res,me:true},...F.riv].sort((a,b)=>(a.t==null?99:a.t)-(b.t==null?99:b.t));
   F.board=all;F.place=all.findIndex(q=>q.me)+1;F.won=F.place===1&&F.res!=null;
-  if(F.won){const first=!rec.won;rec.won=true;P.money+=F.c.prize;SFX.play('fanfare');achUnlock('falcon1');
+  if(F.won){const first=!rec.won;rec.won=true;F.prize=dailyPrize('falcon_'+id,F.c.prize,F.c.fee);P.money+=F.prize;SFX.play('fanfare');achUnlock('falcon1');
     if(id==='kas'&&first){P.inv.falconmedal=(P.inv.falconmedal||0)+1;falconGive('jeer');F.jeer=true;achUnlock('falconcup');}}
   else SFX.play('cancel');
   saveGame();
@@ -183,7 +183,7 @@ function drawFalconHud(g,W,H){
   const dist=Math.hypot(p.x-b.x,p.z-b.z);g.fillText(F.phase==='ready'?'الحبارى بين الشجيرات':`المسافة ${AR(Math.round(dist))} م`,x0+14,y0+31);
   // stamina
   const sx=x0+bw/2-60;g.fillStyle='rgba(255,255,255,.15)';rr(g,sx,y0+16,120,12,6);g.fill();g.fillStyle=b.tired?'#c0453a':b.stoop?'#ffb84a':'#7ec26a';rr(g,sx+2,y0+18,Math.max(3,116*b.sta/100),8,4);g.fill();
-  g.font=font(700,10);g.fillStyle='#f3dfb4';g.textAlign='center';g.fillText('نَفَس الصقر',x0+bw/2,y0+8);
+  g.font=font(700,12);g.fillStyle='#f3dfb4';g.textAlign='center';g.fillText('نَفَس الصقر',x0+bw/2,y0+7);
   // an arrow toward the prey when it is off screen
   if((F.phase==='chase'||F.phase==='flush')&&falcPreyScr){const [qx,qy,on]=falcPreyScr;
     if(!on){const a=Math.atan2(qy-H/2,qx-W/2),r=Math.min(W,H)*.38,ax=W/2+Math.cos(a)*r,ay=H/2+Math.sin(a)*r;g.save();g.translate(ax,ay);g.rotate(a);g.fillStyle='#ffd36b';g.strokeStyle='rgba(40,20,5,.8)';g.lineWidth=2;g.beginPath();g.moveTo(16,0);g.lineTo(-8,-10);g.lineTo(-3,0);g.lineTo(-8,10);g.closePath();g.fill();g.stroke();g.restore();}
@@ -197,7 +197,7 @@ function drawFalconHud(g,W,H){
     g.fillText(F.id==='train'?(F.won?'صاد الحمامة':'فلتت الحمامة'):F.won?'فزت بالشوط!':F.res==null?'ما صاد صقرك':`المركز ${AR(F.place)}`,W/2,py+30);
     g.font=font(600,13);g.fillStyle='#fdf3dc';
     if(F.board){F.board.forEach((q,i)=>{g.fillStyle=q.me?'#ffd36b':'#fdf3dc';g.textAlign='right';g.fillText(`${AR(i+1)}. ${q.name}`,px+pw-22,py+66+i*24);g.textAlign='left';g.fillText(q.t==null?'بدون صيد':fsec(q.t),px+22,py+66+i*24);});g.textAlign='center';
-      g.fillStyle='#e9cf9c';g.fillText(F.won?`الجائزة ${baisa(F.c.prize)}${F.jeer?' والجير الأبيض «ثلج»':''}`:'جرّب مرة ثانية',W/2,py+150);}
+      g.fillStyle='#e9cf9c';g.fillText(F.won?`الجائزة ${baisa(F.prize)}${F.jeer?' والجير الأبيض «ثلج»':''}`:'جرّب مرة ثانية',W/2,py+150);}
     else{g.fillText(F.res!=null?`صادها في ${fsec(F.res)}`:'ما صادها هذي المرة',W/2,py+64);
       g.fillStyle='#e9cf9c';g.fillText(F.bondUp?`زاد أُنس «${F.f.pet}» بك`:P.falcon.trainDay===dayNow()?'درّبته اليوم. تعال بكرة ويزيد أُنسه':'',W/2,py+94);}
     g.font=font(700,12);g.fillStyle='#e9c98a';g.fillText('اضغط «تفاعل» للعودة',W/2,py+ph-24);}

@@ -23,7 +23,7 @@ function raceBoard(){
     const rec=R[id]||{},locked=r.need&&!(R[r.need]&&R[r.need].won),ok=!locked&&P.money>=r.fee;
     const chips=`<span class="chip">${AR(r.len)} متر</span><span class="chip">الدخول ${baisa(r.fee)}</span><span class="chip up">الجائزة ${baisa(r.prize)}${id==='hard'?' ووسام الهجن':''}</span>${rec.best?`<span class="chip">أفضل وقت ${raceTime(rec.best)}</span>`:''}${rec.won?'<span class="chip up">فزت به</span>':''}`;
     return `<div class="row"><span class="grow"><span class="val">${r.name}</span><span class="lbl">${locked?`افز أولًا في «${RACES[r.need].name}».`:id==='easy'?'منافسان هادئان على مسار قصير.':id==='mid'?'منافسان أسرع، ويشدّون في آخر السباق.':'أسرع هجن الوادي. تحتاج إيقاعًا متقنًا ونشاطًا محفوظًا للنهاية.'}</span><span class="chips">${chips}</span></span>${locked?'<span class="chip">مقفل</span>':`<button type="button" class="btn" data-race="${id}"${ok?'':' disabled'}>تسابق</button>`}</div>`;}).join('');
-  return `<p class="muted">اضغط «تفاعل» مع إيقاع خطى الناقة كلما لامست الدائرة الزر. حرّك العصا للأعلى والأسفل لتغيّر المسار وتتفادى الصخور. الضغط الكثير يُتعب الناقة.</p><div class="list">${rows}</div>`;
+  return `<p class="muted">الجائزة كاملة مرة في اليوم لكل منافسة. اضغط «تفاعل» مع إيقاع خطى الناقة كلما لامست الدائرة الزر. حرّك العصا للأعلى والأسفل لتغيّر المسار وتتفادى الصخور. الضغط الكثير يُتعب الناقة.</p><div class="list">${rows}</div>`;
 }
 const raceTime=s=>{const m=Math.floor(s/60),x=s-m*60;return `${AR(m)}:${AR(x.toFixed(1).padStart(4,'0')).replace('.','٫')}`;};
 
@@ -100,7 +100,7 @@ function finishRace(){
   P.race=P.race||{};const rec=P.race[R.id]=P.race[R.id]||{best:0,won:false,wins:0};
   R.newBest=!rec.best||R.fin<rec.best;if(R.newBest)rec.best=R.fin;
   R.prize=0;R.medal=false;
-  if(R.place===1){R.prize=R.r.prize;P.money+=R.prize;rec.wins=(rec.wins||0)+1;
+  if(R.place===1){R.prize=dailyPrize('race_'+R.id,R.r.prize,R.r.fee);P.money+=R.prize;rec.wins=(rec.wins||0)+1;
     if(R.id==='hard'&&!rec.won){P.inv.racemedal=(P.inv.racemedal||0)+1;R.medal=true;}
     rec.won=true;achUnlock('race1');if(R.id==='hard')achUnlock('race3');
     SFX.play('fanfare');SFX.play('crowd');}
@@ -176,7 +176,7 @@ function renderRace(){
   g.strokeStyle='rgba(255,245,220,.45)';g.lineWidth=1.2;g.setLineDash([10,12]);g.lineDashOffset=cam%22;
   for(let i=0;i<4;i++){const y=top+laneH*(i+.1);g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}
   g.setLineDash([]);
-  g.font='700 11px system-ui,-apple-system,"SF Arabic",sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.font='700 12px system-ui,-apple-system,"SF Arabic",sans-serif';g.textAlign='center';g.textBaseline='middle';
   for(let m=100;m<R.r.len;m+=100){const x=sx(m);if(x<-30||x>W+30)continue;g.fillStyle='#6b4a2b';g.fillRect(x-1.5,top-40,3,30);g.fillStyle='#fff6e2';rr(g,x-20,top-54,40,16,5);g.fill();g.fillStyle='#6b4a2b';g.fillText(`${AR(m)} م`,x,top-46);}
   {const x=sx(R.r.len);if(x>-60&&x<W+60){
     g.fillStyle='#fff';for(let i=0;i<12;i++){g.fillStyle=i%2?'#1d1a1c':'#fff';g.fillRect(x-3,top-12+i*(laneH*3.3/12),6,laneH*3.3/12);}
@@ -193,9 +193,9 @@ function renderRace(){
   list.push({lane:R.lane,draw:()=>{const st=time-R.stumble<.6;g.save();if(st){g.translate(px,laneY(R.lane)+6);g.rotate(Math.sin((time-R.stumble)*20)*.06);g.translate(-px,-(laneY(R.lane)+6));}drawRaceCamel(g,px,laneY(R.lane)+6,sc,R.gait||0,R.mine.col,'#a8322a',R.whip);g.restore();}});
   list.sort((a,b)=>a.lane-b.lane).forEach(o=>o.draw());
   // name tags
-  g.font='700 10px system-ui,-apple-system,"SF Arabic",sans-serif';
-  for(const o of R.riv){const x=sx(o.d);if(x<-20||x>W+20)continue;g.fillStyle='rgba(30,18,8,.55)';rr(g,x-20,laneY(o.lane)-sc*92,40,14,6);g.fill();g.fillStyle='#fdf3dc';g.fillText(o.name,x,laneY(o.lane)-sc*92+7);}
-  g.fillStyle='rgba(169,71,42,.9)';rr(g,px-20,laneY(R.lane)-sc*92,40,14,6);g.fill();g.fillStyle='#fff';g.fillText(R.mine.name,px,laneY(R.lane)-sc*92+7);
+  g.font='700 12px system-ui,-apple-system,"SF Arabic",sans-serif';
+  for(const o of R.riv){const x=sx(o.d);if(x<-20||x>W+20)continue;const tw=g.measureText(o.name).width/2+7;g.fillStyle='rgba(30,18,8,.55)';rr(g,x-tw,laneY(o.lane)-sc*92-1,tw*2,16,6);g.fill();g.fillStyle='#fdf3dc';g.fillText(o.name,x,laneY(o.lane)-sc*92+7);}
+  {const tw=g.measureText(R.mine.name).width/2+7;g.fillStyle='rgba(169,71,42,.9)';rr(g,px-tw,laneY(R.lane)-sc*92-1,tw*2,16,6);}g.fill();g.fillStyle='#fff';g.fillText(R.mine.name,px,laneY(R.lane)-sc*92+7);
   if(night>.3){g.fillStyle=`rgba(10,16,44,${night*.45})`;g.fillRect(0,0,W,H);}
   drawRaceHud(g,W,H,px,laneY(R.lane)-sc*92,k);
 }
@@ -217,7 +217,7 @@ function drawRaceHud(g,W,H,px,tagY,k){
   g.textAlign='center';
   const sw=110,sx2=W-insets.r-sw-16,sy=insets.t+14;
   g.fillStyle='rgba(30,18,8,.6)';rr(g,sx2-8,sy-4,sw+16,40,12);g.fill();
-  g.fillStyle='#fdf3dc';g.font=font(700,11);g.fillText(R.tired>0?'الناقة متعبة':'نشاط الناقة',sx2+sw/2,sy+7);
+  g.fillStyle='#fdf3dc';g.font=font(700,12);g.fillText(R.tired>0?'الناقة متعبة':'نشاط الناقة',sx2+sw/2,sy+7);
   g.fillStyle='rgba(255,255,255,.18)';rr(g,sx2,sy+18,sw,8,4);g.fill();
   g.fillStyle=R.tired>0?'#e0694f':R.stam>40?'#7ee08a':'#f2c44e';rr(g,sx2,sy+18,Math.max(8,sw*R.stam/100),8,4);g.fill();
   // feedback above the player's camel

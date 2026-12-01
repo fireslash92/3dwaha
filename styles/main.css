@@ -225,7 +225,7 @@ button.row{cursor:pointer}
 .chip{font:600 12px/1.5 var(--font-body);padding:0 7px;border-radius:99px;background:#efdcb6;color:#5a3a1e;font-variant-numeric:tabular-nums}
 .chip.up{background:#d9ecd0;color:#245a2c}
 .chip.down{background:#f4d3cc;color:#8c2a1c}
-.tag-eq{font:700 11.5px/1.5 var(--font-display);padding:0 8px;border-radius:99px;background:var(--terracotta);color:#fff4df}
+.tag-eq{font:700 12.5px/1.5 var(--font-display);padding:0 8px;border-radius:99px;background:var(--terracotta);color:#fff4df}
 .btn{
   min-height:40px;padding:0 14px;border-radius:10px;border:2px solid #5a3a1e;background:linear-gradient(180deg,#8a5a31,#6a4122);
   color:#fff4df;font:700 14px/1 var(--font-display);box-shadow:0 2px 0 #4a2c14;flex:0 0 auto;
@@ -264,7 +264,9 @@ button.row{cursor:pointer}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:700px),(orientation:portrait){
   .menu-panel{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);max-height:none}
-  .menu-tabs{flex-direction:row;border-inline-end:0;border-bottom:2px solid #d8bf8f;overflow-x:auto;overflow-y:hidden;padding:8px}
+  .menu-tabs{flex-direction:row;border-inline-end:0;border-bottom:2px solid #d8bf8f;overflow-x:auto;overflow-y:hidden;padding:8px;scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(to left,transparent 0,#000 18px,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(to left,transparent 0,#000 18px,#000 calc(100% - 26px),transparent 100%)}
+  .menu-tabs::-webkit-scrollbar{display:none}
   .menu-tabs button{flex:0 0 auto}
   .bars{grid-template-columns:minmax(0,1fr);gap:3px}
   .menu-head{flex-wrap:wrap}

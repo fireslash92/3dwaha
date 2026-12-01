@@ -9,7 +9,7 @@ SHOP.festival={title:'مهرجان الغوص',sub:'النوخذة مسعود ي
 const DIVE_FEE=30;
 function diveBoard(){
   const best=P.diveBest||0;
-  return `<p class="muted">اضغط «تفاعل» مطوّلًا لتغوص، واتركه ليسحبك السيب إلى السطح. حرّك العصا يمينًا ويسارًا لتصل إلى المحار. على السطح يعود نفَسك، وفي العمق ينفد أسرع، لكن المحار هناك أغنى باللؤلؤ.</p>
+  return `<p class="muted">الجائزة كاملة مرة في اليوم لكل منافسة. اضغط «تفاعل» مطوّلًا لتغوص، واتركه ليسحبك السيب إلى السطح. حرّك العصا يمينًا ويسارًا لتصل إلى المحار. على السطح يعود نفَسك، وفي العمق ينفد أسرع، لكن المحار هناك أغنى باللؤلؤ.</p>
   <div class="quest"><b>جولة غوص بـ${baisa(DIVE_FEE)}</b><p class="muted" style="margin:4px 0 8px">خمس وأربعون ثانية. الفائز الأول يأخذ ٣٠٠ بيسة، والثاني ١٢٠. واللؤلؤ الذي تجده لك.${best?` أفضل نتيجة لك: ${AR(best)}.`:''}</p>
   <div class="actions"><button type="button" class="btn" data-dive="1"${P.money<DIVE_FEE?' disabled':''}>ابدأ الغوص</button></div></div>`;
 }
@@ -47,7 +47,7 @@ function finishDive(){
   const riv=[1+((Math.random()*3)|0),2+((Math.random()*3)|0),2+((Math.random()*4)|0)];D.riv=riv;
   D.place=1+riv.filter(r=>r>score).length;
   P.inv.pearl=(P.inv.pearl||0)+pearls;P.inv.dana=(P.inv.dana||0)+danas;
-  D.prize=D.place===1?300:D.place===2?120:0;P.money+=D.prize;P.diveBest=Math.max(P.diveBest||0,score);
+  D.prize=D.place===1?dailyPrize('dive',300,DIVE_FEE):D.place===2?120:0;P.money+=D.prize;P.diveBest=Math.max(P.diveBest||0,score);
   if(pearls+danas>=2&&!P.flags.c6_dive){P.flags.c6_dive=1;D.unlock=true;}
   if(danas)achUnlock('dana');
   SFX.play(D.place===1?'fanfare':'quest');saveGame();
@@ -93,7 +93,7 @@ function drawDiveHud(g,W,H,surf){
   g.fillStyle='rgba(30,18,8,.6)';rr(g,insets.l+12,insets.t+10,170,52,12);g.fill();
   g.fillStyle='#fdf3dc';g.font=font(700,12);g.textAlign='right';g.fillText(`الوقت ${AR(Math.max(0,Math.ceil(D.left)))} ثانية`,insets.l+170,insets.t+24);g.fillText(`في الديين ${AR(D.basket.length)} محار`,insets.l+170,insets.t+44);
   g.textAlign='center';const bw=130,bxx=W-insets.r-bw-18,byy=insets.t+16;g.fillStyle='rgba(30,18,8,.6)';rr(g,bxx-8,byy-6,bw+16,40,12);g.fill();
-  g.fillStyle='#fdf3dc';g.font=font(700,11);g.fillText('النفَس',bxx+bw/2,byy+5);g.fillStyle='rgba(255,255,255,.18)';rr(g,bxx,byy+16,bw,8,4);g.fill();
+  g.fillStyle='#fdf3dc';g.font=font(700,12);g.fillText('النفَس',bxx+bw/2,byy+5);g.fillStyle='rgba(255,255,255,.18)';rr(g,bxx,byy+16,bw,8,4);g.fill();
   g.fillStyle=D.breath>50?'#7ee0ff':D.breath>25?'#f2c44e':'#e0694f';rr(g,bxx,byy+16,Math.max(8,bw*D.breath/100),8,4);g.fill();
   if(time-D.msgT<1.4&&D.msg){g.font=font(800,15);g.lineWidth=3;g.strokeStyle='rgba(10,20,30,.8)';g.strokeText(D.msg,W/2,surf+30);g.fillStyle='#fff6d6';g.fillText(D.msg,W/2,surf+30);}
   if(D.phase==='count'){g.font=font(800,15);g.fillStyle='rgba(30,18,8,.7)';const m='اضغط «تفاعل» مطوّلًا لتغوص، واتركه لتصعد';const tw=g.measureText(m).width+26;rr(g,W/2-tw/2,H*.5-16,tw,32,12);g.fill();g.fillStyle='#fdf3dc';g.fillText(m,W/2,H*.5);}

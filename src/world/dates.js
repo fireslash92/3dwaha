@@ -103,7 +103,7 @@ function drawBoilHud(g,proj){
   g.fillStyle='rgba(126,194,106,.4)';g.fillRect(tx-7,ty+th*(1-BOIL_BAND[1]/1.1),14,th*(BOIL_BAND[1]-BOIL_BAND[0])/1.1);
   g.fillStyle='rgba(192,69,58,.45)';g.fillRect(tx-7,ty,14,th*(1-BOIL_BURN/1.1));
   const hy=ty+th*(1-Math.min(1.1,B2.heat)/1.1);g.fillStyle=B2.heat>BOIL_BURN?'#ff5a3a':B2.heat>=BOIL_BAND[0]?'#7ec26a':'#4a9ab8';rr(g,tx-5,hy,10,ty+th-hy,5);g.fill();
-  g.font=font(700,11);g.fillStyle='#fdf3dc';g.fillText('يغلي',tx-34,ty+th*(1-(BOIL_BAND[0]+BOIL_BAND[1])/2/1.1));g.fillText('يحترق',tx-34,ty+8);
+  g.font=font(700,12);g.fillStyle='#fdf3dc';g.fillText('يغلي',tx-34,ty+th*(1-(BOIL_BAND[0]+BOIL_BAND[1])/2/1.1));g.fillText('يحترق',tx-34,ty+8);
   const bw=Math.min(340,W-40),x0=(W-bw)/2,y0=insets.t+10;
   g.fillStyle='rgba(30,18,8,.7)';rr(g,x0,y0,bw,40,12);g.fill();
   g.font=font(800,14);g.fillStyle='#ffd36b';g.textAlign='right';g.fillText(`التبسيل · ${AR(B2.n)} بسر`,x0+bw-14,y0+20);

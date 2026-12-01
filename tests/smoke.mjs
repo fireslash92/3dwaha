@@ -32,9 +32,11 @@ try{
   const page=await ctx.newPage();const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load resource/.test(m.text()))errors.push(m.text());});
-  await page.goto(url);await page.waitForTimeout(600);
+  // wait on the game's own state rather than on the clock: a slow machine only makes these waits longer, never wrong
+  const until=(fn,ms=30000,arg)=>page.waitForFunction(fn,arg,{timeout:ms,polling:50}).then(()=>true,()=>false);
+  await page.goto(url);await until(()=>window.__game&&__game.state==='title');await page.waitForTimeout(200);
   ok('تحميل اللعبة دون أخطاء',errors.length===0,errors.join(' | '));
-  await page.tap('#startBtn');await page.waitForTimeout(400);
+  await page.tap('#startBtn');await until(()=>__game.state==='play');
   ok('بدء الرحلة',await page.evaluate(()=>__game.state)==='play');
 
   const talk=id=>page.evaluate(id=>{const G=__game;G.step(1/60,30);const n=G.NPCS.find(q=>q.id===id),h=G.hero;
@@ -47,9 +49,10 @@ try{
   ok('دخول بيت راشد',await walk(924,336,'up')==='B');await talk('rashid');await talk('aisha');await walk(224,290,'down');
   ok('دخول بيت الجدة زوينة',await walk(228,730,'up')==='C');await talk('zuwaina');await walk(224,290,'down');
   ok('التعرّف على أهل القرية الثمانية',await page.evaluate(()=>__game.met)===8);
-  await talk('salem');await page.waitForTimeout(900);
+  await talk('salem');await until(()=>__game.chapter&&__game.state==='chapter');
   ok('نهاية الفصل الأول',await page.evaluate(()=>__game.chapter&&__game.state==='chapter'));
-  await page.tap('#chapterBtn');await page.waitForTimeout(600);
+  for(let k=0;k<8&&await page.evaluate(()=>__game.state)==='chapter';k++){await page.tap('#chapterBtn').catch(()=>{});await page.waitForTimeout(250);}
+  await until(()=>__game.state==='play');
 
   const collisions=await page.evaluate(()=>{const G=__game,h=G.hero,ks=['up','down','left','right'];h.x=576;h.y=600;let worst=0;
     for(let i=0;i<2500;i++){if(i%30===0){ks.forEach(k=>G.keys[k]=false);G.keys[ks[(Math.random()*4)|0]]=true;}
@@ -59,9 +62,9 @@ try{
   ok('التصادم في القرية',collisions<.5,`أقصى تداخل ${collisions.toFixed(2)}`);
 
   // the random walk above may have wandered into the forest or a house: come back to the village first
-  await page.waitForTimeout(700);
+  await until(()=>__game.state==='play');
   for(let k=0;k<3&&await page.evaluate(()=>__game.scene)!=='village';k++){
-    await page.evaluate(()=>{const G=__game;if(G.scene==='forest'){G.hero.x=320;G.hero.y=1185;G.keys.down=true;}else{G.hero.x=224;G.hero.y=290;G.keys.down=true;}G.step(1/60,20);G.keys.down=false;});await page.waitForTimeout(700);}
+    await page.evaluate(()=>{const G=__game;if(G.scene==='forest'){G.hero.x=320;G.hero.y=1185;G.keys.down=true;}else{G.hero.x=224;G.hero.y=290;G.keys.down=true;}G.step(1/60,20);G.keys.down=false;});await until(()=>__game.state==='play');}
   // fishing: buy nothing, just hand over a rod and let a simple bot reel in
   const fished=await page.evaluate(async()=>{const G=__game,F=G.MAP.falaj;G.P.inv.rod=1;
     for(let tries=0;tries<3&&!Object.keys(G.P.fishLog||{}).length;tries++){
@@ -70,19 +73,19 @@ try{
       G.setHold(false);let q=0;while(G.state==='dialog'&&q++<12)G.act();if(G.state==='shop')G.closeShop&&G.closeShop();}
     return Object.keys(G.P.fishLog||{}).length>0&&G.state==='play';});
   ok('صيد سمكة من الفلج',fished);
-  await page.evaluate(()=>{const G=__game;G.OPT.bspeed='fast';G.hero.x=576;G.hero.y=110;G.keys.up=true;G.step(1/60,10);G.keys.up=false;});await page.waitForTimeout(700);
+  await page.evaluate(()=>{const G=__game;G.OPT.bspeed='fast';G.hero.x=576;G.hero.y=110;G.keys.up=true;G.step(1/60,10);G.keys.up=false;});await until(()=>__game.scene==='forest'&&__game.state==='play');
   ok('دخول ممر الغابة',await page.evaluate(()=>__game.scene)==='forest');
-  await page.evaluate(()=>{__game.hero.y=900;__game.startEncounter({types:['lizard']});});await page.waitForTimeout(1600);
+  await page.evaluate(()=>{__game.hero.y=900;__game.startEncounter({types:['lizard']});});await until(()=>!!__game.B);
   for(let k=0;k<20;k++){await page.waitForFunction(()=>__game.B&&(!__game.B.busy||__game.B.ended),null,{timeout:40000});if(await page.evaluate(()=>__game.B.ended))break;
     await page.click('[data-c="attack"]');await page.waitForTimeout(80);}
-  await page.waitForTimeout(1200);
+  await until(()=>__game.B&&!!__game.B.result,40000);
   ok('معركة وفوز',await page.evaluate(()=>__game.B&&__game.B.result)==='win');
-  await page.click('[data-c="continue"]');await page.waitForTimeout(700);
+  await page.click('[data-c="continue"]');await until(()=>__game.state==='play'&&!__game.B);
 
   await page.evaluate(()=>__game.openMenu('settings'));await page.waitForTimeout(200);
   await page.click('[data-act="save"]');await page.waitForTimeout(200);await page.click('#menuClose');
-  await page.reload();await page.waitForTimeout(700);
-  const cont=await page.isVisible('#continueBtn');if(cont)await page.tap('#continueBtn');await page.waitForTimeout(500);
+  await page.reload();await until(()=>window.__game&&__game.state==='title');
+  const cont=await page.waitForSelector('#continueBtn',{state:'visible',timeout:15000}).then(()=>true,()=>false);if(cont)await page.tap('#continueBtn');await until(()=>__game.state==='play');
   ok('الحفظ ومتابعة الرحلة',cont&&await page.evaluate(()=>__game.met===8&&__game.chapter));
   ok('لا أخطاء في أثناء اللعب',errors.length===0,errors.join(' | '));
 }finally{await browser.close();server.close();}

@@ -4,6 +4,8 @@
 /* =========================================================
    Collision: circle feet vs rect / circle / ellipse
    ========================================================= */
+// how deep a circle sits inside the solid rectangles (0 when clear)
+function overlapDepth(px,py,r,list){let m=0;for(const c of list){if(c.t!=='r')continue;const qx=clamp(px,c.x,c.x+c.w),qy=clamp(py,c.y,c.y+c.h);m=Math.max(m,r-Math.hypot(px-qx,py-qy));}return m;}
 function resolve(px,py,r,list,W,H){
   for(let iter=0;iter<4;iter++){
     let hit=false;

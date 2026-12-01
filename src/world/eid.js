@@ -110,6 +110,7 @@ function swingTick(dt){
   const g=9.8/SWING_L;
   for(let i=0;i<4;i++){const h=dt/4;S.w+=(-g*Math.sin(S.th)-.12*S.w)*h;S.th+=S.w*h;}
   S.th=clamp(S.th,-1.55,1.55);
+  if(Math.sign(S.th)!==Math.sign(S.lastTh||0)&&Math.abs(S.w)>1.2)SFX.play('whoosh',{v:Math.min(1,Math.abs(S.w)/4)});S.lastTh=S.th;
   const deg=Math.abs(S.th)*180/Math.PI;if(deg>S.best)S.best=deg;
   if(time-S.t0>SWING_TIME){S.phase='done';S.doneT=time;swingFinish();}
 }

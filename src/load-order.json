@@ -21,6 +21,8 @@
  "src/core/render.js",
  "src/world/forest.js",
  "src/battle/battle.js",
+ "src/audio/zzfx.js",
+ "src/audio/songs.js",
  "src/audio/audio.js",
  "src/rpg/economy.js",
  "src/story/side-quests.js",

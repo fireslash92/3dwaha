@@ -98,12 +98,12 @@ function falconPress(){
 function falconRelease(){
   const F=FALC;F.phase='chase';F.rel=time;const b=F.bird;b.v=9;b.yaw=Math.atan2(F.prey.x,F.prey.z)*.6;
   if(F.early){F.t=1.5;F.prey.up=true;F.prey.v=F.c.v*.7;}
-  SFX.play('swing');buzz(15);
+  SFX.play('falconCry');SFX.play('wings');buzz(15);
 }
 function falconTick(dt){
   const F=FALC;if(!F)return;const k=time-F.t0,b=F.bird,p=F.prey;
   b.flap+=dt*(b.stoop?2:b.v<12?7:4.5);p.flap+=dt*(p.up?6:0);
-  if(F.phase==='ready'){if(k>F.flushAt){F.phase='flush';F.flushT=time;p.up=true;p.v=F.c.v*.55;SFX.play('swing');falcMsg(F.c.prey==='pigeon'?'طارت الحمامة!':'طارت الحبارى!','أطلق الصقر الآن');}}
+  if(F.phase==='ready'){if(k>F.flushAt){F.phase='flush';F.flushT=time;p.up=true;p.v=F.c.v*.55;SFX.play('flush');falcMsg(F.c.prey==='pigeon'?'طارت الحمامة!':'طارت الحبارى!','أطلق الصقر الآن');}}
   else if(F.phase==='flush'){F.t+=dt;if(time-F.flushT>2.4){falcMsg('تأخرت','أطلقه عامر بدالك');falconRelease();}}
   if(F.phase==='flush'||F.phase==='chase')preyFly(dt);
   if(F.phase==='chase'){
@@ -112,7 +112,7 @@ function falconTick(dt){
     // a light pull toward the prey, so a thumb on a phone is enough
     turn+=clamp(angDiff(want,b.yaw)*1.2,-.45,.45);
     b.yaw+=clamp(turn,-st.turn*1.2,st.turn*1.2)*dt;
-    b.stoop=fishHold&&!b.tired;
+    {const was=b.stoop;b.stoop=fishHold&&!b.tired;if(b.stoop&&!was)SFX.play('wings',{v:.5});}
     if(b.stoop){b.sta-=30*dt/st.sta;if(b.sta<=0){b.sta=0;b.tired=true;falcMsg('تعب الصقر','دعه يطير حتى يرتاح');SFX.play('grunt');}}
     else{b.sta=Math.min(100,b.sta+(b.tired?16:11)*dt);if(b.tired&&b.sta>35)b.tired=false;}
     const tv=b.stoop?st.stoop:b.tired?st.cruise*.8:st.cruise;b.v+=clamp(tv-b.v,-10*dt,(b.stoop?16:7)*dt);
@@ -139,7 +139,7 @@ function preyFly(dt){
   if(F.phase==='chase'&&dist<7&&p.jinkCool<=0){p.jinkCool=1.5;if(Math.random()<c.dodge){const s=Math.random()<.5?-1:1;p.yaw+=s*(1.3+Math.random()*.5);p.goal=p.yaw;p.v+=4;falcMsg('راوغت!','');SFX.play('swing');}}
   p.x+=Math.sin(p.yaw)*p.v*dt;p.z+=Math.cos(p.yaw)*p.v*dt;
 }
-function falconCatch(){const F=FALC;F.phase='caught';F.caughtT=time;F.res=F.t;SFX.play('hit');buzz(30);falcMsg('صادها!',fsec(F.t));}
+function falconCatch(){const F=FALC;F.phase='caught';F.caughtT=time;F.res=F.t;SFX.play('catchThud');SFX.play('falconCry',{d:.25});buzz(30);falcMsg('صادها!',fsec(F.t));}
 function falconLose(why){const F=FALC;F.phase='lost';F.lostT=time;F.res=null;SFX.play('cancel');falcMsg(why,'رجع الصقر بدون صيد');}
 function falconFinish(){
   const F=FALC,id=F.id,f=myFalcon();F.phase='done';F.doneT=time;

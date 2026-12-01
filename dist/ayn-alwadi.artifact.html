@@ -3120,6 +3120,331 @@ function drawPetStage(g,t){
   g.scale(-.85,.85);drawMonster(g,t+pt.ph,{d:pt.d,enraged:false,veil:0});g.restore();
 }
 
+// ---- src/audio/zzfx.js ----
+// ZzFX (Frank Force) and ZzFXM (Keith Clark and Frank Force): a tiny sound synth and the music renderer that builds songs from it.
+// Vendored with their MIT licences: ZzFX v1.4.0 from npm «zzfx», ZzFXM v2.0.3 from github.com/keithclark/ZzFXM.
+// Only the sample builder and the song renderer are kept; the game plays the samples through its own audio context and volume.
+/*
+MIT License
+
+Copyright (c) 2019 Frank Force
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+/*
+MIT License
+
+Copyright (c) 2020 Keith Clark
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+const ZZ={R:44100};
+// ZZ.G(volume, randomness, frequency, attack, sustain, release, shape, shapeCurve, slide, deltaSlide, pitchJump, pitchJumpTime,
+//      repeatTime, noise, modulation, bitCrush, delay, sustainVolume, decay, tremolo, filter) → Float32Array of samples
+ZZ.G=function
+    (
+        volume = 1, 
+        randomness = .05,
+        frequency = 220,
+        attack = 0,
+        sustain = 0,
+        release = .1,
+        shape = 0,
+        shapeCurve = 1,
+        slide = 0, 
+        deltaSlide = 0, 
+        pitchJump = 0, 
+        pitchJumpTime = 0, 
+        repeatTime = 0, 
+        noise = 0,
+        modulation = 0,
+        bitCrush = 0,
+        delay = 0,
+        sustainVolume = 1,
+        decay = 0,
+        tremolo = 0,
+        filter = 0
+    )
+    {
+        // init parameters
+        let sampleRate = ZZ.R,
+            PI2 = Math.PI*2, 
+            abs = Math.abs, 
+            sign = v => v<0?-1:1, 
+            startSlide = slide *= 500 * PI2 / sampleRate / sampleRate,
+            startFrequency = frequency *= 
+                (1 + randomness*2*Math.random() - randomness) * PI2 / sampleRate,
+            modOffset = 0, // modulation offset  
+            repeat = 0,    // repeat offset
+            crush = 0,     // bit crush offset
+            jump = 1,      // pitch jump timer
+            length,        // sample length
+            b,             // sample buffer
+            t = 0,         // sample time
+            i = 0,         // sample index 
+            s = 0,         // sample value
+        f,             // wave frequency
+
+        // biquad LP/HP filter
+        quality = 2, w = PI2 * abs(filter) * 2 / sampleRate,
+        cos = Math.cos(w), alpha = Math.sin(w) / 2 / quality,
+        a0 = 1 + alpha, a1 = -2*cos / a0, a2 = (1 - alpha) / a0,
+        b0 = (1 + sign(filter) * cos) / 2 / a0, 
+        b1 = -(sign(filter) + cos) / a0, b2 = b0,
+        x2 = 0, x1 = 0, y2 = 0, y1 = 0;
+
+        // scale by sample rate
+        const minAttack = 9; // prevent pop if attack is 0
+        attack = attack * sampleRate || minAttack;
+        decay *= sampleRate;
+        sustain *= sampleRate;
+        release *= sampleRate;
+        delay *= sampleRate;
+        deltaSlide *= 500 * PI2 / sampleRate**3;
+        modulation *= PI2 / sampleRate;
+        pitchJump *= PI2 / sampleRate;
+        pitchJumpTime *= sampleRate;
+        repeatTime = repeatTime * sampleRate | 0;
+
+        // allocate the full sample buffer up front, much faster than growing an array
+        length = attack + decay + sustain + release + delay | 0;
+        b = new Float32Array(length > 0 ? length : 0);
+
+        // generate waveform
+        for(; i < length; b[i++] = s * volume)                 // sample
+        {
+            if (!(++crush%(bitCrush*100|0)))                   // bit crush
+            {
+                s = shape? shape>1? shape>2? shape>3? shape>4? // wave shape
+                    (t/PI2%1 < shapeCurve/2? 1 : -1) :         // 5 square duty
+                    Math.sin(t**3) :                           // 4 noise
+                    Math.max(Math.min(Math.tan(t),1),-1):      // 3 tan
+                    1-(2*t/PI2%2+2)%2:                         // 2 saw
+                    1-4*abs(Math.round(t/PI2)-t/PI2):          // 1 triangle
+                    Math.sin(t);                               // 0 sin
+
+                s = (repeatTime ?
+                        1 - tremolo + tremolo*Math.sin(PI2*i/repeatTime) // tremolo
+                        : 1) *
+                    (shape>4?s:sign(s)*abs(s)**shapeCurve) * // shape curve
+                    (i < attack ? i/attack :                 // attack
+                    i < attack + decay ?                     // decay
+                    1-((i-attack)/decay)*(1-sustainVolume) : // decay falloff
+                    i < attack  + decay + sustain ?          // sustain
+                    sustainVolume :                          // sustain volume
+                    i < length - delay ?                     // release
+                    (length - i - delay)/release *           // release falloff
+                    sustainVolume :                          // release volume
+                    0);                                      // post release
+
+                s = delay ? s/2 + (delay > i ? 0 :           // delay
+                    (i<length-delay? 1 : (length-i)/delay) * // release delay 
+                    b[i-delay|0]/2/volume) : s;              // sample delay
+
+                if (filter)                                  // apply filter
+                    s = y1 = b2*x2 + b1*(x2=x1) + b0*(x1=s) - a2*y2 - a1*(y2=y1);
+            }
+
+            f = (frequency += slide += deltaSlide) *// frequency
+                Math.cos(modulation*modOffset++);   // modulation
+            t += f + f*noise*(i*i*PI2%2-1);         // noise
+
+            if (jump && ++jump > pitchJumpTime)     // pitch jump
+            { 
+                frequency += pitchJump;             // apply pitch jump
+                startFrequency += pitchJump;        // also apply to start
+                jump = 0;                           // stop pitch jump time
+            } 
+
+            if (repeatTime && !(++repeat % repeatTime)) // repeat
+            { 
+                frequency = startFrequency;   // reset frequency
+                slide = startSlide;           // reset slide
+                jump ||= 1;                   // reset pitch jump time
+            }
+        }
+
+        return b;
+}
+// ZZ.M(instruments, patterns, sequence, bpm) → [left samples, right samples]
+ZZ.M=(instruments, patterns, sequence, BPM = 125) => {
+  let instrumentParameters;
+  let i;
+  let j;
+  let k;
+  let note;
+  let sample;
+  let patternChannel;
+  let notFirstBeat;
+  let stop;
+  let instrument;
+  let pitch;
+  let attenuation;
+  let outSampleOffset;
+  let isSequenceEnd;
+  let sampleOffset = 0;
+  let nextSampleOffset;
+  let sampleBuffer = [];
+  let leftChannelBuffer = [];
+  let rightChannelBuffer = [];
+  let channelIndex = 0;
+  let panning = 0;
+  let hasMore = 1;
+  let sampleCache = {};
+  let beatLength = ZZ.R / BPM * 60 >> 2;
+
+  // for each channel in order until there are no more
+  for(; hasMore; channelIndex++) {
+
+    // reset current values
+    sampleBuffer = [hasMore = notFirstBeat = pitch = outSampleOffset = 0];
+
+    // for each pattern in sequence
+    sequence.map((patternIndex, sequenceIndex) => {
+      // get pattern for current channel, use empty 1 note pattern if none found
+      patternChannel = patterns[patternIndex][channelIndex] || [0, 0, 0];
+
+      // check if there are more channels
+      hasMore |= !!patterns[patternIndex][channelIndex];
+
+      // get next offset, use the length of first channel
+      nextSampleOffset = outSampleOffset + (patterns[patternIndex][0].length - 2 - !notFirstBeat) * beatLength;
+      // for each beat in pattern, plus one extra if end of sequence
+      isSequenceEnd = sequenceIndex == sequence.length - 1;
+      for (i = 2, k = outSampleOffset; i < patternChannel.length + isSequenceEnd; notFirstBeat = ++i) {
+
+        // <channel-note>
+        note = patternChannel[i];
+
+        // stop if end, different instrument or new note
+        stop = i == patternChannel.length + isSequenceEnd - 1 && isSequenceEnd ||
+            instrument != (patternChannel[0] || 0) | note | 0;
+
+        // fill buffer with samples for previous beat, most cpu intensive part
+        for (j = 0; j < beatLength && notFirstBeat;
+
+            // fade off attenuation at end of beat if stopping note, prevents clicking
+            j++ > beatLength - 99 && stop ? attenuation += (attenuation < 1) / 99 : 0
+        ) {
+          // copy sample to stereo buffers with panning
+          sample = (1 - attenuation) * sampleBuffer[sampleOffset++] / 2 || 0;
+          leftChannelBuffer[k] = (leftChannelBuffer[k] || 0) - sample * panning + sample;
+          rightChannelBuffer[k] = (rightChannelBuffer[k++] || 0) + sample * panning + sample;
+        }
+
+        // set up for next note
+        if (note) {
+          // set attenuation
+          attenuation = note % 1;
+          panning = patternChannel[1] || 0;
+          if (note |= 0) {
+            // get cached sample
+            sampleBuffer = sampleCache[
+              [
+                instrument = patternChannel[sampleOffset = 0] || 0,
+                note
+              ]
+            ] = sampleCache[[instrument, note]] || (
+                // add sample to cache
+                instrumentParameters = [...instruments[instrument]],
+                instrumentParameters[2] *= 2 ** ((note - 12) / 12),
+
+                // allow negative values to stop notes
+                note > 0 ? ZZ.G(...instrumentParameters) : []
+            );
+          }
+        }
+      }
+
+      // update the sample offset
+      outSampleOffset = nextSampleOffset;
+    });
+  }
+
+  return [leftChannelBuffer, rightChannelBuffer];
+};
+
+// ---- src/audio/songs.js ----
+// أغانٍ أصلية مكتوبة لمحرّك ZzFXM: العرضة في العيد (طبل الرحماني والكاسر ونداء الناي)، والصقارة (ناي فوق بُردون الصحراء)،
+// والمزرعة (عود على مقام النهاوند ودف)، والألعاب الشعبية (لحن عجم مرح وتصفيق). كل خطوة سُدس عشر نوتة، والنوتة ١٢ هي تردد الآلة الأصلي
+
+/* instruments, in ZzFX parameters: volume, randomness, frequency, attack, sustain, release, shape, shapeCurve, slide, deltaSlide,
+   pitchJump, pitchJumpTime, repeatTime, noise, modulation, bitCrush, delay, sustainVolume, decay, tremolo, filter (negative = low-pass) */
+const ZZ_INST=[
+  [.9,0,220,.002,.03,.5,1,1.6,0,0,0,0,0,0,0,0,0,.55,.06,0,-2600],      // 0 oud: a plucked triangle, soft at the top
+  [.42,0,220,.07,.45,.35,0,1,0,0,0,0,.12,0,0,0,0,.85,.05,.08,-3000],   // 1 ney: a breathy sine with a slow tremble
+  [1.4,0,60,0,.03,.3,0,1,-3,0,0,0,0,.3,0,0,0,.6,.02,0,-900],           // 2 rahmani: the big low drum
+  [.55,0,600,0,.005,.07,4,1,0,0,0,0,0,6,0,0,0,.4,.01,0,1200],          // 3 kasir: the small high drum
+  [.5,0,1200,0,.004,.09,4,1,0,0,0,0,0,25,0,0,.012,.3,0,0,800],         // 4 hand claps
+  [.2,0,110,.4,1.6,.6,1,1,0,0,0,0,0,0,0,0,0,1,0,0,-700],               // 5 drone
+  [.22,0,4000,0,.01,.12,4,1,0,0,0,0,0,40,0,0,0,.4,0,0,3000],           // 6 jingles of a frame drum
+];
+// one channel of a pattern: '.' holds, '-' stops, a number is a note
+const zp=(inst,pan,s)=>[inst,pan,...s.trim().split(/\s+/).map(t=>t==='.'?0:t==='-'?-1:+t)];
+const bars=(s,n=2)=>Array(n).fill(s).join(' ');
+const HOLD32=n=>`${n} `+Array(31).fill('.').join(' ');
+const ZZ_SONGS={
+  /* ʿarḍa for Eid morning, hijaz on D: the drums lead, the ney calls and the second row answers */
+  arda:{bpm:100,patterns:(()=>{
+    const low=zp(2,0,bars('12 . . . . . 12 . 12 . . . . . . .')),tak=zp(3,.2,bars('. . 12 . 12 . . . . . 12 . 12 . 12 .')),dr=zp(5,0,HOLD32(17));
+    const call=zp(1,-.2,'17 . . . 18 . 21 . 22 . . . 21 . 18 . 17 . . . . . . . - . . . . . . .');
+    const answer=zp(1,.2,'24 . 22 . 21 . 22 . 24 . . . 25 . 24 . 22 . 21 . 18 . 17 . . . . . - . . .');
+    const clap=zp(4,0,bars('. . . . 12 . . . . . . . 12 . 12 .')),oud=zp(0,-.3,'5 . 12 . 17 . 12 . 5 . 12 . 18 . 12 . 5 . 12 . 17 . 21 . 22 . 21 . 18 . 17 .');
+    return [[low,tak,dr],[low,tak,dr,call],[low,tak,dr,answer],[low,tak,clap,oud,answer]];})(),seq:[0,1,2,1,2,3,3]},
+  /* falconry: a wide desert, a held drone and a ney that circles like a bird */
+  falcon:{bpm:76,patterns:(()=>{
+    const dr=zp(5,0,HOLD32(17)),duff=zp(2,0,bars('12 . . . . . . . . . 12 . . . . .'));
+    const a=zp(1,0,'24 . . . . . 25 . 24 . 22 . 21 . . . 22 . . . . . . . 21 . 18 . 17 . . .');
+    const b=zp(1,0,'29 . . . 27 . 25 . 24 . . . 25 . 24 . 22 . 21 . 22 . 24 . 21 . . . . . . -');
+    const arp=zp(0,.3,'5 . 17 . 21 . 24 . 22 . 21 . 18 . 17 . 5 . 17 . 22 . 25 . 24 . 22 . 21 . 18 .');
+    return [[dr,duff],[dr,duff,a],[dr,duff,b],[dr,duff,arp,a]];})(),seq:[0,1,2,3,2]},
+  /* the farm: oud on nahawand, a tambourine on the off-beats, unhurried */
+  farm:{bpm:96,patterns:(()=>{
+    const duff=zp(2,0,bars('12 . . . . . . . 12 . . . . . . .')),jin=zp(6,.25,bars('. . 12 . . . 12 . . . 12 . . . 12 .'));
+    const a=zp(0,-.1,'17 . 20 . 22 . 24 . 22 . 20 . 19 . 17 . 20 . 22 . 24 . 25 . 24 . 22 . 20 . . .');
+    const b=zp(0,-.1,'24 . 27 . 25 . 24 . 22 . 24 . 22 . 20 . 19 . 20 . 22 . 20 . 19 . 17 . . . . .');
+    const bass=zp(0,.2,'5 . . . 12 . . . 10 . . . 12 . . . 5 . . . 12 . . . 8 . . . 10 . . .');
+    return [[duff,jin,bass],[duff,jin,bass,a],[duff,jin,bass,b]];})(),seq:[0,1,2,1,2]},
+  /* folk games (marbles, anbar, the swing): ajam on F, quick and bright, with hand claps */
+  games:{bpm:124,patterns:(()=>{
+    const duff=zp(2,0,bars('12 . . . . . 12 . 12 . . . . . . .')),clap=zp(4,0,bars('. . . . 12 . . . . . . . 12 . . .')),jin=zp(6,.3,bars('. . 12 . . . 12 . . . 12 . . . 12 .'));
+    const a=zp(0,0,'20 . 19 . 17 . 15 . 17 . . . 15 . 13 . 12 . 13 . 15 . 17 . 15 . . . . . . .');
+    const b=zp(0,0,'15 . 17 . 19 . 20 . 22 . 20 . 19 . 17 . 15 . 13 . 12 . 10 . 8 . . . . . - .');
+    return [[duff,clap,jin],[duff,clap,jin,a],[duff,clap,jin,b]];})(),seq:[0,1,2,1,2]},
+};
+
 // ---- src/audio/audio.js ----
 // المؤثرات والموسيقى المولّدة
 
@@ -3261,6 +3586,18 @@ const SFX=(()=>{
     grunt:o=>{const v=.06*(o.vol??1);tone({f:110,f2:78,type:'sawtooth',lp:520,a:.04,dur:.45,v,pan:o.pan});noise({type:'lowpass',f:500,a:.04,dur:.3,v:v*.6,pan:o.pan});},
     defeat:()=>arp([392,349,311,262],.28,{type:'triangle',lp:1600,dur:.5,v:.08}),
   };
+  /* ---- ZzFX sounds: rendered to a buffer and played through the game's own buses ---- */
+  function zz(params,o){if(typeof ZZ==='undefined')return;const s=ZZ.G(...params),b=ac.createBuffer(1,Math.max(1,s.length),ZZ.R);b.getChannelData(0).set(s);
+    const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;g.gain.value=(o&&o.v)||1;src.connect(g);out(g,o&&o.pan,o&&o.bus);src.start(ac.currentTime+((o&&o.d)||0));}
+  Object.assign(S,{
+    falconCry:o=>zz([.5,.05,1800,.01,.05,.12,2,1.5,-30,0,0,0,.09,.4,0,0,0,.6,.02,0,-4000],Object.assign({v:.55},o)),
+    wings:o=>zz([.6,.3,200,.01,.02,.08,4,1,0,0,0,0,.07,10,0,0,0,.5,0,0,-1200],Object.assign({v:.7},o)),
+    flush:o=>{zz([.7,.2,300,.01,.2,.2,4,1,0,0,0,0,.06,8,0,0,0,.6,0,.5,-1500],Object.assign({v:.8},o));zz([.35,.1,700,.01,.04,.1,2,1,-8,0,0,0,0,0,0,0,0,.5],Object.assign({v:.5,d:.08},o));},
+    catchThud:o=>zz([1,.05,90,0,.04,.25,0,1,-5,0,0,0,0,.5,0,0,0,.6,.02,0,-600],Object.assign({v:.9},o)),
+    gurgle:o=>zz([.35,.4,300,.02,.05,.15,0,1,8,0,0,0,.05,0,20,0,0,.5,0,.3,-1800],Object.assign({v:.35},o)),
+    bubble:o=>zz([.3,.3,500,.001,.01,.06,0,1,30,0,0,0,0,0,0,0,0,.5,0,0,0],Object.assign({v:.35},o)),
+    whoosh:o=>zz([.4,.1,200,.08,.05,.25,4,1,4,0,0,0,0,3,0,0,0,.5,0,0,-1500],Object.assign({v:.6},o)),
+  });
   function play(name,o){if(!ready()||!S[name])return;try{S[name](o||{});}catch(err){(window.__sfxErr=window.__sfxErr||[]).push(name+': '+err.message);}}
   const names=()=>Object.keys(S);
   const VOICES={ummhilal:260,sulaiman:170,jumaa:190,mubarak:165,peddler:150,salem:140,saeed:175,rashid:160,hamad:330,mariam:280,shamsa:400,ummsaeed:235,aisha:300,zuwaina:215};
@@ -3353,9 +3690,35 @@ const SFX=(()=>{
     [0,32,64,96].forEach((s,i)=>[50,54,57].forEach(m=>Bo.push({s,i:'pad',m:m+(i===3?1:0),l:30,v:.016})));
     Object.values(TRACKS).forEach(T=>{T.at={};T.ev.forEach(e=>{(T.at[e.s]=T.at[e.s]||[]).push(e);});});
   })();
-  const mus={name:null,g:null,step:0,next:0};
+  const mus={name:null,g:null,step:0,next:0,src:null};
+  const zzBuf={};
+  // songs are rendered off the main thread, so the game never stalls; until a song is ready the usual music keeps playing
+  let zzWorker=null;const zzPending={};
+  function zzStore(id,L,R){const b=ac.createBuffer(2,Math.max(1,L.length),ZZ.R);b.getChannelData(0).set(L);b.getChannelData(1).set(R);zzBuf[id]=b;delete zzPending[id];}
+  function zzRender(id){
+    if(zzBuf[id]||zzPending[id])return;zzPending[id]=1;const S2=ZZ_SONGS[id],args=[ZZ_INST,S2.patterns,S2.seq,S2.bpm];
+    try{if(!zzWorker&&window.Worker&&window.Blob){const code=`const ZZ={R:${ZZ.R}};ZZ.G=${ZZ.G};ZZ.M=${ZZ.M};onmessage=e=>{const [id,a]=e.data,[L,R]=ZZ.M(...a),f=x=>Float32Array.from(x,v=>v||0),l=f(L),r=f(R);postMessage([id,l,r],[l.buffer,r.buffer]);};`;
+        zzWorker=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));zzWorker.onmessage=e=>{const [i,L,R]=e.data;zzStore(i,L,R);};zzWorker.onerror=()=>{zzWorker=false;const ids=Object.keys(zzPending);ids.forEach(i=>delete zzPending[i]);ids.forEach((i,k)=>setTimeout(()=>zzRender(i),k*900));};}}catch(_){zzWorker=false;}
+    if(zzWorker){zzWorker.postMessage([id,args]);return;}
+    // no workers: render in a quiet moment on the main thread
+    setTimeout(()=>{try{const [L,R]=ZZ.M(...args);zzStore(id,Float32Array.from(L,v=>v||0),Float32Array.from(R,v=>v||0));}catch(err){(window.__sfxErr=window.__sfxErr||[]).push('zzfxm: '+err.message);}},400);
+  }
+  const zzSong=id=>zzBuf[id];
+  // which ZzFXM song suits this moment, if any
+  function zzWant(){
+    if(typeof ZZ==='undefined'||typeof ZZ_SONGS==='undefined')return null;
+    if(state==='falcon'||(typeof FALC!=='undefined'&&FALC))return 'falcon';
+    if((typeof TILA_G!=='undefined'&&TILA_G)||(typeof ANBAR!=='undefined'&&ANBAR)||(typeof SWG!=='undefined'&&SWG))return 'games';
+    if((typeof IRR!=='undefined'&&IRR)||(typeof BOIL!=='undefined'&&BOIL)||scene.id==='mazraa'&&(state==='play'||state==='dialog'||state==='menu'))return 'farm';
+    if(scene.id==='village'&&!scene.interior&&typeof eidOn==='function'&&eidOn()&&hourNow()>=6&&hourNow()<20&&state!=='battle'&&!B)return 'arda';
+    return null;
+  }
+  function zzReady(){const id=zzWant();if(!id)return null;if(zzBuf[id])return id;zzRender(id);return null;}
   function musicTick(){
     let want=null,lvl=1;
+    const zw=zzReady();
+    if(!mus.pre){mus.pre=true;setTimeout(()=>{if(typeof ZZ_SONGS!=='undefined')Object.keys(ZZ_SONGS).forEach((id,i)=>setTimeout(()=>zzRender(id),i*1500));},6000);}
+    if(zw)want='z:'+zw;else
     if(state==='race'||RACE||state==='bull'||BULL){want='race';}
     else if(state==='dive'||DIVE){want='wadi';}
     else if(state==='battle'||(state==='fade'&&B)){want=B&&B.ended?null:B&&B.boss?'boss':'battle';}
@@ -3366,12 +3729,15 @@ const SFX=(()=>{
     else if(scene.area)want=scene.music;
     else{want=nightAmount()>.6&&!scene.interior?'night':'village';if(scene.interior)lvl=.55;}
     if(want!==mus.name){
-      if(mus.g){const og=mus.g;og.gain.setTargetAtTime(.0001,ac.currentTime,.35);setTimeout(()=>{try{og.disconnect();}catch(_){}} ,2500);}
+      if(mus.g){const og=mus.g,os=mus.src;og.gain.setTargetAtTime(.0001,ac.currentTime,.35);setTimeout(()=>{try{if(os)os.stop();og.disconnect();}catch(_){}} ,2500);}
+      mus.src=null;
       mus.name=want;mus.g=null;
-      if(want){mus.g=ac.createGain();mus.g.gain.value=.0001;mus.g.connect(musicBus);mus.g.gain.setTargetAtTime(lvl,ac.currentTime+.05,.5);mus.step=0;mus.next=ac.currentTime+.12;}
+      if(want){mus.g=ac.createGain();mus.g.gain.value=.0001;mus.g.connect(musicBus);mus.g.gain.setTargetAtTime(lvl,ac.currentTime+.05,.5);mus.step=0;mus.next=ac.currentTime+.12;
+        if(want.startsWith('z:')){try{const s=ac.createBufferSource();s.buffer=zzSong(want.slice(2));s.loop=true;const k=ac.createGain();k.gain.value=.55;s.connect(k);k.connect(mus.g);s.start(ac.currentTime+.08);mus.src=s;}catch(err){(window.__sfxErr=window.__sfxErr||[]).push('zzfxm: '+err.message);}}}
     }
     if(!mus.name)return;
     mus.g.gain.setTargetAtTime(lvl,ac.currentTime,.4);
+    if(mus.name.startsWith('z:'))return;
     const T=TRACKS[mus.name],sd=60/T.bpm/4;
     while(mus.next<ac.currentTime+.3){
       const evs=T.at[mus.step%T.len];
@@ -8412,12 +8778,12 @@ function falconPress(){
 function falconRelease(){
   const F=FALC;F.phase='chase';F.rel=time;const b=F.bird;b.v=9;b.yaw=Math.atan2(F.prey.x,F.prey.z)*.6;
   if(F.early){F.t=1.5;F.prey.up=true;F.prey.v=F.c.v*.7;}
-  SFX.play('swing');buzz(15);
+  SFX.play('falconCry');SFX.play('wings');buzz(15);
 }
 function falconTick(dt){
   const F=FALC;if(!F)return;const k=time-F.t0,b=F.bird,p=F.prey;
   b.flap+=dt*(b.stoop?2:b.v<12?7:4.5);p.flap+=dt*(p.up?6:0);
-  if(F.phase==='ready'){if(k>F.flushAt){F.phase='flush';F.flushT=time;p.up=true;p.v=F.c.v*.55;SFX.play('swing');falcMsg(F.c.prey==='pigeon'?'طارت الحمامة!':'طارت الحبارى!','أطلق الصقر الآن');}}
+  if(F.phase==='ready'){if(k>F.flushAt){F.phase='flush';F.flushT=time;p.up=true;p.v=F.c.v*.55;SFX.play('flush');falcMsg(F.c.prey==='pigeon'?'طارت الحمامة!':'طارت الحبارى!','أطلق الصقر الآن');}}
   else if(F.phase==='flush'){F.t+=dt;if(time-F.flushT>2.4){falcMsg('تأخرت','أطلقه عامر بدالك');falconRelease();}}
   if(F.phase==='flush'||F.phase==='chase')preyFly(dt);
   if(F.phase==='chase'){
@@ -8426,7 +8792,7 @@ function falconTick(dt){
     // a light pull toward the prey, so a thumb on a phone is enough
     turn+=clamp(angDiff(want,b.yaw)*1.2,-.45,.45);
     b.yaw+=clamp(turn,-st.turn*1.2,st.turn*1.2)*dt;
-    b.stoop=fishHold&&!b.tired;
+    {const was=b.stoop;b.stoop=fishHold&&!b.tired;if(b.stoop&&!was)SFX.play('wings',{v:.5});}
     if(b.stoop){b.sta-=30*dt/st.sta;if(b.sta<=0){b.sta=0;b.tired=true;falcMsg('تعب الصقر','دعه يطير حتى يرتاح');SFX.play('grunt');}}
     else{b.sta=Math.min(100,b.sta+(b.tired?16:11)*dt);if(b.tired&&b.sta>35)b.tired=false;}
     const tv=b.stoop?st.stoop:b.tired?st.cruise*.8:st.cruise;b.v+=clamp(tv-b.v,-10*dt,(b.stoop?16:7)*dt);
@@ -8453,7 +8819,7 @@ function preyFly(dt){
   if(F.phase==='chase'&&dist<7&&p.jinkCool<=0){p.jinkCool=1.5;if(Math.random()<c.dodge){const s=Math.random()<.5?-1:1;p.yaw+=s*(1.3+Math.random()*.5);p.goal=p.yaw;p.v+=4;falcMsg('راوغت!','');SFX.play('swing');}}
   p.x+=Math.sin(p.yaw)*p.v*dt;p.z+=Math.cos(p.yaw)*p.v*dt;
 }
-function falconCatch(){const F=FALC;F.phase='caught';F.caughtT=time;F.res=F.t;SFX.play('hit');buzz(30);falcMsg('صادها!',fsec(F.t));}
+function falconCatch(){const F=FALC;F.phase='caught';F.caughtT=time;F.res=F.t;SFX.play('catchThud');SFX.play('falconCry',{d:.25});buzz(30);falcMsg('صادها!',fsec(F.t));}
 function falconLose(why){const F=FALC;F.phase='lost';F.lostT=time;F.res=null;SFX.play('cancel');falcMsg(why,'رجع الصقر بدون صيد');}
 function falconFinish(){
   const F=FALC,id=F.id,f=myFalcon();F.phase='done';F.doneT=time;
@@ -8629,6 +8995,7 @@ function swingTick(dt){
   const g=9.8/SWING_L;
   for(let i=0;i<4;i++){const h=dt/4;S.w+=(-g*Math.sin(S.th)-.12*S.w)*h;S.th+=S.w*h;}
   S.th=clamp(S.th,-1.55,1.55);
+  if(Math.sign(S.th)!==Math.sign(S.lastTh||0)&&Math.abs(S.w)>1.2)SFX.play('whoosh',{v:Math.min(1,Math.abs(S.w)/4)});S.lastTh=S.th;
   const deg=Math.abs(S.th)*180/Math.PI;if(deg>S.best)S.best=deg;
   if(time-S.t0>SWING_TIME){S.phase='done';S.doneT=time;swingFinish();}
 }
@@ -8798,6 +9165,7 @@ function irrTick(dt){
   const I=IRR;if(!I)return;
   if(I.phase==='count'){if(time-I.t0>1.6){I.phase='flow';I.t0=time;SFX.play('go');}return;}
   if(I.phase==='done')return;
+  if(time-(I.gT||0)>.45){I.gT=time;SFX.play('gurgle',{pan:-.3+Math.random()*.6});}
   const q=Math.min(I.water,IRR_RATE*dt);I.water-=q;if(I.cur<I.fill.length)I.fill[I.cur]+=q;
   if(I.water<=1e-4||I.cur>=I.fill.length)irrFinish();
 }
@@ -8924,6 +9292,7 @@ function boilTick(dt){
   // the fire grows while you feed it fronds and dies down by itself; the water follows slowly
   B2.fire=clamp(B2.fire+(fishHold?.5:-.16)*dt,0,1.1);B2.heat+=(B2.fire-B2.heat)*Math.min(1,dt*.75);
   if(B2.heat>=BOIL_BAND[0]&&B2.heat<=BOIL_BAND[1])B2.cooked+=dt;
+  if(B2.heat>.45&&Math.random()<dt*(B2.heat-.4)*14)SFX.play('bubble',{pan:(Math.random()-.5)*.5});
   if(B2.heat>BOIL_BURN){B2.burn+=dt;if(time-B2.msgT>1.4){B2.msgT=time;SFX.play('error');}}
   if(B2.cooked>=BOIL_NEED||time-B2.t0>BOIL_MAX)boilFinish();
 }

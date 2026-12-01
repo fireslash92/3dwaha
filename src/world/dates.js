@@ -82,6 +82,7 @@ function boilTick(dt){
   // the fire grows while you feed it fronds and dies down by itself; the water follows slowly
   B2.fire=clamp(B2.fire+(fishHold?.5:-.16)*dt,0,1.1);B2.heat+=(B2.fire-B2.heat)*Math.min(1,dt*.75);
   if(B2.heat>=BOIL_BAND[0]&&B2.heat<=BOIL_BAND[1])B2.cooked+=dt;
+  if(B2.heat>.45&&Math.random()<dt*(B2.heat-.4)*14)SFX.play('bubble',{pan:(Math.random()-.5)*.5});
   if(B2.heat>BOIL_BURN){B2.burn+=dt;if(time-B2.msgT>1.4){B2.msgT=time;SFX.play('error');}}
   if(B2.cooked>=BOIL_NEED||time-B2.t0>BOIL_MAX)boilFinish();
 }

@@ -139,6 +139,18 @@ const SFX=(()=>{
     grunt:o=>{const v=.06*(o.vol??1);tone({f:110,f2:78,type:'sawtooth',lp:520,a:.04,dur:.45,v,pan:o.pan});noise({type:'lowpass',f:500,a:.04,dur:.3,v:v*.6,pan:o.pan});},
     defeat:()=>arp([392,349,311,262],.28,{type:'triangle',lp:1600,dur:.5,v:.08}),
   };
+  /* ---- ZzFX sounds: rendered to a buffer and played through the game's own buses ---- */
+  function zz(params,o){if(typeof ZZ==='undefined')return;const s=ZZ.G(...params),b=ac.createBuffer(1,Math.max(1,s.length),ZZ.R);b.getChannelData(0).set(s);
+    const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;g.gain.value=(o&&o.v)||1;src.connect(g);out(g,o&&o.pan,o&&o.bus);src.start(ac.currentTime+((o&&o.d)||0));}
+  Object.assign(S,{
+    falconCry:o=>zz([.5,.05,1800,.01,.05,.12,2,1.5,-30,0,0,0,.09,.4,0,0,0,.6,.02,0,-4000],Object.assign({v:.55},o)),
+    wings:o=>zz([.6,.3,200,.01,.02,.08,4,1,0,0,0,0,.07,10,0,0,0,.5,0,0,-1200],Object.assign({v:.7},o)),
+    flush:o=>{zz([.7,.2,300,.01,.2,.2,4,1,0,0,0,0,.06,8,0,0,0,.6,0,.5,-1500],Object.assign({v:.8},o));zz([.35,.1,700,.01,.04,.1,2,1,-8,0,0,0,0,0,0,0,0,.5],Object.assign({v:.5,d:.08},o));},
+    catchThud:o=>zz([1,.05,90,0,.04,.25,0,1,-5,0,0,0,0,.5,0,0,0,.6,.02,0,-600],Object.assign({v:.9},o)),
+    gurgle:o=>zz([.35,.4,300,.02,.05,.15,0,1,8,0,0,0,.05,0,20,0,0,.5,0,.3,-1800],Object.assign({v:.35},o)),
+    bubble:o=>zz([.3,.3,500,.001,.01,.06,0,1,30,0,0,0,0,0,0,0,0,.5,0,0,0],Object.assign({v:.35},o)),
+    whoosh:o=>zz([.4,.1,200,.08,.05,.25,4,1,4,0,0,0,0,3,0,0,0,.5,0,0,-1500],Object.assign({v:.6},o)),
+  });
   function play(name,o){if(!ready()||!S[name])return;try{S[name](o||{});}catch(err){(window.__sfxErr=window.__sfxErr||[]).push(name+': '+err.message);}}
   const names=()=>Object.keys(S);
   const VOICES={ummhilal:260,sulaiman:170,jumaa:190,mubarak:165,peddler:150,salem:140,saeed:175,rashid:160,hamad:330,mariam:280,shamsa:400,ummsaeed:235,aisha:300,zuwaina:215};
@@ -231,9 +243,35 @@ const SFX=(()=>{
     [0,32,64,96].forEach((s,i)=>[50,54,57].forEach(m=>Bo.push({s,i:'pad',m:m+(i===3?1:0),l:30,v:.016})));
     Object.values(TRACKS).forEach(T=>{T.at={};T.ev.forEach(e=>{(T.at[e.s]=T.at[e.s]||[]).push(e);});});
   })();
-  const mus={name:null,g:null,step:0,next:0};
+  const mus={name:null,g:null,step:0,next:0,src:null};
+  const zzBuf={};
+  // songs are rendered off the main thread, so the game never stalls; until a song is ready the usual music keeps playing
+  let zzWorker=null;const zzPending={};
+  function zzStore(id,L,R){const b=ac.createBuffer(2,Math.max(1,L.length),ZZ.R);b.getChannelData(0).set(L);b.getChannelData(1).set(R);zzBuf[id]=b;delete zzPending[id];}
+  function zzRender(id){
+    if(zzBuf[id]||zzPending[id])return;zzPending[id]=1;const S2=ZZ_SONGS[id],args=[ZZ_INST,S2.patterns,S2.seq,S2.bpm];
+    try{if(!zzWorker&&window.Worker&&window.Blob){const code=`const ZZ={R:${ZZ.R}};ZZ.G=${ZZ.G};ZZ.M=${ZZ.M};onmessage=e=>{const [id,a]=e.data,[L,R]=ZZ.M(...a),f=x=>Float32Array.from(x,v=>v||0),l=f(L),r=f(R);postMessage([id,l,r],[l.buffer,r.buffer]);};`;
+        zzWorker=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));zzWorker.onmessage=e=>{const [i,L,R]=e.data;zzStore(i,L,R);};zzWorker.onerror=()=>{zzWorker=false;const ids=Object.keys(zzPending);ids.forEach(i=>delete zzPending[i]);ids.forEach((i,k)=>setTimeout(()=>zzRender(i),k*900));};}}catch(_){zzWorker=false;}
+    if(zzWorker){zzWorker.postMessage([id,args]);return;}
+    // no workers: render in a quiet moment on the main thread
+    setTimeout(()=>{try{const [L,R]=ZZ.M(...args);zzStore(id,Float32Array.from(L,v=>v||0),Float32Array.from(R,v=>v||0));}catch(err){(window.__sfxErr=window.__sfxErr||[]).push('zzfxm: '+err.message);}},400);
+  }
+  const zzSong=id=>zzBuf[id];
+  // which ZzFXM song suits this moment, if any
+  function zzWant(){
+    if(typeof ZZ==='undefined'||typeof ZZ_SONGS==='undefined')return null;
+    if(state==='falcon'||(typeof FALC!=='undefined'&&FALC))return 'falcon';
+    if((typeof TILA_G!=='undefined'&&TILA_G)||(typeof ANBAR!=='undefined'&&ANBAR)||(typeof SWG!=='undefined'&&SWG))return 'games';
+    if((typeof IRR!=='undefined'&&IRR)||(typeof BOIL!=='undefined'&&BOIL)||scene.id==='mazraa'&&(state==='play'||state==='dialog'||state==='menu'))return 'farm';
+    if(scene.id==='village'&&!scene.interior&&typeof eidOn==='function'&&eidOn()&&hourNow()>=6&&hourNow()<20&&state!=='battle'&&!B)return 'arda';
+    return null;
+  }
+  function zzReady(){const id=zzWant();if(!id)return null;if(zzBuf[id])return id;zzRender(id);return null;}
   function musicTick(){
     let want=null,lvl=1;
+    const zw=zzReady();
+    if(!mus.pre){mus.pre=true;setTimeout(()=>{if(typeof ZZ_SONGS!=='undefined')Object.keys(ZZ_SONGS).forEach((id,i)=>setTimeout(()=>zzRender(id),i*1500));},6000);}
+    if(zw)want='z:'+zw;else
     if(state==='race'||RACE||state==='bull'||BULL){want='race';}
     else if(state==='dive'||DIVE){want='wadi';}
     else if(state==='battle'||(state==='fade'&&B)){want=B&&B.ended?null:B&&B.boss?'boss':'battle';}
@@ -244,12 +282,15 @@ const SFX=(()=>{
     else if(scene.area)want=scene.music;
     else{want=nightAmount()>.6&&!scene.interior?'night':'village';if(scene.interior)lvl=.55;}
     if(want!==mus.name){
-      if(mus.g){const og=mus.g;og.gain.setTargetAtTime(.0001,ac.currentTime,.35);setTimeout(()=>{try{og.disconnect();}catch(_){}} ,2500);}
+      if(mus.g){const og=mus.g,os=mus.src;og.gain.setTargetAtTime(.0001,ac.currentTime,.35);setTimeout(()=>{try{if(os)os.stop();og.disconnect();}catch(_){}} ,2500);}
+      mus.src=null;
       mus.name=want;mus.g=null;
-      if(want){mus.g=ac.createGain();mus.g.gain.value=.0001;mus.g.connect(musicBus);mus.g.gain.setTargetAtTime(lvl,ac.currentTime+.05,.5);mus.step=0;mus.next=ac.currentTime+.12;}
+      if(want){mus.g=ac.createGain();mus.g.gain.value=.0001;mus.g.connect(musicBus);mus.g.gain.setTargetAtTime(lvl,ac.currentTime+.05,.5);mus.step=0;mus.next=ac.currentTime+.12;
+        if(want.startsWith('z:')){try{const s=ac.createBufferSource();s.buffer=zzSong(want.slice(2));s.loop=true;const k=ac.createGain();k.gain.value=.55;s.connect(k);k.connect(mus.g);s.start(ac.currentTime+.08);mus.src=s;}catch(err){(window.__sfxErr=window.__sfxErr||[]).push('zzfxm: '+err.message);}}}
     }
     if(!mus.name)return;
     mus.g.gain.setTargetAtTime(lvl,ac.currentTime,.4);
+    if(mus.name.startsWith('z:'))return;
     const T=TRACKS[mus.name],sd=60/T.bpm/4;
     while(mus.next<ac.currentTime+.3){
       const evs=T.at[mus.step%T.len];

@@ -112,6 +112,7 @@ function irrTick(dt){
   const I=IRR;if(!I)return;
   if(I.phase==='count'){if(time-I.t0>1.6){I.phase='flow';I.t0=time;SFX.play('go');}return;}
   if(I.phase==='done')return;
+  if(time-(I.gT||0)>.45){I.gT=time;SFX.play('gurgle',{pan:-.3+Math.random()*.6});}
   const q=Math.min(I.water,IRR_RATE*dt);I.water-=q;if(I.cur<I.fill.length)I.fill[I.cur]+=q;
   if(I.water<=1e-4||I.cur>=I.fill.length)irrFinish();
 }

@@ -103,6 +103,7 @@ function glFalcon(){
   const pd=F.phase==='ready';GLF.prey.root.setEnabled(!pd||true);
   if(pd)poseFlier(GLF.prey,p.x,.35,p.z,p.yaw,0,0,0,0,false);
   else poseFlier(GLF.prey,p.x,p.y,p.z,p.yaw,gone?0:-.05,0,p.flap,gone?.2:1,false);
+  if(F.phase==='caught'&&!F.puffed){F.puffed=true;const at=V3(p.x*FU,1,GLF.Z0+p.z*FU);GLF.own.push(glPuff(at,{n:60,burst:50,box:6,c1:[.86,.74,.56,.7],size:[8,20],life:[.6,1.3],power:[10,26],spread:1,grav:-4}),glPuff(at.add(V3(0,6,0)),{n:20,burst:16,box:3,tex:'spark',c1:[.96,.9,.78,1],size:[3,6],life:[.8,1.6],power:[8,18],spread:1.2,grav:-10}));}
   // camera: beside the perch looking down the field, then chasing behind the falcon
   let pos,tgt;
   if(perched){pos=V3(-26,34,Z0-70);tgt=V3(p.x*FU*.35,10,Z0+p.z*FU*.35);if(F.phase==='flush'){tgt=V3(p.x*FU*.6,p.y*FU*.5+12,Z0+p.z*FU*.6);}}

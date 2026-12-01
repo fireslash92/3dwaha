@@ -7,7 +7,10 @@
 let last=performance.now();
 function frame(now){
   const raw=now-last,dt=Math.min(.05,Math.max(0,raw/1000));last=now;autoQTick(raw);
+  // tell Babylon a frame began and ended: it measures frame time there, and particles and animations move by it
+  const bjs=GL.ok&&GL.engine;if(bjs)GL.engine.beginFrame();
   update(dt);render();drawTransition();SFX.tick(dt);drawMini();
+  if(bjs)GL.engine.endFrame();
   requestAnimationFrame(frame);
 }
 function start(data){

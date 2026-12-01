@@ -67,6 +67,7 @@
  "src/battle/monster-art2.js",
  "src/battle/monster-art3.js",
  "src/battle/monster-art4.js",
+ "src/gl/bjs-assets.js",
  "src/gl/engine.js",
  "src/gl/look.js",
  "src/gl/builders.js",

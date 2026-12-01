@@ -91,7 +91,7 @@ function bossExtras(m,def,e){
     const rim=MB().CreateTorus('rim',{diameter:84,thickness:4,tessellation:28},sc);rim.material=m.eyeMat;rim.parent=disc;rim.rotation.x=Math.PI/2;}
   if(def.blade){const bm=new BABYLON.StandardMaterial('bblade',sc);bm.disableLighting=true;bm.emissiveColor=new BABYLON.Color3(1,.36,.36);bm.alpha=.92;m.bladeMat=bm;
     const bl=MB().CreateCylinder('blade',{height:90,diameterTop:0,diameterBottom:8,tessellation:4},sc);bl.material=bm;bl.parent=m.limbs[0];bl.position.set(14,-82,0);bl.rotation.z=-.35;}
-  if(def.flame&&glQuality()){const ps=new BABYLON.ParticleSystem('flame',GL.coarse?40:80,sc);ps.particleTexture=GL.glowTex;ps.emitter=m.lift;ps.minEmitBox=V3(-20,0,-20);ps.maxEmitBox=V3(20,30,20);
+  if(def.flame&&glQuality()){const ps=new BABYLON.ParticleSystem('flame',GL.coarse?40:80,sc);ps.particleTexture=glBjsTex('flare');ps.emitter=m.lift;ps.minEmitBox=V3(-20,0,-20);ps.maxEmitBox=V3(20,30,20);
     ps.direction1=V3(-4,30,-4);ps.direction2=V3(4,60,4);ps.minLifeTime=.4;ps.maxLifeTime=.8;ps.minSize=14;ps.maxSize=30;ps.emitRate=GL.coarse?40:80;ps.blendMode=BABYLON.ParticleSystem.BLENDMODE_ADD;
     const c=col3(def.flame);ps.color1=new BABYLON.Color4(c.r,c.g,c.b,1);ps.color2=new BABYLON.Color4(1,.85,.4,1);ps.colorDead=new BABYLON.Color4(c.r*.5,c.g*.3,0,0);ps.start();m.ps=ps;}
 }

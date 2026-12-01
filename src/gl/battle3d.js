@@ -148,13 +148,14 @@ function warScenery(geo,R,Z0){
 }
 function warSmoke(Z0){
   const s=GL.scene,L=WAR_LOOK[ARENA_RUN.id]||WAR_LOOK.plain,c=L.smoke.split(',').map(v=>v/255);
+  if(typeof BJS_TEX!=='undefined')GLB.smokeTex=glBjsTex('cloud');
   if(!GLB.smokeTex){const t=new BABYLON.DynamicTexture('smoke',{width:64,height:64},s,false),g=t.getContext(),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);t.update();t.hasAlpha=true;GLB.smokeTex=t;}
   [-520,-220,240,560].forEach((x,i)=>{
     const ps=new BABYLON.ParticleSystem('smoke'+i,GL.coarse?40:70,s);ps.particleTexture=GLB.smokeTex;ps.emitter=V3(x,6,Z0+300+i*20);ps.minEmitBox=V3(-10,0,-10);ps.maxEmitBox=V3(10,0,10);
     ps.direction1=V3(8,40,0);ps.direction2=V3(22,60,4);ps.gravity=V3(6,0,0);ps.minLifeTime=4;ps.maxLifeTime=6.5;ps.minSize=40;ps.maxSize=90;ps.emitRate=GL.coarse?8:14;
     ps.color1=new BABYLON.Color4(c[0],c[1],c[2],.5);ps.color2=new BABYLON.Color4(c[0]*1.1,c[1]*1.1,c[2]*1.1,.4);ps.colorDead=new BABYLON.Color4(c[0],c[1],c[2],0);ps.blendMode=BABYLON.ParticleSystem.BLENDMODE_STANDARD;
     ps.preWarmCycles=200;ps.start();GLB.own.push(ps);
-    const fire=new BABYLON.ParticleSystem('fire'+i,30,s);fire.particleTexture=GL.glowTex;fire.emitter=V3(x,4,Z0+300+i*20);fire.minEmitBox=V3(-8,0,-8);fire.maxEmitBox=V3(8,0,8);fire.direction1=V3(-2,14,0);fire.direction2=V3(2,26,0);
+    const fire=new BABYLON.ParticleSystem('fire'+i,30,s);fire.particleTexture=glBjsTex('flare');fire.emitter=V3(x,4,Z0+300+i*20);fire.minEmitBox=V3(-8,0,-8);fire.maxEmitBox=V3(8,0,8);fire.direction1=V3(-2,14,0);fire.direction2=V3(2,26,0);
     fire.minLifeTime=.5;fire.maxLifeTime=1;fire.minSize=12;fire.maxSize=26;fire.emitRate=24;fire.blendMode=BABYLON.ParticleSystem.BLENDMODE_ADD;fire.color1=new BABYLON.Color4(1,.6,.2,1);fire.color2=new BABYLON.Color4(1,.4,.1,1);fire.colorDead=new BABYLON.Color4(.6,.2,0,0);fire.start();GLB.own.push(fire);
   });
 }

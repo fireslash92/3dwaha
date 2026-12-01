@@ -17,13 +17,14 @@ function dates3D(){
   const fmat=new BABYLON.StandardMaterial('potfire',GL.scene);fmat.emissiveColor=new BABYLON.Color3(1,.55,.15);fmat.disableLighting=true;fmat.alpha=.9;GL.ownMats.push(fmat);
   const flames=[0,1,2].map(i=>{const f=MB().CreateCylinder('fl',{height:14,diameterTop:0,diameterBottom:9,tessellation:6},GL.scene);f.material=fmat;f.position.set(x+(i-1)*6,7,z+(i%2?3:-3));W3.own.push(f);return f;});
   const smat=new BABYLON.StandardMaterial('steam',GL.scene);smat.diffuseColor=new BABYLON.Color3(1,1,1);smat.emissiveColor=new BABYLON.Color3(.7,.7,.7);smat.alpha=.4;GL.ownMats.push(smat);
-  const puffs=[0,1,2,3,4].map(i=>{const p=MB().CreateSphere('puff',{diameter:10,segments:5},GL.scene);p.material=smat;W3.own.push(p);return p;});
+  const steam=glPuff(V3(x,30,z),{box:8,c1:[1,1,1,.42],size:[10,22],life:[1,2],dir:[0,1,0],spread:.25,power:[10,18],grav:3,rate:0});W3.own.push(steam);
   const dmat=GL.mats.people,dried=dynMesh((()=>{const a=[],R=mulberry(31);for(let i=0;i<60;i++)a.push(shp(sph(3,5),R()<.5?'#8a5a2a':'#a8793a',m.x-m.w/2+6+R()*(m.w-12),1.8,-(m.y-m.h/2+5+R()*(m.h-10)),{s:[1,.6,1.3]}));return a;})(),'dryingdates',()=>!!(farm()&&farm().dry));
+  const sparks=glPuff(V3(x,6,z),{tex:'flare',add:true,box:5,c1:[1,.62,.22,.9],c2:[1,.4,.12,.7],size:[5,11],life:[.25,.6],dir:[0,1,0],spread:.2,power:[8,16],grav:4,rate:0});W3.own.push(sparks);
   W3.dyn.push({m:pot,anim:t=>{
     const B2=typeof BOIL!=='undefined'?BOIL:null,fire=B2?B2.fire:.12,heat=B2?B2.heat:0;
     flames.forEach((f,i)=>{const s=.25+fire*1.1+Math.sin(t*13+i*2)*.12*fire;f.scaling.set(.7+fire*.6,Math.max(.1,s),.7+fire*.6);f.position.y=4+7*s;f.setEnabled(fire>.04);});
     fmat.emissiveColor.set(1,.4+fire*.3,.12);
-    puffs.forEach((p,i)=>{const k=((t*.5+i/5)%1),on=heat>.5;p.setEnabled(on);if(on){p.position.set(x+Math.sin(i*2.3+t)*6*k,30+k*42,z+Math.cos(i*1.7)*5*k);p.scaling.setAll(.6+k*1.4);}});
+    steam.emitRate=heat>.45?(heat-.4)*90:0;sparks.emitRate=fire>.06?fire*70:0;
     smat.alpha=.25+Math.max(0,heat-.5)*.6;
   }});
 }

@@ -49,6 +49,19 @@ function glShadows(){
   if(GL.casters)for(const m of GL.casters)sg.addShadowCaster(m,false);
 }
 function glCast(m){(GL.casters||(GL.casters=new Set())).add(m);GL.sg.addShadowCaster(m,false);m.onDisposeObservable.add(()=>GL.casters.delete(m));}
+// the Babylon.js particle images (BJS_TEX, CC BY 4.0), turned into textures once per scene
+function glBjsTex(k){GL.bjs=GL.bjs||{};const t=GL.bjs[k];if(t&&t.getScene()===GL.scene&&!t._isDisposed)return t;
+  if(typeof BJS_TEX==='undefined'||!BJS_TEX[k])return GL.glowTex;const tx=new BABYLON.Texture(BJS_TEX[k],GL.scene,false,true,BABYLON.Texture.TRILINEAR_SAMPLINGMODE);tx.hasAlpha=k==='cloud'||k==='spark';return GL.bjs[k]=tx;}
+// a puff of particles: smoke, dust, steam or feathers; stops by itself after `dur` seconds unless dur is 0 (keeps going)
+function glPuff(at,o={}){
+  const ps=new BABYLON.ParticleSystem('puff',o.n||(GL.coarse?24:48),GL.scene);ps.particleTexture=glBjsTex(o.tex||'cloud');ps.emitter=at;
+  const b=o.box||4;ps.minEmitBox=V3(-b,0,-b);ps.maxEmitBox=V3(b,b*.5,b);const c1=o.c1||[.95,.9,.82,.55],c2=o.c2||c1;
+  ps.color1=new BABYLON.Color4(...c1);ps.color2=new BABYLON.Color4(...c2);ps.colorDead=new BABYLON.Color4(c1[0],c1[1],c1[2],0);
+  ps.minSize=o.size?o.size[0]:6;ps.maxSize=o.size?o.size[1]:14;ps.minLifeTime=o.life?o.life[0]:.5;ps.maxLifeTime=o.life?o.life[1]:1.1;
+  const v=o.dir||[0,1,0],sp=o.spread||.6;ps.direction1=V3(v[0]-sp,v[1],v[2]-sp);ps.direction2=V3(v[0]+sp,v[1]*1.4,v[2]+sp);ps.minEmitPower=o.power?o.power[0]:6;ps.maxEmitPower=o.power?o.power[1]:14;
+  ps.gravity=V3(0,o.grav??-2,0);ps.updateSpeed=1/60;ps.emitRate=o.rate??60;ps.manualEmitCount=o.burst??-1;ps.blendMode=o.add?BABYLON.ParticleSystem.BLENDMODE_ADD:BABYLON.ParticleSystem.BLENDMODE_STANDARD;
+  ps.minAngularSpeed=-1.5;ps.maxAngularSpeed=1.5;{const s0=ps.minSize,s1=ps.maxSize;ps.addSizeGradient(0,s0*.6,s1*.6);ps.addSizeGradient(1,s0*1.6,s1*1.6);}
+  if(o.dur){ps.targetStopDuration=o.dur;ps.disposeOnStop=true;}ps.start();return ps;}
 function glGlowTexture(){
   const t=new BABYLON.DynamicTexture('glow',{width:64,height:64},GL.scene,false),g=t.getContext();
   const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,214,140,1)');gr.addColorStop(.35,'rgba(255,180,90,.5)');gr.addColorStop(1,'rgba(255,160,70,0)');

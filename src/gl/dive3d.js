@@ -8,7 +8,7 @@
    ========================================================= */
 const GLD={D:null,own:[],mats:[],oy:[],fish:[],shafts:[],diver:null,rope:null,WD:600,Z0:120000};
 const DIVE_H=340;
-function glDiveEnd(){
+function glDiveEnd(){GLD.caustics=null;
   if(!GLD.D)return;
   for(const m of GLD.own)m.dispose();for(const m of GLD.mats)m.dispose(true,true);
   if(GLD.diver)GLD.diver.root.dispose(false,false);if(GLD.rope)GLD.rope.dispose();
@@ -56,6 +56,7 @@ function glDiveBuild(){
     GLD.own.push(m);GLD.fish.push({m,y:-40-Rn()*(DIVE_H-90),z:Z0+90+Rn()*380,sp:(18+Rn()*30)*(i%2?1:-1),ph:Rn()*900,s:.7+Rn()*.9});}
   GL.matSink=sink;
   GLD.diver=diverFigure();
+  if(typeof diveCaustics==='function')diveCaustics();
   GLD.rope=MB().CreateLines('rope',{points:[V3(0,0,0),V3(0,1,0),V3(0,2,0),V3(0,3,0),V3(0,4,0),V3(0,5,0),V3(0,6,0)],updatable:true},s);GLD.rope.color=new BABYLON.Color3(.92,.87,.74);
 }
 // returns true when the dive was drawn in 3D (bubbles and the HUD are then drawn on the 2D layer here)
@@ -78,6 +79,7 @@ function glDive(){
   D.oy.forEach((o,i)=>{GLD.oy[i].setEnabled(!o.taken);});
   for(const q of GLD.fish){const span=WD*1.6+500,x=((q.ph+t*q.sp)%span+span)%span-span/2;q.m.position.set(x,q.y+Math.sin(t*1.3+q.ph)*8,q.z);q.m.rotation.y=q.sp>0?0:Math.PI;q.m.scaling.setAll(q.s);}
   GLD.shafts.forEach((m,i)=>{m.rotation.z=Math.sin(t*.4+i)*.05;m.visibility=.7+.3*Math.sin(t*.7+i*2);});
+  if(typeof diveCausticsTick==='function')diveCausticsTick(time);
   GL.scene.render();
   // 2D layer: bubbles and the HUD
   const g=ctx,dp=view.dpr,W=view.w,H=view.h;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.setTransform(dp,0,0,dp,0,0);

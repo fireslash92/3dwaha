@@ -149,6 +149,7 @@ function glWater(sc){
     const d=MB().CreateDisc('spring',{radius:1,tessellation:32},GL.scene);d.rotation.x=Math.PI/2;d.scaling.set(40,21,1);d.position.set(s.x,1.1,-(s.y-2));d.material=m;add(d);
     const c=MB().CreateGround('stream',{width:s.x-30,height:12},GL.scene);c.position.set((s.x-30)/2,1.1,-150);c.material=waterMat('#3d84a0',.6,.5);add(c);
     W3.dyn.push({m:d,vis:()=>!!P.flags.gates});W3.dyn.push({m:c,vis:()=>!!P.flags.gates});}
+  if(typeof glWaterFx==='function')try{glWaterFx(sc);}catch(err){console.warn('water fx',err);}
 }
 function glWaterTick(dt){for(const w of LOOK.water){w.tx.uOffset+=w.sp*dt*6;w.tx.vOffset+=w.sp*dt*3.6;}}
 

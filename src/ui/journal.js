@@ -18,6 +18,9 @@ function journalItems(){
   const rw=wins(P.race);
   add({id:'race',name:'سباق الهجن',where:'وادي الفلج، عند مبارك',when:'في أي وقت',open:true,unlocked:!!P.flags.ch3,lock:'يُفتح طريق الوادي في الفصل الثالث',
     prog:`فزت في ${AR(rw)} من ${AR(Object.keys(RACES).length)} سباقات${P.inv.racemedal?'، ومعك وسام الهجن':''}${typeof farmCamel==='function'&&farmCamel()?`، وتسابق بـ«${farmCamel().name}»`:''}`,done:rw/Object.keys(RACES).length});
+  {const f=typeof myFalcon==='function'&&myFalcon(),C=P.falcon?P.falcon.cups:{},cw=['hawi','mahir','kas'].filter(id=>C[id]&&C[id].won).length,today=P.falcon&&P.falcon.trainDay===dayNow();
+    add({id:'falcon',name:'الصقارة',where:'وادي الفلج، عند عامر الصقّار',when:'من السادسة صباحًا حتى الخامسة والنصف عصرًا',open:falconOpen(),unlocked:!!P.flags.ch3,lock:'يُفتح طريق الوادي في الفصل الثالث',hot:!!f&&!today&&falconOpen(),
+      prog:f?`«${f.pet}» · الأُنس ${AR(f.bond||0)} من ١٠ · فزت في ${AR(cw)} من ٣ أشواط${today?' · درّبته اليوم':' · لم تدرّبه اليوم'}`:`ما عندك صقر. الشاهين بـ${baisa(FALCONS.shaheen.price)}`,done:cw/3});}
   const lulu=placeOpen({id:'lulu'});
   add({id:'dive',name:'الغوص على اللؤلؤ',where:'مرسى اللؤلؤ، عند الغواص سعيّد',when:'في أي وقت',open:true,unlocked:lulu,lock:'زُر مرسى اللؤلؤ في الفصل السادس',
     prog:P.diveBest?`أفضل نتيجة لك ${AR(P.diveBest)}، ومعك ${AR(P.inv.pearl||0)} لؤلؤة و${AR(P.inv.dana||0)} دانة`:'لم تغص بعد'});

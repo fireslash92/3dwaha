@@ -140,6 +140,7 @@ function glBuildScene(sc){
   }
   if(typeof glWater==='function')glWater(sc);
   if(sc.area&&sc.area.plaza&&typeof festOf==='function')festDecor3D(sc);
+  if(sc.id==='wadi'&&typeof falconPerch3D==='function')falconPerch3D();
   if(sc.area)for(const f of sc.area.features||[]){if(f.kind==='bullring'&&typeof bullPen3D==='function')bullPen3D(f);if(f.kind==='farmyard'&&typeof farmYard3D==='function')farmYard3D(sc,f);}
   own.push(...geo.finish(true));
   s.fogMode=BABYLON.Scene.FOGMODE_LINEAR;
@@ -286,6 +287,7 @@ function glFrame(){
   if(GLD.D)glDiveEnd();
   if(GLBULL.B)glBullEnd();
   if(GLT.G)glTilaEnd();
+  if(GLF.F)glFalconEnd();
   GL.cam.fov=FOV;
   if(GL.shadowQ!==glQuality()){glShadows();glResize();}
   if(W3.id!==scene.id||W3.cv!==scene.ground)glBuildScene(scene);

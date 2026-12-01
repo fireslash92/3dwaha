@@ -55,6 +55,7 @@
  "src/world/town-markets.js",
  "src/world/anbar.js",
  "src/world/tila.js",
+ "src/world/falconry.js",
  "src/ui/journal.js",
  "src/battle/war-visuals.js",
  "src/battle/fx-plus.js",
@@ -76,5 +77,6 @@
  "src/gl/bull3d.js",
  "src/gl/anbar3d.js",
  "src/gl/tila3d.js",
+ "src/gl/falcon3d.js",
  "src/boot.js"
 ]

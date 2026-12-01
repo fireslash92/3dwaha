@@ -100,7 +100,7 @@ void main(){vec3 d=normalize(vDir);float up=clamp(d.y,0.0,1.0);
 // called after each scene sets its light: colours follow the clear colour the scene chose
 function glSkyTick(){
   if(!LOOK.skyMat)return;
-  const s=GL.scene,cc=s.clearColor,inside=scene.interior&&!B&&!RACE&&!DIVE&&!BULL&&!TILA_G;
+  const s=GL.scene,cc=s.clearColor,inside=scene.interior&&!B&&!RACE&&!DIVE&&!BULL&&!TILA_G&&!FALC;
   LOOK.sky.setEnabled(!inside);
   const n=scene.dark?1:Math.min(1,nightAmount()),du=duskAmount(),hz=new BABYLON.Color3(cc.r,cc.g,cc.b);
   const zen=new BABYLON.Color3(mix(mix(.36,.62,du),.03,n),mix(mix(.6,.46,du),.05,n),mix(mix(.92,.56,du),.16,n));

@@ -35,6 +35,7 @@ function act(){
   if(state==='bull'){bullPress();return;}
   if(state==='anbar'){anbarPress();return;}
   if(state==='tila'){tilaPress();return;}
+  if(state==='falcon'){falconPress();return;}
   if(state==='dive'){divePress();return;}
   if(state!=='play'||talkCooldown>0||!target)return;
   if(target.kind==='npc')openDialog(target.npc);

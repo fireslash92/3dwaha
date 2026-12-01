@@ -129,12 +129,14 @@ function poseFigure(f,x,y,dir,moving,phase,dt,t,seed=0,o){
   if(f.lids){if(t>f.blinkAt+.14)f.blinkAt=t+2+Math.random()*3.5;const b=t>f.blinkAt?1:.04;f.lids.scaling.y=b;f.lids.setEnabled(b>.05);}
 }
 function disposeFigure(f){f.root.dispose(false,false);}
-const heroLookKey=()=>(P.eq.body==='dishdasha'?'robe':'tunic')+(P.eq.head==='kumma'?'K':'');
+const heroLookKey=()=>(P.eq.body==='dishdasha'||P.eq.body==='eidrobe'?'robe':'tunic')+(P.eq.head==='kumma'||P.eq.head==='eidkumma'?'K':'')+(P.eq.body==='eidrobe'||P.eq.head==='eidkumma'?'E':'');
+const EID_KUMMA={hw:['#ffffff','#c9a046']};
 function heroFigure(){
   const k=heroLookKey();
-  if(k.startsWith('robe'))return makeFigure(Object.assign({},HERO_ROBE,{head:k.endsWith('K')?'kumma':'x',hw:HERO_KUMMA.hw,hair:HP.hair,skin:HP.skin}),'','hero');
-  if(k.endsWith('K')){ // tunic with a kumma: reuse the tunic body and hide the spikes under the cap
-    const f=makeFigure({skin:HP.skin},'tunic','hero'),cap=protoMesh(protoOf('herokumma',()=>[shp(cyl(7.4,16.6,18.6,16),HERO_KUMMA.hw[0],0,39.4,1),shp(cyl(2.4,18.9,19.1,16),HERO_KUMMA.hw[1],0,37,1),shp(cyl(5,10,16.4,14),HERO_KUMMA.hw[0],0,44,1)],false),'cap',GL.mats.people);
+  const eid=k.endsWith('E'),kum=k.includes('K');
+  if(k.startsWith('robe'))return makeFigure(Object.assign({},HERO_ROBE,eid?{tassel:'#c9a046',robe:'#ffffff'}:{},{head:kum?'kumma':'x',hw:(eid?EID_KUMMA:HERO_KUMMA).hw,hair:HP.hair,skin:HP.skin}),'','hero');
+  if(kum){ // tunic with a kumma: reuse the tunic body and hide the spikes under the cap
+    const f=makeFigure({skin:HP.skin},'tunic','hero'),cap=protoMesh(protoOf('herokumma'+(eid?'E':''),()=>[shp(cyl(7.4,16.6,18.6,16),(eid?EID_KUMMA:HERO_KUMMA).hw[0],0,39.4,1),shp(cyl(2.4,18.9,19.1,16),(eid?EID_KUMMA:HERO_KUMMA).hw[1],0,37,1),shp(cyl(5,10,16.4,14),(eid?EID_KUMMA:HERO_KUMMA).hw[0],0,44,1)],false),'cap',GL.mats.people);
     cap.parent=f.head;cap.position.y=-NECK;glCast(cap);return f;
   }
   return makeFigure({skin:HP.skin},'tunic','hero');

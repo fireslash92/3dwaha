@@ -21,6 +21,9 @@ function journalItems(){
   {const f=typeof myFalcon==='function'&&myFalcon(),C=P.falcon?P.falcon.cups:{},cw=['hawi','mahir','kas'].filter(id=>C[id]&&C[id].won).length,today=P.falcon&&P.falcon.trainDay===dayNow();
     add({id:'falcon',name:'الصقارة',where:'وادي الفلج، عند عامر الصقّار',when:'من السادسة صباحًا حتى الخامسة والنصف عصرًا',open:falconOpen(),unlocked:!!P.flags.ch3,lock:'يُفتح طريق الوادي في الفصل الثالث',hot:!!f&&!today&&falconOpen(),
       prog:f?`«${f.pet}» · الأُنس ${AR(f.bond||0)} من ١٠ · فزت في ${AR(cw)} من ٣ أشواط${today?' · درّبته اليوم':' · لم تدرّبه اليوم'}`:`ما عندك صقر. الشاهين بـ${baisa(FALCONS.shaheen.price)}`,done:cw/3});}
+  {const today=eidOn(),R=P.eid&&P.eid.day===dayNow()?P.eid:null,got=R?EIDIYA.filter(e=>R.eidiya[e[0]]).length:0,k=today?0:eidNext();
+    add({id:'eid',name:'العيد في عين الوادي',where:'ساحة النافورة وبيوت القرية',when:'كل أربعة عشر يومًا: العرضة صباحًا، والمريحانة حتى المغرب',open:today,unlocked:chapterDone,lock:'بعد الفصل الأول',hot:today,
+      prog:today?`اليوم عيد! جمعت العيدية من ${AR(got)} من ${AR(EIDIYA.length)}${R&&R.halwa?'، وأكلت حلوى العيد':''}${R&&R.best?` · المريحانة ${AR(R.best)}°`:''}`:`العيد بعد ${AR(k)} ${k===1?'يوم':'أيام'}`,done:today?got/EIDIYA.length:null});}
   const lulu=placeOpen({id:'lulu'});
   add({id:'dive',name:'الغوص على اللؤلؤ',where:'مرسى اللؤلؤ، عند الغواص سعيّد',when:'في أي وقت',open:true,unlocked:lulu,lock:'زُر مرسى اللؤلؤ في الفصل السادس',
     prog:P.diveBest?`أفضل نتيجة لك ${AR(P.diveBest)}، ومعك ${AR(P.inv.pearl||0)} لؤلؤة و${AR(P.inv.dana||0)} دانة`:'لم تغص بعد'});

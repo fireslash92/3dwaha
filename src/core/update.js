@@ -77,6 +77,7 @@ function update(dt){
   if(state==='bull'||BULL){bullTick(dt);return;}
   if(state==='tila'||TILA_G){tilaTick(dt);return;}
   if(state==='falcon'||FALC){falconTick(dt);return;}
+  if(state==='swing'||SWG){swingTick(dt);return;}
   if(state==='dive'||DIVE){diveTick(dt);return;}
   lifeTick(dt);weatherTick(dt);puddleFeel(dt);fishTick(dt);achTick(dt);marketTick(dt);chapter5Tick();farmTick();anbarSync();
   for(const n of NPCS)if(n.route&&n.route.length&&n.scene!==scene.id)walkRoute(n,dt);

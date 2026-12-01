@@ -12,13 +12,13 @@ function drawHero(g,x,y,dir,phase,moving,t,blink){
   g.fillStyle='rgba(35,22,10,.32)';ell(g,0,0,9,3.4);g.fill();
   if(dir==='left')g.scale(-1,1);
   g.translate(0,-bob);
-  const side=dir==='left'||dir==='right',robe=P.eq.body==='dishdasha',kumma=P.eq.head==='kumma';
+  const side=dir==='left'||dir==='right',robe=P.eq.body==='dishdasha'||P.eq.body==='eidrobe',kumma=P.eq.head==='kumma'||P.eq.head==='eidkumma';
   if(robe){heroRobe(g,side?'side':dir==='up'?'up':'down',sw);HO=true;}
   if(side)heroSide(g,sw,moving,t,blink);
   else if(dir==='up')heroBack(g,sw,moving,t);
   else heroFront(g,sw,moving,t,blink);
   HO=false;
-  if(kumma)headwear(g,HERO_KUMMA,-31.5,side?.4:0);
+  if(kumma)headwear(g,P.eq.head==='eidkumma'?{head:'kumma',hw:['#ffffff','#c9a046']}:HERO_KUMMA,-31.5,side?.4:0);
   g.restore();
 }
 let HO=false; // draw only the head (body comes from the dishdasha)

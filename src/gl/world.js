@@ -79,7 +79,7 @@ function glDisposeScene(){
   for(const f of W3.people.values())disposeFigure(f);
   if(W3.fol){disposeFigure(W3.fol);W3.fol=null;}
   for(const l of W3.live){l.mesh.dispose();}
-  W3.own=[];W3.bills=[];W3.live=[];W3.dyn=[];GL.ownMats=[];if(typeof LOOK!=='undefined')LOOK.water=[];GL.matSink=GL.ownMats;W3.people.clear();W3.fountain=null;BILLKEY.clear();
+  W3.own=[];W3.bills=[];W3.live=[];W3.dyn=[];GL.ownMats=[];if(typeof LOOK!=='undefined')LOOK.water=[];GL.matSink=GL.ownMats;W3.people.clear();W3.fountain=null;W3.swing=null;BILLKEY.clear();
 }
 function glBuildScene(sc){
   glDisposeScene();
@@ -141,6 +141,7 @@ function glBuildScene(sc){
   if(typeof glWater==='function')glWater(sc);
   if(sc.area&&sc.area.plaza&&typeof festOf==='function')festDecor3D(sc);
   if(sc.id==='wadi'&&typeof falconPerch3D==='function')falconPerch3D();
+  if(sc.id==='village'&&typeof eidDecor3D==='function')eidDecor3D();
   if(sc.area)for(const f of sc.area.features||[]){if(f.kind==='bullring'&&typeof bullPen3D==='function')bullPen3D(f);if(f.kind==='farmyard'&&typeof farmYard3D==='function')farmYard3D(sc,f);}
   own.push(...geo.finish(true));
   s.fogMode=BABYLON.Scene.FOGMODE_LINEAR;
@@ -186,11 +187,14 @@ function glPeople(dt,t){
     seen.add(n.id);f.root.setEnabled(true);
     const near=!n.moving&&state!=='title'&&Math.hypot(hero.x-n.x,hero.y-n.y)<95;
     poseFigure(f,n.x,n.y,n.dir,n.moving,n.phase,dt,t,n.x,tn===n?{look:hero,talk:true}:near?{look:hero}:null);
+    if(n.dance&&typeof eidDance==='function')eidDance(f,n,t);
   }
   for(const [id,f] of W3.people)if(!seen.has(id))f.root.setEnabled(false);
   const fo=follower();
   if(fo){if(!W3.fol){W3.fol=makeFigure(LOOKS.aisha,'','follower');W3.fol.yaw=DIR_YAW[fo.dir]||0;}W3.fol.root.setEnabled(true);poseFigure(W3.fol,fo.x,fo.y,fo.dir,hero.moving,hero.phase*.9,dt,t,3);}
   else if(W3.fol)W3.fol.root.setEnabled(false);
+  if(typeof SWG!=='undefined'&&SWG)glSwingPose();
+  else if(W3.hero.root.rotation.x){W3.hero.root.rotation.x=0;W3.hero.armL.rotation.z=-.1;}
 }
 
 /* ---------- light: sun, sky, night, lamps ---------- */
@@ -276,6 +280,7 @@ function glOverlay(t){
   if(view.overlay)g.drawImage(view.overlay,0,0,view.w,view.h);
   drawFishUI(g);
   if(ANBAR){anbarAimLine(g);g.setTransform(view.dpr,0,0,view.dpr,0,0);drawAnbarHud(g);}
+  if(SWG){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawSwingHud(g,view.w,view.h);}
 }
 
 /* ---------- one frame ---------- */

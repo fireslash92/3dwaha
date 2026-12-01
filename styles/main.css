@@ -100,7 +100,7 @@ body{
 }
 @keyframes dlgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .portrait{
-  flex:0 0 auto;width:66px;height:66px;border-radius:14px;overflow:hidden;
+  flex:0 0 auto;width:84px;height:84px;border-radius:14px;overflow:hidden;
   border:2px solid var(--line);background:#e9cf9c;box-shadow:inset 0 0 0 2px #fff3dc;
 }
 #portrait{width:100%;height:100%;display:block}
@@ -317,7 +317,7 @@ button.row{cursor:pointer}
   .dlg-body{gap:2px}
   #dlgText{font-size:16px;line-height:1.8;min-height:1.8em}
   #dlgNext{min-height:40px}
-  .portrait{width:58px;height:58px}
+  .portrait{width:70px;height:70px}
   #stickBase{width:112px;height:112px;margin:-56px 0 0 -56px}
   #actBtn{width:80px;height:80px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}
 }

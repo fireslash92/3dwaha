@@ -104,7 +104,7 @@ function drawBubble(g,tg,t){
   else{g.fillStyle='#a9472a';const s=tg.kind==='door'?1:-1,c=by-2;poly(g,[x,c-5*s,x+5,c+.5*s,x+2,c+.5*s,x+2,c+5*s,x-2,c+5*s,x-2,c+.5*s,x-5,c+.5*s]);}
 }
 function drawPortrait(n){
-  const pc=$('portrait'),px=pc.getContext('2d'),d=Math.min(window.devicePixelRatio||1,3),size=Math.round(pc.getBoundingClientRect().width)||84;
+  const pc=$('portrait'),px=pc.getContext('2d'),d=Math.min(window.devicePixelRatio||1,3),size=66;
   pc.width=size*d;pc.height=size*d;
   px.setTransform(d,0,0,d,0,0);
   const bg=px.createRadialGradient(size*.4,size*.35,4,size/2,size/2,size*.7);bg.addColorStop(0,'#fbe6b8');bg.addColorStop(1,'#d9a85c');
@@ -114,6 +114,5 @@ function drawPortrait(n){
   if(n.portrait==='rock'){px.save();px.translate(size/2,size-4);px.scale(1.5,1.5);drawSign(px,0,0,time);px.restore();return;}
   if(n.portrait==='pool'){const gr=px.createRadialGradient(size/2,size/2,4,size/2,size/2,size*.6);gr.addColorStop(0,'#8fd0e6');gr.addColorStop(1,'#2f6f86');px.fillStyle=gr;px.fillRect(0,0,size,size);px.strokeStyle='rgba(255,255,255,.5)';px.lineWidth=1.5;for(let i=1;i<4;i++){px.beginPath();px.ellipse(size/2,size/2,i*9,i*5,0,0,TAU);px.stroke();}return;}
   if(n.portrait==='stone'){px.save();px.translate(size/2,size-6);px.scale(1.2,1.2);drawLightStone(px,0,0,time);px.restore();return;}
-  if(OPT.art!=='plain'&&typeof drawAnimePortrait==='function'&&n.look){drawAnimePortrait(px,size,n.look);return;}
-  px.save();px.translate(size/2,size+60*size/66);px.scale(2.7*size/66,2.7*size/66);personFront(px,n.look,0);px.restore();
+  px.save();px.translate(size/2,size+60);px.scale(2.7,2.7);personFront(px,n.look,0);px.restore();
 }

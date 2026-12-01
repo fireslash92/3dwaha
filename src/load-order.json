@@ -5,7 +5,6 @@
  "src/core/collision.js",
  "src/art/hero.js",
  "src/art/villagers.js",
- "src/art/portraits.js",
  "src/art/props.js",
  "src/world/ground.js",
  "src/world/drawables.js",

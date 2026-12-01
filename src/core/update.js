@@ -79,6 +79,7 @@ function update(dt){
   if(state==='falcon'||FALC){falconTick(dt);return;}
   if(state==='swing'||SWG){swingTick(dt);return;}
   if(state==='irrigate'||IRR){irrTick(dt);return;}
+  if(state==='boil'||BOIL){boilTick(dt);return;}
   if(state==='dive'||DIVE){diveTick(dt);return;}
   lifeTick(dt);weatherTick(dt);puddleFeel(dt);fishTick(dt);achTick(dt);marketTick(dt);chapter5Tick();farmTick();anbarSync();
   for(const n of NPCS)if(n.route&&n.route.length&&n.scene!==scene.id)walkRoute(n,dt);

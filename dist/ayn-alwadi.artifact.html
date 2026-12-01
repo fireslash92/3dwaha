@@ -2016,6 +2016,7 @@ function act(){
   if(state==='falcon'){falconPress();return;}
   if(state==='swing'){swingPress();return;}
   if(state==='irrigate'){irrPress();return;}
+  if(state==='boil'){boilPress();return;}
   if(state==='dive'){divePress();return;}
   if(state!=='play'||talkCooldown>0||!target)return;
   if(target.kind==='npc')openDialog(target.npc);
@@ -2241,6 +2242,7 @@ function update(dt){
   if(state==='falcon'||FALC){falconTick(dt);return;}
   if(state==='swing'||SWG){swingTick(dt);return;}
   if(state==='irrigate'||IRR){irrTick(dt);return;}
+  if(state==='boil'||BOIL){boilTick(dt);return;}
   if(state==='dive'||DIVE){diveTick(dt);return;}
   lifeTick(dt);weatherTick(dt);puddleFeel(dt);fishTick(dt);achTick(dt);marketTick(dt);chapter5Tick();farmTick();anbarSync();
   for(const n of NPCS)if(n.route&&n.route.length&&n.scene!==scene.id)walkRoute(n,dt);
@@ -2391,6 +2393,7 @@ function render(){
   drawFishUI(g);
   if(ANBAR){anbarAimLine(g);g.setTransform(view.dpr,0,0,view.dpr,0,0);drawAnbarHud(g);}
   if(IRR){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawIrrHud(g,(x,y,h)=>[(x-view.camX)*view.zoom,(y-h*.6-view.camY)*view.zoom]);}
+  if(BOIL){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawBoilHud(g,(x,y,h)=>[(x-view.camX)*view.zoom,(y-h*.6-view.camY)*view.zoom]);}
   if(IRR){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawIrrHud(g,(x,y,h)=>[(x-view.camX)*view.zoom,(y-h*.6-view.camY)*view.zoom]);}
 }
 function drawStar(g,x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr2=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2);}g.closePath();g.fill();}
@@ -8825,6 +8828,127 @@ function drawIrrHud(g,proj){
     g.font=font(700,12);g.fillStyle='#e9c98a';g.fillText('اضغط «تفاعل» للعودة',W/2,py+100);}
 }
 
+// ---- src/world/dates.js ----
+// صنعة التمر في المزرعة: التبسيل (تجدّ بسر المبسلي أخضر، وتطبخه في المرجل على نار السعف، ثم تنشّفه على المسطاح فيصير بسورًا غالي الثمن)،
+// وكنز التمر (ست حفنات تمر وخوص من سعف النخل تكنزها في جراب، فيرتفع سعرها)
+
+/* =========================================================
+   ITEMS
+   ========================================================= */
+Object.assign(ITEMS,{
+  basr:{name:'بسر مبسلي',use:'hp',amount:20,icon:'dates',col:'#a8a040',price:10,desc:'بسر أخضر أصفر من نخلة المبسلي. يُطبخ في المرجل ويُنشّف ليصير بسورًا.'},
+  busur:{name:'بسور مبسّلة',use:'hp',amount:45,icon:'dates',col:'#8a5a2a',price:72,desc:'بسر مطبوخ منشّف في الشمس. كان يُحمل في السفن من الباطنة إلى الهند.'},
+  khoos:{name:'خوص',icon:'leaf',col:'#c9b070',price:4,desc:'سعف نخل مشقوق، يُسفّ منه الجراب والسرود والحصر.'},
+});
+const JIRAB_N=6;
+for(const [k,D] of Object.entries(DATES))ITEMS['j_'+k]={name:'جراب '+D.name,icon:'dates',col:D.col,price:Math.round(D.price*JIRAB_N*1.6),desc:`ست حفنات من تمر ${D.name} مكنوزة في جراب من الخوص. تُباع بأعلى من سعرها.`};
+ACH.push({id:'tabsil',name:'أهل التبسيل',desc:'بسّل البسر في المرجل بلا ما يحترق منه شي.',test:()=>!!(P.farm&&P.farm.perfectBoil)});
+ACH.push({id:'jirab',name:'التمر المكنوز',desc:'اكنز أول جراب تمر.',test:()=>!!(P.farm&&P.farm.jirab)});
+
+// the boiling pot beside the grove, and the drying mats in front of it
+const MIRJAL={x:430,y:358},MASTAH={x:300,y:372,w:110,h:40};
+const DRY_DAYS=2;
+{const prevC=marketColliders;marketColliders=list=>{prevC(list);if(scene.id==='mazraa'&&farm()&&farm().owned)list.push({t:'c',x:MIRJAL.x,y:MIRJAL.y-2,r:16,tag:'mirjal'});};}
+const potPortrait=(px,s)=>{px.fillStyle='#5a4a3a';px.fillRect(s*.2,s*.72,s*.6,s*.12);px.fillStyle='#ff9a2a';px.beginPath();px.moveTo(s*.32,s*.74);px.lineTo(s*.4,s*.52);px.lineTo(s*.5,s*.74);px.lineTo(s*.6,s*.5);px.lineTo(s*.68,s*.74);px.fill();px.fillStyle='#b87333';px.beginPath();px.ellipse(s*.5,s*.46,s*.3,s*.18,0,0,TAU);px.fill();px.fillStyle='#e0a060';px.fillRect(s*.2,s*.3,s*.6,s*.05);};
+const matPortrait=(px,s)=>{px.fillStyle='#d9c08e';px.fillRect(s*.1,s*.45,s*.8,s*.35);px.strokeStyle='#b89a5e';for(let i=0;i<6;i++){px.beginPath();px.moveTo(s*.1,s*(.48+i*.055));px.lineTo(s*.9,s*(.48+i*.055));px.stroke();}px.fillStyle='#8a5a2a';for(let i=0;i<14;i++){px.beginPath();px.arc(s*(.18+(i*37%60)/100),s*(.52+(i*13%22)/100),s*.03,0,TAU);px.fill();}};
+const POT_OBJ={id:'mirjal',name:'المرجل',noMeet:true,portrait:potPortrait,x:MIRJAL.x,y:MIRJAL.y,talked:0,
+  linesFn:()=>{const n=P.inv.basr||0,F=farm();
+    if(F&&F.dry)return ['المرجل فاضي، والبسر اللي طبخته ينشف على المسطاح.','اجمعه من المسطاح أول قبل تطبخ غيره.'];
+    if(!n)return ['مرجل نحاس كبير على أثافي من حجر.','التبسيل للبسر: إذا اخضرّت عذوق نخلة المبسلي جدّها بسرًا، وتعال اطبخه هنا.'];
+    return [`عندك ${AR(n)} بسر مبسلي.`,'تشعل النار بالسعف تحت المرجل، والماء لازم يغلي من غير ما يفور ويحرق البسر.','اضغط «تفاعل» مطوّلًا لتزيد السعف تحت المرجل، واتركه لتهدأ النار.'];},
+  onSaid:()=>{const F=farm();if((P.inv.basr||0)>0&&F&&!F.dry)setTimeout(startBoil,140);}};
+const MAT_OBJ={id:'mastah',name:'المسطاح',noMeet:true,portrait:matPortrait,x:MASTAH.x,y:MASTAH.y,talked:0,
+  linesFn:()=>{const F=farm(),b=F&&F.dry;if(!b)return ['مسطاح من حصر الخوص، تنشّف عليه البسر بعد التبسيل.'];
+    const k=b.ready-dayNow();return k>0?[`${AR(b.n)} بسر منشور في الشمس.`,`ينشف بعد ${AR(k)} ${k===1?'يوم':'أيام'}.`]:[`نشف البسر! ${AR(b.n)} بسور مبسّلة جاهزة.`,'تجمعها في الجواني وتبيعها لتجار السفن في الأسواق.'];},
+  onSaid:()=>{const F=farm(),b=F&&F.dry;if(b&&b.ready<=dayNow()){P.inv.busur=(P.inv.busur||0)+b.n;F.dry=null;SFX.play('itemGet');$('menuDot').hidden=false;notify(`جمعت ${AR(b.n)} بسور مبسّلة<small>سعر الواحدة ${baisa(ITEMS.busur.price)} في الأسواق</small>`,3.2);saveGame();}}};
+{const prevT=areaTarget;areaTarget=function(){
+  if(scene.id==='mazraa'&&farm()&&farm().owned){
+    if(Math.hypot(hero.x-MIRJAL.x,hero.y-MIRJAL.y)<40)return {kind:'npc',npc:POT_OBJ,x:MIRJAL.x,y:MIRJAL.y-30};
+    if(Math.abs(hero.x-MASTAH.x)<MASTAH.w/2+12&&Math.abs(hero.y-MASTAH.y)<MASTAH.h/2+16)return {kind:'npc',npc:MAT_OBJ,x:MASTAH.x,y:MASTAH.y-14};}
+  return prevT();};}
+
+/* ---------- harvesting a mabsli palm green, for boiling; and the fronds every harvest leaves ---------- */
+{const prevL=palmLines;palmLines=function(i){const p=palmAt(i);
+  if(p&&p.v==='mabsli'&&palmStage(p)==='green')return ['عذوق نخلة المبسلي بسر أخضر أصفر.','هذا وقت التبسيل! تجدّه الآن وتطبخه في المرجل، أو تتركه يصير رطبًا.','(«تفاعل» مرة ثانية: تجدّه بسرًا)'];
+  return prevL(i);};
+  const prevA=palmAct;palmAct=function(i){const p=palmAt(i),st=p&&palmStage(p);
+  if(p&&p.v==='mabsli'&&st==='green'){const n=clamp(Math.round(3+p.q*1.6+(p.late?0:1)),2,9),d=dayNow();P.inv.basr=(P.inv.basr||0)+n;P.inv.khoos=(P.inv.khoos||0)+2;
+    p.pol=null;p.bloom=d+2;p.wet=0;p.q=0;p.late=false;SFX.play('itemGet');notify(`جددت ${AR(n)} بسر مبسلي وخوصتين<small>اطبخه في المرجل بجانب البستان</small>`,3.2);saveGame();return;}
+  const ripe=st==='ripe';prevA(i);if(ripe){P.inv.khoos=(P.inv.khoos||0)+2;}};}
+
+/* ---------- packing dates into palm-leaf sacks: on the farmhand's board ---------- */
+SHOP.farm.tabs.splice(2,0,['dates','التمور']);
+SHOP_TABS.dates=function(){
+  const kh=P.inv.khoos||0,F=farm();
+  const rows=Object.entries(DATES).map(([k,D])=>{const n=P.inv['t_'+k]||0,j=P.inv['j_'+k]||0,ok=n>=JIRAB_N&&kh>=1;
+    return `<div class="row"><span class="grow"><span class="val">تمر ${D.name}</span><span class="chips"><span class="chip">عندك ${AR(n)}</span>${j?`<span class="chip up">${AR(j)} جراب</span>`:''}<span class="chip">الجراب يُباع بـ${baisa(ITEMS['j_'+k].price)}</span></span></span><button type="button" class="btn" data-jirab="${k}"${ok?'':' disabled'}>اكنز جرابًا</button></div>`;}).join('');
+  return `<p class="muted">الكنز: تحط ست حفنات تمر في جراب من الخوص وتدوسها حتى تتراصّ، فيحفظ التمر سنة كاملة ويرتفع سعره. كل جداد يعطيك خوصتين من السعف.</p>
+    <div class="list"><div class="row"><span class="grow"><span class="val">خوص</span><span class="lbl">عندك ${AR(kh)}</span></span><button type="button" class="btn ghost" data-buykhoos="1"${P.money>=ITEMS.khoos.price*5?'':' disabled'}>٥ بـ${baisa(ITEMS.khoos.price*5)}</button></div>${rows}</div>
+    <h4>التبسيل</h4><p class="muted">بسر عندك ${AR(P.inv.basr||0)} · بسور ${AR(P.inv.busur||0)}${F&&F.dry?` · على المسطاح ${AR(F.dry.n)}${F.dry.ready<=dayNow()?'، نشف وجاهز':''}`:''}. جدّ نخلة المبسلي وهي خلال أخضر، واطبخ البسر في المرجل، ثم انشره على المسطاح يومين.</p>`;
+};
+SHOP_CLICKS.push(d=>{
+  if(d.buykhoos){const c=ITEMS.khoos.price*5;if(P.money<c){SFX.play('error');return true;}P.money-=c;P.inv.khoos=(P.inv.khoos||0)+5;SFX.play('coin');shopMsg='اشتريت خمس خوصات من مسلّم.';renderShop();saveGame();return true;}
+  if(!d.jirab)return false;const k=d.jirab;
+  if((P.inv['t_'+k]||0)<JIRAB_N||(P.inv.khoos||0)<1){SFX.play('error');return true;}
+  P.inv['t_'+k]-=JIRAB_N;P.inv.khoos--;P.inv['j_'+k]=(P.inv['j_'+k]||0)+1;const F=farm();if(F){F.jirab=(F.jirab||0)+1;}achUnlock('jirab');
+  SFX.play('itemGet');shopMsg=`كنزت جراب تمر ${DATES[k].name}. يُباع بـ${baisa(ITEMS['j_'+k].price)}.`;renderShop();saveGame();return true;
+});
+
+/* =========================================================
+   THE BOILING (tabsil): keep the pot at a rolling boil long enough, without scorching the dates
+   ========================================================= */
+let BOIL=null;
+const BOIL_NEED=12,BOIL_MAX=32,BOIL_BAND=[.55,.82],BOIL_BURN=.92;
+function startBoil(){
+  if(state!=='play')return;const n=Math.min(12,P.inv.basr||0);if(!n)return;
+  P.inv.basr-=n;
+  BOIL={n,t0:time,phase:'count',fire:.25,heat:.12,cooked:0,burn:0,cx:MIRJAL.x-40,cy:MIRJAL.y-10,msgT:-9};
+  state='boil';resetInput();actBtn.classList.add('ready');gameEl.classList.add('racing');SFX.play('tap');
+}
+function boilTick(dt){
+  const B2=BOIL;if(!B2)return;
+  if(B2.phase==='count'){if(time-B2.t0>1.6){B2.phase='cook';B2.t0=time;SFX.play('go');}return;}
+  if(B2.phase==='done')return;
+  // the fire grows while you feed it fronds and dies down by itself; the water follows slowly
+  B2.fire=clamp(B2.fire+(fishHold?.5:-.16)*dt,0,1.1);B2.heat+=(B2.fire-B2.heat)*Math.min(1,dt*.75);
+  if(B2.heat>=BOIL_BAND[0]&&B2.heat<=BOIL_BAND[1])B2.cooked+=dt;
+  if(B2.heat>BOIL_BURN){B2.burn+=dt;if(time-B2.msgT>1.4){B2.msgT=time;SFX.play('error');}}
+  if(B2.cooked>=BOIL_NEED||time-B2.t0>BOIL_MAX)boilFinish();
+}
+function boilPress(){const B2=BOIL;if(B2&&B2.phase==='done'&&time-B2.doneT>.6)endBoil();}
+function boilFinish(){
+  const B2=BOIL,F=farm();B2.phase='done';B2.doneT=time;
+  const q=clamp(B2.cooked/BOIL_NEED-B2.burn/5,0,1);B2.good=Math.round(B2.n*q);B2.lost=B2.n-B2.good;
+  if(B2.good>0)F.dry={n:B2.good,ready:dayNow()+DRY_DAYS};
+  if(B2.lost===0&&B2.burn<.01){F.perfectBoil=1;achUnlock('tabsil');}
+  SFX.play(B2.lost?'confirm':'fanfare');saveGame();
+}
+function endBoil(){BOIL=null;gameEl.classList.remove('racing');state='play';talkCooldown=.5;}
+function drawBoilHud(g,proj){
+  const B2=BOIL,W=view.w,H=view.h,font=(w,s)=>`${w} ${s}px system-ui,-apple-system,"SF Arabic",sans-serif`;
+  g.textAlign='center';g.textBaseline='middle';
+  // thermometer beside the pot
+  const [px,py]=proj(MIRJAL.x,MIRJAL.y,40),tx=Math.min(W-insets.r-40,px+90),ty=py-70,th=140;
+  g.fillStyle='rgba(30,18,8,.72)';rr(g,tx-12,ty-10,24,th+20,10);g.fill();
+  g.fillStyle='rgba(126,194,106,.4)';g.fillRect(tx-7,ty+th*(1-BOIL_BAND[1]/1.1),14,th*(BOIL_BAND[1]-BOIL_BAND[0])/1.1);
+  g.fillStyle='rgba(192,69,58,.45)';g.fillRect(tx-7,ty,14,th*(1-BOIL_BURN/1.1));
+  const hy=ty+th*(1-Math.min(1.1,B2.heat)/1.1);g.fillStyle=B2.heat>BOIL_BURN?'#ff5a3a':B2.heat>=BOIL_BAND[0]?'#7ec26a':'#4a9ab8';rr(g,tx-5,hy,10,ty+th-hy,5);g.fill();
+  g.font=font(700,11);g.fillStyle='#fdf3dc';g.fillText('يغلي',tx-34,ty+th*(1-(BOIL_BAND[0]+BOIL_BAND[1])/2/1.1));g.fillText('يحترق',tx-34,ty+8);
+  const bw=Math.min(340,W-40),x0=(W-bw)/2,y0=insets.t+10;
+  g.fillStyle='rgba(30,18,8,.7)';rr(g,x0,y0,bw,40,12);g.fill();
+  g.font=font(800,14);g.fillStyle='#ffd36b';g.textAlign='right';g.fillText(`التبسيل · ${AR(B2.n)} بسر`,x0+bw-14,y0+20);
+  const wx=x0+16,ww=bw*.42;g.fillStyle='rgba(255,255,255,.15)';rr(g,wx,y0+14,ww,12,6);g.fill();g.fillStyle='#e9c86a';rr(g,wx+2,y0+16,Math.max(2,(ww-4)*Math.min(1,B2.cooked/BOIL_NEED)),8,4);g.fill();
+  g.textAlign='center';
+  if(B2.phase==='cook'&&B2.heat>BOIL_BURN){g.font=font(800,19);g.lineWidth=4;g.strokeStyle='rgba(30,15,5,.85)';g.strokeText('النار قوية! البسر يحترق',W/2,H*.26);g.fillStyle='#ffb0a0';g.fillText('النار قوية! البسر يحترق',W/2,H*.26);}
+  if(B2.phase==='cook'&&time-B2.t0<7){g.font=font(700,13);const m='«تفاعل» مطوّلًا: زِد السعف · اتركه: تهدأ النار · خلّ الماء في الأخضر';const tw=g.measureText(m).width+24;g.fillStyle='rgba(30,18,8,.7)';rr(g,W/2-tw/2,H-insets.b-36,tw,26,10);g.fill();g.fillStyle='#fdf3dc';g.fillText(m,W/2,H-insets.b-23);}
+  if(B2.phase==='done'&&time-B2.doneT>.4){const pw=Math.min(340,W-40),ph=140,qx=(W-pw)/2,qy=(H-ph)/2;
+    g.fillStyle='rgba(30,18,8,.92)';rr(g,qx,qy,pw,ph,16);g.fill();g.strokeStyle='#d9a85c';g.lineWidth=2;g.stroke();
+    g.fillStyle='#ffd36b';g.font=font(900,20);g.fillText(B2.lost?'انتهى التبسيل':'تبسيل تام!',W/2,qy+30);
+    g.fillStyle='#fdf3dc';g.font=font(600,13);g.fillText(B2.good?`${AR(B2.good)} بسر طاب، انشره على المسطاح`:'ما طاب شي من البسر',W/2,qy+62);
+    if(B2.lost)g.fillText(B2.burn>1?`احترق أو خرب ${AR(B2.lost)}`:`ما استوى ${AR(B2.lost)}`,W/2,qy+86);
+    g.font=font(700,12);g.fillStyle='#e9c98a';g.fillText('اضغط «تفاعل» للعودة',W/2,qy+114);}
+}
+
 // ---- src/ui/journal.js ----
 // دفتر النشاطات: صفحة في القائمة تجمع الألعاب والنشاطات في القرية والمدن، أين ومتى، هل هي متاحة الآن، وكم أنجزت منها
 
@@ -8870,7 +8994,7 @@ function journalItems(){
       prog:F.herd.length?`${AR(F.herd.length)} رأس من الحلال${todo.length?' · اليوم: '+todo.join('، '):' · أنجزت كل أعمال اليوم'}`:'الحظائر فاضية، اشترِ حلالًا من الراعي مسلّم'});}
   else add({id:'farm',name:'مزرعة الوادي',where:'الدلّال سيف في عين الوادي',when:'',open:true,unlocked:chapterDone,lock:'بعد الفصل الأول',prog:`للبيع بـ${baisa(FARM_PRICE)}: بيت وحظائر للهجن والثيران والبقر`});
   if(F&&F.owned&&F.palms){const d=dayNow(),st=F.palms.map(p=>palmStage(p,d)),ripe=st.filter(s=>s==='ripe').length,bloom=st.filter(s=>s==='bloom').length,thirsty=st.filter(s=>s==='thirsty').length,turn=turnOpen()&&F.lastTurn!==d,todo=[];
-    if(turn)todo.push('دورك في الفلج الآن');if(ripe)todo.push(`${AR(ripe)} جاهزة للجداد`);if(bloom)todo.push(`${AR(bloom)} تحتاج تنبيت`);if(thirsty)todo.push(`${AR(thirsty)} عطشانة`);
+    if(turn)todo.push('دورك في الفلج الآن');if(ripe)todo.push(`${AR(ripe)} جاهزة للجداد`);if(bloom)todo.push(`${AR(bloom)} تحتاج تنبيت`);if(thirsty)todo.push(`${AR(thirsty)} عطشانة`);if(F.dry&&F.dry.ready<=d)todo.push('البسر نشف على المسطاح');
     add({id:'grove',name:'بستان النخيل',where:'مزرعة الوادي، غرب البيت',when:'دور الماء كل يومين من الفجر حتى العصر',open:true,hot:todo.length>0,
       prog:`${AR(F.palms.length)} من ٨ نخلات${todo.length?' · '+todo.join('، '):' · '+turnLine()}${F.jidad?` · جددت ${AR(F.jidad)} مرة`:''}`,done:F.palms.length/8});}
   if(typeof RANKS!=='undefined'){const aw=Object.keys(P.arena||{}).length,n=Object.keys(RANKS).length;
@@ -11054,6 +11178,7 @@ function glBuildScene(sc){
   if(sc.id==='wadi'&&typeof falconPerch3D==='function')falconPerch3D();
   if(sc.id==='village'&&typeof eidDecor3D==='function')eidDecor3D();
   if(sc.id==='mazraa'&&typeof grove3D==='function')grove3D();
+  if(sc.id==='mazraa'&&typeof dates3D==='function')dates3D();
   if(sc.area)for(const f of sc.area.features||[]){if(f.kind==='bullring'&&typeof bullPen3D==='function')bullPen3D(f);if(f.kind==='farmyard'&&typeof farmYard3D==='function')farmYard3D(sc,f);}
   own.push(...geo.finish(true));
   s.fogMode=BABYLON.Scene.FOGMODE_LINEAR;
@@ -11149,13 +11274,14 @@ function glLight(t){
 
 /* ---------- camera ---------- */
 function glCamera(dt){
-  const cam=GL.cam,asp=view.w/Math.max(1,view.h),span=IRR?(asp>1.2?420:400):ANBAR?(asp>1.2?200:190):scene.interior?250:asp>1.2?330:300;
+  const cam=GL.cam,asp=view.w/Math.max(1,view.h),span=BOIL?190:IRR?(asp>1.2?420:400):ANBAR?(asp>1.2?200:190):scene.interior?250:asp>1.2?330:300;
   const D=span/(2*Math.tan(FOV/2))/Math.min(1,asp*.95);GL.dist=D;
   GL.halfW=D*Math.tan(FOV/2)*asp;GL.halfD=D*Math.tan(FOV/2)/Math.sin(PITCH);
   let tx,ty;
   if(state==='title'){tx=576+Math.sin(time*.12)*170;ty=450+Math.cos(time*.1)*70;}
   else if(ANBAR){tx=mix(ANBAR.C.x,hero.x,.35);ty=mix(ANBAR.C.y,hero.y,.35)+12;}
   else if(IRR){tx=IRR.cx;ty=IRR.cy;}
+  else if(BOIL){tx=BOIL.cx;ty=BOIL.cy;}
   else{tx=hero.x;ty=hero.y-(view.h>view.w*1.15?-GL.halfD*.12:GL.halfD*.06);}
   const mx=Math.min(scene.W/2,GL.halfW*.72),my=Math.min(scene.H/2,GL.halfD*.5);
   tx=clamp(tx,mx,scene.W-mx);ty=clamp(ty,my,scene.H-my+(scene.interior?0:GL.halfD*.2));
@@ -11195,6 +11321,7 @@ function glOverlay(t){
   if(ANBAR){anbarAimLine(g);g.setTransform(view.dpr,0,0,view.dpr,0,0);drawAnbarHud(g);}
   if(SWG){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawSwingHud(g,view.w,view.h);}
   if(IRR){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawIrrHud(g,(x,y,h)=>glProject(x,y,h));}
+  if(BOIL){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawBoilHud(g,(x,y,h)=>glProject(x,y,h));}
 }
 
 /* ---------- one frame ---------- */
@@ -12388,6 +12515,36 @@ function grove3D(){
       s.dm.setEnabled(!I&&d-p.last<=0);}
   }};
   W3.dyn.push(ctl);
+}
+
+// ---- src/gl/dates3d.js ----
+// صنعة التمر بالـ 3D: مرجل نحاس على أثافي، ونار سعف تكبر وتصغر، وبخار يتصاعد إذا غلى الماء، ومسطاح من الحصر عليه البسر
+
+function dates3D(){
+  const geo=new Geo(),x=MIRJAL.x,z=-MIRJAL.y;
+  // three hearth stones, a stack of fronds, and the mats
+  for(let i=0;i<3;i++){const a=i/3*TAU+.3;geo.add(rockProto('wadi',i),x+Math.cos(a)*13,0,z+Math.sin(a)*13,a,.22,.3,.22);}
+  for(let i=0;i<5;i++)geo.box(x+30,1+i*2.2,z+8+i*.6,30,2,4,'#b89a5e','#d9c08e');
+  const m=MASTAH;
+  geo.quad([m.x-m.w/2,.5,-(m.y-m.h/2)],[m.x+m.w/2,.5,-(m.y-m.h/2)],[m.x+m.w/2,.5,-(m.y+m.h/2)],[m.x-m.w/2,.5,-(m.y+m.h/2)],'#cdb27a');
+  for(let i=0;i<7;i++){const yy=m.y-m.h/2+3+i*(m.h-6)/6;geo.quad([m.x-m.w/2+2,.7,-yy+.6],[m.x+m.w/2-2,.7,-yy+.6],[m.x+m.w/2-2,.7,-yy-.6],[m.x-m.w/2+2,.7,-yy-.6],'#b0945c');}
+  W3.own.push(...geo.finish(true));
+  const pot=protoMesh(protoOf('mirjal',()=>[shp(sph(1,16),'#b87333',0,14,0,{s:[26,16,26]}),shp(tor(25,2.4,20),'#d9925a',0,20,0),shp(cyl(1.6,23,23,20),'#2a3a40',0,20.4,0),
+    shp(tor(6,1.2,8),'#8a5a2e',13,22,0,{r:[0,0,Math.PI/2]}),shp(tor(6,1.2,8),'#8a5a2e',-13,22,0,{r:[0,0,Math.PI/2]})],false),'mirjal',GL.mats.people);
+  pot.position.set(x,4,z);glCast(pot);W3.own.push(pot);
+  // the fire: two flame cones whose size follows the fire; steam puffs when it boils
+  const fmat=new BABYLON.StandardMaterial('potfire',GL.scene);fmat.emissiveColor=new BABYLON.Color3(1,.55,.15);fmat.disableLighting=true;fmat.alpha=.9;GL.ownMats.push(fmat);
+  const flames=[0,1,2].map(i=>{const f=MB().CreateCylinder('fl',{height:14,diameterTop:0,diameterBottom:9,tessellation:6},GL.scene);f.material=fmat;f.position.set(x+(i-1)*6,7,z+(i%2?3:-3));W3.own.push(f);return f;});
+  const smat=new BABYLON.StandardMaterial('steam',GL.scene);smat.diffuseColor=new BABYLON.Color3(1,1,1);smat.emissiveColor=new BABYLON.Color3(.7,.7,.7);smat.alpha=.4;GL.ownMats.push(smat);
+  const puffs=[0,1,2,3,4].map(i=>{const p=MB().CreateSphere('puff',{diameter:10,segments:5},GL.scene);p.material=smat;W3.own.push(p);return p;});
+  const dmat=GL.mats.people,dried=dynMesh((()=>{const a=[],R=mulberry(31);for(let i=0;i<60;i++)a.push(shp(sph(3,5),R()<.5?'#8a5a2a':'#a8793a',m.x-m.w/2+6+R()*(m.w-12),1.8,-(m.y-m.h/2+5+R()*(m.h-10)),{s:[1,.6,1.3]}));return a;})(),'dryingdates',()=>!!(farm()&&farm().dry));
+  W3.dyn.push({m:pot,anim:t=>{
+    const B2=typeof BOIL!=='undefined'?BOIL:null,fire=B2?B2.fire:.12,heat=B2?B2.heat:0;
+    flames.forEach((f,i)=>{const s=.25+fire*1.1+Math.sin(t*13+i*2)*.12*fire;f.scaling.set(.7+fire*.6,Math.max(.1,s),.7+fire*.6);f.position.y=4+7*s;f.setEnabled(fire>.04);});
+    fmat.emissiveColor.set(1,.4+fire*.3,.12);
+    puffs.forEach((p,i)=>{const k=((t*.5+i/5)%1),on=heat>.5;p.setEnabled(on);if(on){p.position.set(x+Math.sin(i*2.3+t)*6*k,30+k*42,z+Math.cos(i*1.7)*5*k);p.scaling.setAll(.6+k*1.4);}});
+    smat.alpha=.25+Math.max(0,heat-.5)*.6;
+  }});
 }
 
 // ---- src/boot.js ----

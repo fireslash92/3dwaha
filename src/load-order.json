@@ -58,6 +58,7 @@
  "src/world/falconry.js",
  "src/world/eid.js",
  "src/world/grove.js",
+ "src/world/dates.js",
  "src/ui/journal.js",
  "src/battle/war-visuals.js",
  "src/battle/fx-plus.js",
@@ -82,5 +83,6 @@
  "src/gl/falcon3d.js",
  "src/gl/eid3d.js",
  "src/gl/grove3d.js",
+ "src/gl/dates3d.js",
  "src/boot.js"
 ]

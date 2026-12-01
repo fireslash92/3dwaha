@@ -87,6 +87,7 @@ function render(){
   drawFishUI(g);
   if(ANBAR){anbarAimLine(g);g.setTransform(view.dpr,0,0,view.dpr,0,0);drawAnbarHud(g);}
   if(IRR){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawIrrHud(g,(x,y,h)=>[(x-view.camX)*view.zoom,(y-h*.6-view.camY)*view.zoom]);}
+  if(BOIL){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawBoilHud(g,(x,y,h)=>[(x-view.camX)*view.zoom,(y-h*.6-view.camY)*view.zoom]);}
   if(IRR){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawIrrHud(g,(x,y,h)=>[(x-view.camX)*view.zoom,(y-h*.6-view.camY)*view.zoom]);}
 }
 function drawStar(g,x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr2=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2);}g.closePath();g.fill();}

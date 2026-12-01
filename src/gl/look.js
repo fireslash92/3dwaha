@@ -82,17 +82,21 @@ function glSkyInit(){
   const s=GL.scene;
   BABYLON.Effect.ShadersStore.skyVertexShader=`precision highp float;attribute vec3 position;uniform mat4 worldViewProjection;varying vec3 vDir;
 void main(){vDir=position;gl_Position=worldViewProjection*vec4(position,1.0);gl_Position.z=gl_Position.w*0.9999;}`;
-  BABYLON.Effect.ShadersStore.skyFragmentShader=`precision highp float;varying vec3 vDir;uniform vec3 zenith;uniform vec3 horizon;uniform vec3 sunDir;uniform vec3 sunCol;uniform float night;uniform float t;
+  BABYLON.Effect.ShadersStore.skyFragmentShader=`precision highp float;varying vec3 vDir;uniform vec3 zenith;uniform vec3 horizon;uniform vec3 sunDir;uniform vec3 sunCol;uniform float night;uniform float t;uniform float dusk;uniform float gold;
 float h(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 void main(){vec3 d=normalize(vDir);float up=clamp(d.y,0.0,1.0);
   vec3 c=mix(horizon,zenith,pow(up,0.55));
-  float sd=max(dot(d,normalize(-sunDir)),0.0);c+=sunCol*(pow(sd,180.0)*2.2+pow(sd,10.0)*0.28)*(1.0-night*0.85);
+  // a band low over the horizon: rose and violet at sunset, gold in the morning
+  float band=smoothstep(0.0,0.06,up)*(1.0-smoothstep(0.06,0.42,up));
+  c=mix(c,vec3(0.88,0.44,0.56),band*dusk*0.55);c=mix(c,vec3(0.5,0.34,0.62),smoothstep(0.25,0.55,up)*(1.0-up)*dusk*0.35);
+  c+=vec3(1.0,0.74,0.34)*band*gold*0.32;
+  float sd=max(dot(d,normalize(-sunDir)),0.0);c+=sunCol*(smoothstep(0.9993,0.9996,sd)*1.6+pow(sd,180.0)*1.6+pow(sd,10.0)*0.3)*(1.0-night*0.85);
   if(night>0.05&&d.y>0.02){vec3 q=floor(d*420.0);float s=step(0.9975,h(q));float tw=0.6+0.4*sin(t*3.0+h(q+1.0)*40.0);c+=vec3(1.0,0.97,0.9)*s*tw*night*smoothstep(0.02,0.25,d.y);}
   // a faint band of thin cloud
   float cl=smoothstep(0.55,0.95,sin(d.x*5.0+t*0.02)*sin(d.z*6.0-t*0.015)*0.5+0.5)*smoothstep(0.05,0.35,up)*(1.0-up);
   c=mix(c,mix(horizon,vec3(1.0),0.6)*(1.0-night*0.7),cl*0.35);
   gl_FragColor=vec4(c,1.0);}`;
-  const m=new BABYLON.ShaderMaterial('sky',s,{vertex:'sky',fragment:'sky'},{attributes:['position'],uniforms:['worldViewProjection','zenith','horizon','sunDir','sunCol','night','t']});
+  const m=new BABYLON.ShaderMaterial('sky',s,{vertex:'sky',fragment:'sky'},{attributes:['position'],uniforms:['worldViewProjection','zenith','horizon','sunDir','sunCol','night','t','dusk','gold']});
   m.backFaceCulling=false;m.disableDepthWrite=true;m.fogEnabled=false;
   const dome=MB().CreateSphere('skydome',{diameter:9000,segments:24,sideOrientation:BABYLON.Mesh.BACKSIDE},s);dome.material=m;dome.infiniteDistance=true;dome.isPickable=false;dome.applyFog=false;dome.alwaysSelectAsActiveMesh=true;
   LOOK.sky=dome;LOOK.skyMat=m;
@@ -107,6 +111,7 @@ function glSkyTick(){
   LOOK.skyMat.setColor3('horizon',hz);LOOK.skyMat.setColor3('zenith',scene.dark?hz.scale(.5):zen);
   LOOK.skyMat.setVector3('sunDir',GL.sun.direction);LOOK.skyMat.setColor3('sunCol',new BABYLON.Color3(1,mix(.92,.58,du),mix(.78,.34,du)));
   LOOK.skyMat.setFloat('night',n);LOOK.skyMat.setFloat('t',LOOK.t);
+  const h=hourNow();LOOK.skyMat.setFloat('dusk',h>12?du:0);LOOK.skyMat.setFloat('gold',h>5.2&&h<8.6?Math.sin((h-5.2)/3.4*Math.PI):0);
 }
 
 /* =========================================================

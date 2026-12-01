@@ -7530,7 +7530,7 @@ function drawMini(){
 /* =========================================================
    OPTIONS & SAVE
    ========================================================= */
-const OPT={text:'normal',controls:'normal',hand:'left',camera:'smooth',quality:'auto',qv:2,hud:'show',sound:'on',volume:'mid',ambient:'on',music:'on',minimap:'show',encounters:'normal',bspeed:'normal',weather:'on',shake:matchMedia('(prefers-reduced-motion: reduce)').matches?'off':'on'};
+const OPT={art:'paint',text:'normal',controls:'normal',hand:'left',camera:'smooth',quality:'auto',qv:2,hud:'show',sound:'on',volume:'mid',ambient:'on',music:'on',minimap:'show',encounters:'normal',bspeed:'normal',weather:'on',shake:matchMedia('(prefers-reduced-motion: reduce)').matches?'off':'on'};
 const SAVE_KEY='ayn-alwadi-save-v1',OPT_KEY='ayn-alwadi-options-v1';
 function store(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));return true;}catch(_){return false;}}
 function load(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(_){return null;}}
@@ -7742,6 +7742,7 @@ const SETS=[
   {k:'controls',name:'حجم أزرار التحكم',opts:[['normal','عادي'],['large','كبير']]},
   {k:'hand',name:'موضع عصا الحركة',note:'ينتقل زر التفاعل إلى الجهة الأخرى',opts:[['left','يسار'],['right','يمين']]},
   {k:'camera',name:'متابعة الكاميرا',opts:[['smooth','ناعمة'],['snappy','سريعة']]},
+  {k:'art',name:'أسلوب الرسم',note:'المرسوم: ظلال على درجات، وحافة ضوء حول الشخصيات، وخطوط رقيقة على الإعدادات العالية',opts:[['paint','مرسوم'],['plain','عادي']]},
   {k:'quality',name:'جودة الرسوم',note:'التلقائية تخفّض دقة الرسم وحدها إذا ثقلت اللعبة على جهازك. الموفّرة تخفف الحمل على البطارية',opts:[['auto','تلقائية'],['high','عالية'],['saver','موفّرة']]},
   {k:'shake',name:'اهتزاز الشاشة',note:'يهتز المشهد مع الضربات القوية والزلازل. أوقفه إن كان مزعجًا',opts:[['on','تشغيل'],['off','إيقاف']]},
   {k:'weather',name:'الطقس',note:'مطر وضباب وعواصف رملية تتغير من يوم لآخر',opts:[['on','متقلّب'],['off','صحو دائمًا']]},
@@ -7778,6 +7779,7 @@ menuEl.addEventListener('click',e=>{
     const was=OPT[d.opt];OPT[d.opt]=d.val;applyOptions();if(d.opt==='sound')SFX.unlock();SFX.play('tap');
     if(d.opt==='quality'&&was!==d.val){AUTOQ.lv=0;AUTOQ.fails.fill(0);resize();}
     if(d.opt==='encounters')resetMeter();
+    if(d.opt==='art'&&typeof glStyleSet==='function')glStyleSet();
     if(d.opt==='hand'||d.opt==='controls')requestAnimationFrame(()=>stickHome(true));
     renderMenu();return;
   }
@@ -10406,6 +10408,7 @@ function glInit(){
     const skin=new BABYLON.StandardMaterial('people',s);skin.specularColor=new BABYLON.Color3(.06,.05,.04);skin.specularPower=12;GL.mats.people=skin;
     GL.glowTex=glGlowTexture();
     if(typeof glLookInit==='function')glLookInit();
+    if(typeof glStyleInit==='function')try{glStyleInit();}catch(err){console.warn('style off',err);}
     cv.addEventListener('webglcontextlost',ev=>{ev.preventDefault();GL.ok=false;cv.hidden=true;});
   }catch(err){console.warn('3D unavailable, staying in 2D',err);GL.ok=false;cv.hidden=true;}
 }
@@ -10624,17 +10627,21 @@ function glSkyInit(){
   const s=GL.scene;
   BABYLON.Effect.ShadersStore.skyVertexShader=`precision highp float;attribute vec3 position;uniform mat4 worldViewProjection;varying vec3 vDir;
 void main(){vDir=position;gl_Position=worldViewProjection*vec4(position,1.0);gl_Position.z=gl_Position.w*0.9999;}`;
-  BABYLON.Effect.ShadersStore.skyFragmentShader=`precision highp float;varying vec3 vDir;uniform vec3 zenith;uniform vec3 horizon;uniform vec3 sunDir;uniform vec3 sunCol;uniform float night;uniform float t;
+  BABYLON.Effect.ShadersStore.skyFragmentShader=`precision highp float;varying vec3 vDir;uniform vec3 zenith;uniform vec3 horizon;uniform vec3 sunDir;uniform vec3 sunCol;uniform float night;uniform float t;uniform float dusk;uniform float gold;
 float h(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 void main(){vec3 d=normalize(vDir);float up=clamp(d.y,0.0,1.0);
   vec3 c=mix(horizon,zenith,pow(up,0.55));
-  float sd=max(dot(d,normalize(-sunDir)),0.0);c+=sunCol*(pow(sd,180.0)*2.2+pow(sd,10.0)*0.28)*(1.0-night*0.85);
+  // a band low over the horizon: rose and violet at sunset, gold in the morning
+  float band=smoothstep(0.0,0.06,up)*(1.0-smoothstep(0.06,0.42,up));
+  c=mix(c,vec3(0.88,0.44,0.56),band*dusk*0.55);c=mix(c,vec3(0.5,0.34,0.62),smoothstep(0.25,0.55,up)*(1.0-up)*dusk*0.35);
+  c+=vec3(1.0,0.74,0.34)*band*gold*0.32;
+  float sd=max(dot(d,normalize(-sunDir)),0.0);c+=sunCol*(smoothstep(0.9993,0.9996,sd)*1.6+pow(sd,180.0)*1.6+pow(sd,10.0)*0.3)*(1.0-night*0.85);
   if(night>0.05&&d.y>0.02){vec3 q=floor(d*420.0);float s=step(0.9975,h(q));float tw=0.6+0.4*sin(t*3.0+h(q+1.0)*40.0);c+=vec3(1.0,0.97,0.9)*s*tw*night*smoothstep(0.02,0.25,d.y);}
   // a faint band of thin cloud
   float cl=smoothstep(0.55,0.95,sin(d.x*5.0+t*0.02)*sin(d.z*6.0-t*0.015)*0.5+0.5)*smoothstep(0.05,0.35,up)*(1.0-up);
   c=mix(c,mix(horizon,vec3(1.0),0.6)*(1.0-night*0.7),cl*0.35);
   gl_FragColor=vec4(c,1.0);}`;
-  const m=new BABYLON.ShaderMaterial('sky',s,{vertex:'sky',fragment:'sky'},{attributes:['position'],uniforms:['worldViewProjection','zenith','horizon','sunDir','sunCol','night','t']});
+  const m=new BABYLON.ShaderMaterial('sky',s,{vertex:'sky',fragment:'sky'},{attributes:['position'],uniforms:['worldViewProjection','zenith','horizon','sunDir','sunCol','night','t','dusk','gold']});
   m.backFaceCulling=false;m.disableDepthWrite=true;m.fogEnabled=false;
   const dome=MB().CreateSphere('skydome',{diameter:9000,segments:24,sideOrientation:BABYLON.Mesh.BACKSIDE},s);dome.material=m;dome.infiniteDistance=true;dome.isPickable=false;dome.applyFog=false;dome.alwaysSelectAsActiveMesh=true;
   LOOK.sky=dome;LOOK.skyMat=m;
@@ -10649,6 +10656,7 @@ function glSkyTick(){
   LOOK.skyMat.setColor3('horizon',hz);LOOK.skyMat.setColor3('zenith',scene.dark?hz.scale(.5):zen);
   LOOK.skyMat.setVector3('sunDir',GL.sun.direction);LOOK.skyMat.setColor3('sunCol',new BABYLON.Color3(1,mix(.92,.58,du),mix(.78,.34,du)));
   LOOK.skyMat.setFloat('night',n);LOOK.skyMat.setFloat('t',LOOK.t);
+  const h=hourNow();LOOK.skyMat.setFloat('dusk',h>12?du:0);LOOK.skyMat.setFloat('gold',h>5.2&&h<8.6?Math.sin((h-5.2)/3.4*Math.PI):0);
 }
 
 /* =========================================================
@@ -10690,6 +10698,81 @@ function glWaterTick(dt){for(const w of LOOK.water){w.tx.uOffset+=w.sp*dt*6;w.tx
 
 /* ---------- each frame ---------- */
 function glLookTick(dt){LOOK.t+=dt;glLookTier(false);glSkyTick();glWaterTick(dt);}
+
+// ---- src/gl/style.js ----
+// الأسلوب الفني: إضاءة على درجات ناعمة مثل اللوحة المرسومة، وحافة ضوء دافئة حول الشخصيات والأشياء، وخط محيطي رقيق
+// (على الإعدادات العالية)، وسماء ذهبية في الصباح وبنفسجية وردية في المغرب
+
+const STYLE={on:true,rimCol:new BABYLON.Color3(1,.86,.62),outline:null,outlineOn:false,sunDir:new BABYLON.Vector3(0,-1,0)};
+/* ---------- the banded light and the rim, as one plugin on the shared materials ---------- */
+function glToonPlugin(mat,o){
+  class ToonPlugin extends BABYLON.MaterialPluginBase{
+    constructor(m){super(m,'Toon',210,{TOON:false});this._enable(true);this.o=o;}
+    prepareDefines(d){d.TOON=STYLE.on;}
+    getClassName(){return 'ToonPlugin';}
+    getUniforms(){return {ubo:[{name:'toonAmt',size:1,type:'float'},{name:'rimAmt',size:1,type:'float'},{name:'rimCol',size:3,type:'vec3'},{name:'toonSun',size:3,type:'vec3'}],
+      fragment:'#ifdef TOON\nuniform float toonAmt;uniform float rimAmt;uniform vec3 rimCol;uniform vec3 toonSun;\n#endif\n'};}
+    bindForSubMesh(ubo){const k=STYLE.on?1:0;ubo.updateFloat('toonAmt',this.o.toon*k);ubo.updateFloat('rimAmt',this.o.rim*k*(STYLE.rimK??1));ubo.updateColor3('rimCol',STYLE.rimCol);ubo.updateVector3('toonSun',STYLE.sunDir);}
+    getCustomCode(type){
+      if(type!=='fragment')return null;
+      return {
+        // the light that reached this point, gathered into three soft bands (shadows included, so their edges read clearly)
+        '!#ifdef DIFFUSEFRESNEL':`#ifdef TOON
+{float tl=dot(diffuseBase,vec3(0.299,0.587,0.114));float k=tl*3.0;float q=(floor(k)+smoothstep(0.4,0.6,fract(k)))/3.0;
+ diffuseBase*=mix(1.0,q/max(tl,0.0001),toonAmt);
+ // painters' light: cool violet in the shade, a touch of warmth where the sun falls
+ float sh=1.0-smoothstep(0.25,0.75,q);diffuseBase*=mix(vec3(1.04,1.0,0.94),vec3(0.8,0.84,1.1),sh*toonAmt);}
+#endif
+#ifdef DIFFUSEFRESNEL`,
+        // a warm line of light along the edges facing away from the camera, strongest on the sunny side
+        CUSTOM_FRAGMENT_BEFORE_FOG:`#ifdef TOON
+{float r=1.0-max(dot(normalW,viewDirectionW),0.0);float lit=0.45+0.55*max(dot(normalW,-toonSun),0.0);
+ color.rgb+=rimCol*smoothstep(0.48,0.9,r)*rimAmt*lit;}
+#endif
+`};
+    }
+  }
+  try{new ToonPlugin(mat);}catch(err){console.warn('toon off',err);}
+}
+
+/* ---------- outlines from the depth and normals the ambient-occlusion pass already draws ---------- */
+function glOutlineInit(){
+  BABYLON.Effect.ShadersStore.inkFragmentShader=`precision highp float;varying vec2 vUV;uniform sampler2D textureSampler;uniform sampler2D depthS;uniform sampler2D normS;uniform vec2 px;uniform float amt;
+void main(){vec4 c=texture2D(textureSampler,vUV);float d=texture2D(depthS,vUV).r;vec3 n=texture2D(normS,vUV).rgb;float e=0.0,en=0.0;
+  vec2 o[4];o[0]=vec2(px.x,0.0)*1.5;o[1]=vec2(-px.x,0.0)*1.5;o[2]=vec2(0.0,px.y)*1.5;o[3]=vec2(0.0,-px.y)*1.5;
+  for(int i=0;i<4;i++){float dn=texture2D(depthS,vUV+o[i]).r;e=max(e,(dn-d)/max(d,0.0001));en=max(en,length(texture2D(normS,vUV+o[i]).rgb-n));}
+  float edge=max(smoothstep(0.04,0.12,e),smoothstep(0.4,0.8,en)*0.6)*(1.0-smoothstep(0.25,0.7,d));
+  c.rgb=mix(c.rgb,c.rgb*vec3(0.26,0.18,0.14),clamp(edge,0.0,1.0)*amt);gl_FragColor=c;}`;
+}
+function glOutlineSync(){
+  const want=STYLE.on&&lookTier()>1&&!!(LOOK.ssao&&LOOK.aoOn&&GL.scene.geometryBufferRenderer);
+  if(want===STYLE.outlineOn)return;STYLE.outlineOn=want;const cam=GL.cam;
+  if(want){
+    if(!STYLE.outline){const gb=GL.scene.geometryBufferRenderer,pp=new BABYLON.PostProcess('ink','ink',['px','amt'],['depthS','normS'],1,null,BABYLON.Texture.BILINEAR_SAMPLINGMODE,GL.engine,false);
+      pp.onApply=fx=>{const t=gb.getGBuffer().textures;fx.setTexture('depthS',t[0]);fx.setTexture('normS',t[1]);fx.setFloat2('px',1/pp.width,1/pp.height);fx.setFloat('amt',1.0);};STYLE.outline=pp;}
+    cam.attachPostProcess(STYLE.outline);
+  }else if(STYLE.outline)cam.detachPostProcess(STYLE.outline);
+}
+
+/* ---------- per frame: the rim takes the colour of the hour ---------- */
+function glStyleTick(){
+  const n=Math.min(1,nightAmount()),du=duskAmount();
+  STYLE.rimCol.set(mix(mix(1,1,du),.55,n),mix(mix(.86,.62,du),.66,n),mix(mix(.62,.42,du),.95,n));
+  STYLE.rimK=scene.interior?.5:1;
+  if(GL.sun)STYLE.sunDir.copyFrom(GL.sun.direction);
+  glOutlineSync();
+}
+// switching the art style recompiles the shared materials once
+function glStyleSet(){const on=OPT.art!=='plain';if(on===STYLE.on)return;STYLE.on=on;for(const m of GL.scene.materials)if(m.markAsDirty)m.markAsDirty(BABYLON.Material.AllDirtyFlag);}
+function glStyleInit(){
+  STYLE.on=OPT.art!=='plain';
+  glToonPlugin(GL.mats.solid,{toon:.82,rim:.3});
+  glToonPlugin(GL.mats.people,{toon:.85,rim:.85});
+  glOutlineInit();
+  GL.scene.onBeforeRenderObservable.add(()=>{try{glStyleTick();}catch(_){}});
+}
+// the ground of each scene is a new material: it gets the bands too, gently, so shadows on it read crisply
+function glToonGround(m){glToonPlugin(m,{toon:.6,rim:0});}
 
 // ---- src/gl/builders.js ----
 // مجسّمات العالم: الأشجار والنخيل والصخور والشجيرات والأعمدة والأسوار والبيوت والنافورة
@@ -11528,7 +11611,7 @@ function glBuildScene(sc){
   if(!sc.tagged)glTag(sc);
   // ground: the hand-painted map, lying flat
   const gt=new BABYLON.DynamicTexture('ground',sc.ground,s,true,BABYLON.Texture.TRILINEAR_SAMPLINGMODE);gt.wrapU=gt.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;gt.anisotropicFilteringLevel=GL.coarse?2:8;gt.update(true);
-  const gm=new BABYLON.StandardMaterial('ground',s);gm.diffuseTexture=gt;gm.specularColor=BABYLON.Color3.Black();gm.backFaceCulling=false;GL.ownMats.push(gm);
+  const gm=new BABYLON.StandardMaterial('ground',s);gm.diffuseTexture=gt;gm.specularColor=BABYLON.Color3.Black();gm.backFaceCulling=false;GL.ownMats.push(gm);if(typeof glToonGround==='function')glToonGround(gm);
   const top=sc.interior?WALL:0;
   const floor=texQuad('floor',[0,0,-top],[sc.W,0,-top],[sc.W,0,-sc.H],[0,0,-sc.H],[0,top/sc.H,1,1],gm);floor.receiveShadows=true;own.push(floor);
   if(typeof glGround==='function')glGround(sc,gm);

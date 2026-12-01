@@ -70,6 +70,7 @@
  "src/gl/bjs-assets.js",
  "src/gl/engine.js",
  "src/gl/look.js",
+ "src/gl/style.js",
  "src/gl/builders.js",
  "src/gl/people.js",
  "src/gl/omani.js",

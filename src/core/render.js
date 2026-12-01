@@ -86,6 +86,8 @@ function render(){
   if(view.overlay)g.drawImage(view.overlay,0,0,view.w,view.h);
   drawFishUI(g);
   if(ANBAR){anbarAimLine(g);g.setTransform(view.dpr,0,0,view.dpr,0,0);drawAnbarHud(g);}
+  if(IRR){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawIrrHud(g,(x,y,h)=>[(x-view.camX)*view.zoom,(y-h*.6-view.camY)*view.zoom]);}
+  if(IRR){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawIrrHud(g,(x,y,h)=>[(x-view.camX)*view.zoom,(y-h*.6-view.camY)*view.zoom]);}
 }
 function drawStar(g,x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr2=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2);}g.closePath();g.fill();}
 function drawBubble(g,tg,t){
@@ -107,6 +109,7 @@ function drawPortrait(n){
   const bg=px.createRadialGradient(size*.4,size*.35,4,size/2,size/2,size*.7);bg.addColorStop(0,'#fbe6b8');bg.addColorStop(1,'#d9a85c');
   px.fillStyle=bg;px.fillRect(0,0,size,size);
   px.fillStyle='rgba(255,255,255,.25)';circ(px,size*.22,size*.2,10);
+  if(typeof n.portrait==='function'){n.portrait(px,size);return;}
   if(n.portrait==='rock'){px.save();px.translate(size/2,size-4);px.scale(1.5,1.5);drawSign(px,0,0,time);px.restore();return;}
   if(n.portrait==='pool'){const gr=px.createRadialGradient(size/2,size/2,4,size/2,size/2,size*.6);gr.addColorStop(0,'#8fd0e6');gr.addColorStop(1,'#2f6f86');px.fillStyle=gr;px.fillRect(0,0,size,size);px.strokeStyle='rgba(255,255,255,.5)';px.lineWidth=1.5;for(let i=1;i<4;i++){px.beginPath();px.ellipse(size/2,size/2,i*9,i*5,0,0,TAU);px.stroke();}return;}
   if(n.portrait==='stone'){px.save();px.translate(size/2,size-6);px.scale(1.2,1.2);drawLightStone(px,0,0,time);px.restore();return;}

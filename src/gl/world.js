@@ -142,6 +142,7 @@ function glBuildScene(sc){
   if(sc.area&&sc.area.plaza&&typeof festOf==='function')festDecor3D(sc);
   if(sc.id==='wadi'&&typeof falconPerch3D==='function')falconPerch3D();
   if(sc.id==='village'&&typeof eidDecor3D==='function')eidDecor3D();
+  if(sc.id==='mazraa'&&typeof grove3D==='function')grove3D();
   if(sc.area)for(const f of sc.area.features||[]){if(f.kind==='bullring'&&typeof bullPen3D==='function')bullPen3D(f);if(f.kind==='farmyard'&&typeof farmYard3D==='function')farmYard3D(sc,f);}
   own.push(...geo.finish(true));
   s.fogMode=BABYLON.Scene.FOGMODE_LINEAR;
@@ -237,12 +238,13 @@ function glLight(t){
 
 /* ---------- camera ---------- */
 function glCamera(dt){
-  const cam=GL.cam,asp=view.w/Math.max(1,view.h),span=ANBAR?(asp>1.2?200:190):scene.interior?250:asp>1.2?330:300;
+  const cam=GL.cam,asp=view.w/Math.max(1,view.h),span=IRR?(asp>1.2?420:400):ANBAR?(asp>1.2?200:190):scene.interior?250:asp>1.2?330:300;
   const D=span/(2*Math.tan(FOV/2))/Math.min(1,asp*.95);GL.dist=D;
   GL.halfW=D*Math.tan(FOV/2)*asp;GL.halfD=D*Math.tan(FOV/2)/Math.sin(PITCH);
   let tx,ty;
   if(state==='title'){tx=576+Math.sin(time*.12)*170;ty=450+Math.cos(time*.1)*70;}
   else if(ANBAR){tx=mix(ANBAR.C.x,hero.x,.35);ty=mix(ANBAR.C.y,hero.y,.35)+12;}
+  else if(IRR){tx=IRR.cx;ty=IRR.cy;}
   else{tx=hero.x;ty=hero.y-(view.h>view.w*1.15?-GL.halfD*.12:GL.halfD*.06);}
   const mx=Math.min(scene.W/2,GL.halfW*.72),my=Math.min(scene.H/2,GL.halfD*.5);
   tx=clamp(tx,mx,scene.W-mx);ty=clamp(ty,my,scene.H-my+(scene.interior?0:GL.halfD*.2));
@@ -281,6 +283,7 @@ function glOverlay(t){
   drawFishUI(g);
   if(ANBAR){anbarAimLine(g);g.setTransform(view.dpr,0,0,view.dpr,0,0);drawAnbarHud(g);}
   if(SWG){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawSwingHud(g,view.w,view.h);}
+  if(IRR){g.setTransform(view.dpr,0,0,view.dpr,0,0);drawIrrHud(g,(x,y,h)=>glProject(x,y,h));}
 }
 
 /* ---------- one frame ---------- */

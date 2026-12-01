@@ -37,6 +37,7 @@ function act(){
   if(state==='tila'){tilaPress();return;}
   if(state==='falcon'){falconPress();return;}
   if(state==='swing'){swingPress();return;}
+  if(state==='irrigate'){irrPress();return;}
   if(state==='dive'){divePress();return;}
   if(state!=='play'||talkCooldown>0||!target)return;
   if(target.kind==='npc')openDialog(target.npc);

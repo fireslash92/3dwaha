@@ -42,6 +42,10 @@ function journalItems(){
     add({id:'farm',name:'مزرعة الوادي',where:'جنوب عين الوادي، من خريطة القوافل',when:'كل يوم: إطعام وتدريب وحلب',open:true,hot:todo.length>0,
       prog:F.herd.length?`${AR(F.herd.length)} رأس من الحلال${todo.length?' · اليوم: '+todo.join('، '):' · أنجزت كل أعمال اليوم'}`:'الحظائر فاضية، اشترِ حلالًا من الراعي مسلّم'});}
   else add({id:'farm',name:'مزرعة الوادي',where:'الدلّال سيف في عين الوادي',when:'',open:true,unlocked:chapterDone,lock:'بعد الفصل الأول',prog:`للبيع بـ${baisa(FARM_PRICE)}: بيت وحظائر للهجن والثيران والبقر`});
+  if(F&&F.owned&&F.palms){const d=dayNow(),st=F.palms.map(p=>palmStage(p,d)),ripe=st.filter(s=>s==='ripe').length,bloom=st.filter(s=>s==='bloom').length,thirsty=st.filter(s=>s==='thirsty').length,turn=turnOpen()&&F.lastTurn!==d,todo=[];
+    if(turn)todo.push('دورك في الفلج الآن');if(ripe)todo.push(`${AR(ripe)} جاهزة للجداد`);if(bloom)todo.push(`${AR(bloom)} تحتاج تنبيت`);if(thirsty)todo.push(`${AR(thirsty)} عطشانة`);
+    add({id:'grove',name:'بستان النخيل',where:'مزرعة الوادي، غرب البيت',when:'دور الماء كل يومين من الفجر حتى العصر',open:true,hot:todo.length>0,
+      prog:`${AR(F.palms.length)} من ٨ نخلات${todo.length?' · '+todo.join('، '):' · '+turnLine()}${F.jidad?` · جددت ${AR(F.jidad)} مرة`:''}`,done:F.palms.length/8});}
   if(typeof RANKS!=='undefined'){const aw=Object.keys(P.arena||{}).length,n=Object.keys(RANKS).length;
     add({id:'arena',name:'حلبة مدينة الأبراج',where:'مدينة الأبراج',when:'في أي وقت',open:true,unlocked:placeOpen({id:'abraj'}),lock:'زُر مدينة الأبراج في الفصل السابع',prog:`فزت في ${AR(aw)} من ${AR(n)} حلبات`,done:aw/n});}
   if(typeof LEGENDS!=='undefined')add({id:'legends',name:'الأساطير الأربع',where:LEGENDS.filter(L=>!P.flags[L.flag]).map(L=>L.where).join('، ')||'هزمتها كلها',when:'بعد نهاية القصة',open:true,unlocked:!!P.flags.legends,lock:'بعد هزيمة سلطان الكسوف',prog:`هزمت ${AR(legendsDone())} من ٤`,done:legendsDone()/4});

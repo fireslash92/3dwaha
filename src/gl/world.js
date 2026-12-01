@@ -88,7 +88,7 @@ function glBuildScene(sc){
   if(!sc.tagged)glTag(sc);
   // ground: the hand-painted map, lying flat
   const gt=new BABYLON.DynamicTexture('ground',sc.ground,s,true,BABYLON.Texture.TRILINEAR_SAMPLINGMODE);gt.wrapU=gt.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;gt.anisotropicFilteringLevel=GL.coarse?2:8;gt.update(true);
-  const gm=new BABYLON.StandardMaterial('ground',s);gm.diffuseTexture=gt;gm.specularColor=BABYLON.Color3.Black();gm.backFaceCulling=false;GL.ownMats.push(gm);if(typeof glToonGround==='function')glToonGround(gm);
+  const gm=new BABYLON.StandardMaterial('ground',s);gm.diffuseTexture=gt;gm.specularColor=BABYLON.Color3.Black();gm.backFaceCulling=false;GL.ownMats.push(gm);if(typeof glToonGround==='function')glToonGround(gm);gm.maxSimultaneousLights=6;
   const top=sc.interior?WALL:0;
   const floor=texQuad('floor',[0,0,-top],[sc.W,0,-top],[sc.W,0,-sc.H],[0,0,-sc.H],[0,top/sc.H,1,1],gm);floor.receiveShadows=true;own.push(floor);
   if(typeof glGround==='function')glGround(sc,gm);

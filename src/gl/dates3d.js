@@ -11,7 +11,7 @@ function dates3D(){
   for(let i=0;i<7;i++){const yy=m.y-m.h/2+3+i*(m.h-6)/6;geo.quad([m.x-m.w/2+2,.7,-yy+.6],[m.x+m.w/2-2,.7,-yy+.6],[m.x+m.w/2-2,.7,-yy-.6],[m.x-m.w/2+2,.7,-yy-.6],'#b0945c');}
   W3.own.push(...geo.finish(true));
   const pot=protoMesh(protoOf('mirjal',()=>[shp(sph(1,16),'#b87333',0,14,0,{s:[26,16,26]}),shp(tor(25,2.4,20),'#d9925a',0,20,0),shp(cyl(1.6,23,23,20),'#2a3a40',0,20.4,0),
-    shp(tor(6,1.2,8),'#8a5a2e',13,22,0,{r:[0,0,Math.PI/2]}),shp(tor(6,1.2,8),'#8a5a2e',-13,22,0,{r:[0,0,Math.PI/2]})],false),'mirjal',GL.mats.people);
+    shp(tor(6,1.2,8),'#8a5a2e',13,22,0,{r:[0,0,Math.PI/2]}),shp(tor(6,1.2,8),'#8a5a2e',-13,22,0,{r:[0,0,Math.PI/2]})],false),'mirjal',typeof glMetal==='function'?glMetal():GL.mats.people);
   pot.position.set(x,4,z);glCast(pot);W3.own.push(pot);
   // the fire: two flame cones whose size follows the fire; steam puffs when it boils
   const fmat=new BABYLON.StandardMaterial('potfire',GL.scene);fmat.emissiveColor=new BABYLON.Color3(1,.55,.15);fmat.disableLighting=true;fmat.alpha=.9;GL.ownMats.push(fmat);

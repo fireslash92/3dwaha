@@ -133,6 +133,7 @@ function waterMat(col,alpha,scale){
   const s=GL.scene,m=new BABYLON.StandardMaterial('water',s),tx=rippleTex(scale);
   m.bumpTexture=tx;m.bumpTexture.level=.4;
   m.diffuseColor=col3(col);m.emissiveColor=col3(col).scale(.42);m.specularColor=new BABYLON.Color3(.75,.72,.66);m.specularPower=160;m.alpha=alpha;m.backFaceCulling=false;
+  if(typeof skyReflect==='function')skyReflect(m,.55,[.12,1.8]);
   GL.ownMats.push(m);LOOK.water.push({m,tx,sp:.008+Math.random()*.006});return m;
 }
 function glWater(sc){

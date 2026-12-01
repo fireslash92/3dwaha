@@ -55,6 +55,7 @@
  "src/world/town-markets.js",
  "src/world/anbar.js",
  "src/world/tila.js",
+ "src/ui/journal.js",
  "src/battle/war-visuals.js",
  "src/battle/fx-plus.js",
  "src/battle/monster-art2.js",

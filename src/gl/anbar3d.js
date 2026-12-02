@@ -4,12 +4,14 @@
 const GLA={A:null,kids:[],cans:[],ball:null,mats:[]};
 function glAnbarEnd(){
   if(!GLA.A)return;
-  for(const f of GLA.kids)disposeFigure(f);for(const m of GLA.cans)m.dispose();if(GLA.ball)GLA.ball.dispose();
+  for(const f of GLA.kids)if(f)disposeFigure(f);if(typeof rigSlotOff==='function')for(let i=0;i<GLA.n;i++)rigSlotOff('anbar'+i);for(const m of GLA.cans)m.dispose();if(GLA.ball)GLA.ball.dispose();
   GLA.kids=[];GLA.cans=[];GLA.ball=null;GLA.A=null;
 }
 function glAnbarBuild(){
   const A=ANBAR;GLA.A=A;
-  GLA.kids=[...A.mine,...A.theirs].map((q,i)=>{const f=makeFigure(q.look,'','anbar'+i);f.yaw=DIR_YAW[q.dir]||0;return f;});
+  // the kids stand in the Blender models when they are in use (built the old way only as a fallback)
+  const all=[...A.mine,...A.theirs];GLA.n=all.length;
+  GLA.kids=all.map((q,i)=>{if(typeof rigModelFor==='function'&&rigModelFor(q.look)&&rigHas(rigModelFor(q.look)))return null;const f=makeFigure(q.look,'','anbar'+i);f.yaw=DIR_YAW[q.dir]||0;return f;});
   const cols=['#c0392b','#2f6fa8','#e9b33c','#3f8a4a'];
   GLA.cans=A.cans.map((c,i)=>{const pr=A.T.stones?protoOf('astone'+i%3,()=>[shp(ico(1,1),['#8a8070','#9a9080','#7a7062'][i%3],0,4,0,{s:[8,6.4,7]})],true)
     :protoOf('acan'+i%4,()=>[shp(cyl(11,7.6,7.6,12),cols[i%4],0,5.5,0),shp(cyl(1.6,7,7,12),'#d9d9d9',0,11.2,0),shp(cyl(1,7.8,7.8,12),'#f3ead8',0,6,0)],false);
@@ -20,7 +22,8 @@ function glAnbar(dt,t){
   const A=ANBAR;
   if(!A){if(GLA.A)glAnbarEnd();return;}
   if(GLA.A!==A||GLA.cans.length!==A.cans.length){glAnbarEnd();glAnbarBuild();}
-  [...A.mine,...A.theirs].forEach((q,i)=>{const f=GLA.kids[i];if(f)poseFigure(f,q.x,q.y,q.dir,q.moving,q.phase,dt,t,i);});
+  [...A.mine,...A.theirs].forEach((q,i)=>{const f=GLA.kids[i];if(f){poseFigure(f,q.x,q.y,q.dir,q.moving,q.phase,dt,t,i);return;}
+    const I=rigSlot('anbar'+i,rigModelFor(q.look),q.look);if(I)rigPerson(I,q.x,q.y,q.dir,q.moving,q.phase,dt,t,{speed:1.2});});
   A.cans.forEach((c,i)=>{const m=GLA.cans[i];if(!m)return;m.position.set(c.x+(c.down?0:((i%2)-.5)*.8),c.h,-c.y);m.rotation.z=c.rot;m.rotation.x=c.down?c.rot*.6:0;});
   const b=A.ball;GLA.ball.position.set(b.x,b.h+4,-b.y);
 }

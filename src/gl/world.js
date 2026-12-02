@@ -202,7 +202,7 @@ function glPeople(dt,t){
   if(foR){if(W3.fol)W3.fol.root.setEnabled(false);rigPerson(foR,fo.x,fo.y,fo.dir,hero.moving,hero.phase*.9,dt,t,{speed:Math.max(.6,heroSpeed()/95)});rigSeen.add('follower');}
   else if(fo){if(!W3.fol){W3.fol=makeFigure(LOOKS.aisha,'','follower');W3.fol.yaw=DIR_YAW[fo.dir]||0;}W3.fol.root.setEnabled(true);poseFigure(W3.fol,fo.x,fo.y,fo.dir,hero.moving,hero.phase*.9,dt,t,3);}
   else if(W3.fol)W3.fol.root.setEnabled(false);
-  if(typeof RIG!=='undefined')for(const k in RIG.slots)if(!rigSeen.has(k))rigSlotOff(k);
+  if(typeof RIG!=='undefined')for(const k in RIG.slots)if(!rigSeen.has(k)&&!(k.startsWith('anbar')&&typeof ANBAR!=='undefined'&&ANBAR))rigSlotOff(k);
   if(typeof SWG!=='undefined'&&SWG)glSwingPose();
   else if(W3.hero.root.rotation.x){W3.hero.root.rotation.x=0;W3.hero.armL.rotation.z=-.1;}
 }

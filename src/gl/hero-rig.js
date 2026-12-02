@@ -1,7 +1,7 @@
 // ناصر المصنوع في Blender: جسم واحد ناعم بهيكل عظمي، ودشداشة يحرّكها التطبيق بنوابض على ثماني عظام في الذيل،
 // وفراخة تتأرجح، ورمشة وفم يتحرك وقت الكلام. حركتا الوقوف والمشي من Blender، يُمزج بينهما حسب السرعة.
 // بلباسين: الدشداشة والكمة، وثوب السفر الأزرق مع اللثمة الحمراء والشنطة؛ يتبدّل النموذج تلقائيًا مع ما يلبسه.
-// في المعارك له نسخة في الساحة بوضعيات لكل حركة؛ وفي المريحانة وإذا اختير «القديم» في الإعدادات يبقى الشكل القديم.
+// في المعارك له نسخة في الساحة بوضعيات لكل حركة، وفي المريحانة يجلس على اللوح؛ وإذا اختير «القديم» في الإعدادات يبقى الشكل القديم.
 'use strict';
 
 // two models: the dishdasha and kumma, and the travelling tunic with scarf and pack; the one he wears is chosen from his clothes
@@ -98,10 +98,10 @@ function rigHero(dt,t,talking,lookAt){
   const key=rigKey();if(!RIG.st[key])rigLoad(key);
   if(RIG.st[key]!=='ready')return false;
   if(RIG.inst&&RIG.inst.key!==key){const y=RIG.inst.yaw;rigDispose();RIG.inst=rigMake(key);RIG.inst.yaw=y;}
-  const special=(typeof SWG!=='undefined'&&SWG)||state==='title';
-  if(special){if(RIG.inst)RIG.inst.root.setEnabled(false);return false;}
+  if(state==='title'){if(RIG.inst)RIG.inst.root.setEnabled(false);return false;}
   if(!RIG.inst||RIG.inst.root.isDisposed())RIG.inst=rigMake(key);
   const I=RIG.inst;I.root.setEnabled(true);
+  if(typeof SWG!=='undefined'&&SWG&&typeof W3!=='undefined'&&W3.swing){rigSwing(I,dt,t);return true;}
   // place and face him like the built figure (it faces -z; the model faces the same way after the glTF root's flip)
   rigDrive(I,{x:hero.x,z:-hero.y,wx:hero.x,wy:hero.y,yaw:DIR_YAW[hero.dir],moving:hero.moving,phase:hero.phase,speed:Math.max(.6,heroSpeed()/95),dt,t,talking});
   // the head turns toward whoever he talks to
@@ -160,7 +160,8 @@ function rigTint(L,g){
 }
 function rigPartShown(L,g){
   if(g.startsWith('kumma_'))return L.head==='kumma';if(g.startsWith('massar_'))return L.head==='massar';
-  if(g==='beard')return !!L.beard;if(g==='cane')return !!L.cane;if(g==='tassel')return !!L.tassel;return true;
+  if(g==='beard')return !!L.beard&&!L.child;   // the boys' looks often carry a grown-up default beard
+  if(g==='cane')return !!L.cane;if(g==='tassel')return !!L.tassel;return true;
 }
 function rigTintMat(hex){
   RIG.tints=RIG.tints||{};let m=RIG.tints[hex];if(m&&m.getScene()===GL.scene)return m;
@@ -238,4 +239,16 @@ function rigEidDance(I,n,t){
     B('upperarm.L',-.75-l*.45,0,-.12);B('upperarm.R',-.75-r*.45,0,.12);B('forearm.L',-.9,0,-.5);B('forearm.R',-.9,0,.5);B('head',.1);I.sitH=b*.6*k;
     I.after=()=>{const r0=I.root.position,o=rigAlong(I,0,18,-10);P.drum.position.set(r0.x+o.x,r0.y+o.y,r0.z+o.z);P.drum.rotation.set(0,I.yaw,0);};
   }
+}
+
+/* ---------- on the Eid swing: sitting on the seat, both hands up on the ropes, swinging with it ---------- */
+function rigSwing(I,dt,t){
+  const S=SWG,w=W3.swing,th=S.th,sy=w.H-Math.cos(th)*w.RL,sz=w.z+Math.sin(th)*w.RL;
+  // his hips sit on the seat, which hangs at the end of the ropes; the whole figure leans with the swing
+  rigDrive(I,{x:w.x,z:sz,h:sy-(RIG.seatH??9.6)*1.06,wx:w.x,wy:-sz,yaw:0,snap:true,moving:false,dt,t,pitch:-th});
+  const k=Math.sin(th*2);
+  rigBend(I,'thigh.L',-1.5,0,0);rigBend(I,'thigh.R',-1.5,0,0);rigBend(I,'shin.L',1.25+k*.25,0,0);rigBend(I,'shin.R',1.25+k*.25,0,0);
+  rigBend(I,'upperarm.L',-2.75,0,.35);rigBend(I,'upperarm.R',-2.75,0,-.35);rigBend(I,'forearm.L',-.25,0,0);rigBend(I,'forearm.R',-.25,0,0);
+  rigBend(I,'head',-.1,0,0);
+  for(const s of ['F','L','R'])rigBend(I,'skirt'+s+'1',s==='F'?-1.2:-.5,0,0);rigBend(I,'skirtF2',.5,0,0);
 }

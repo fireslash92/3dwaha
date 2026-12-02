@@ -11043,18 +11043,23 @@ function diveCausticsTick(t){if(!GLD.caustics)return;const [a,b]=GLD.caustics;a.
 
 // two models: the dishdasha and kumma, and the travelling tunic with scarf and pack; the one he wears is chosen from his clothes
 const RIG={st:{},cs:{},inst:null,key:null,slots:{}};
-const rigKey=()=>heroLookKey().startsWith('robe')?'nasser':'nasser_tunic';
-const rigHas=key=>OPT.heroModel!=='old'&&typeof MODEL_DATA!=='undefined'&&!!MODEL_DATA[key]&&!!(BABYLON.SceneLoader&&BABYLON.SceneLoader.IsPluginForExtensionAvailable&&BABYLON.SceneLoader.IsPluginForExtensionAvailable('.glb'));
+const rigKey=()=>{const k=heroLookKey();return k.startsWith('robe')?(k.endsWith('E')?'nasser_eid':'nasser'):'nasser_tunic';};
+// the Eid clothes are the dishdasha model loaded a second time, its kumma band, dots and furakha turned to gold
+const rigSrc=key=>typeof MODEL_DATA==='undefined'?null:MODEL_DATA[key]||MODEL_DATA[key.replace(/_eid$/,'')];
+const rigHas=key=>OPT.heroModel!=='old'&&!!rigSrc(key)&&!!(BABYLON.SceneLoader&&BABYLON.SceneLoader.IsPluginForExtensionAvailable&&BABYLON.SceneLoader.IsPluginForExtensionAvailable('.glb'));
 const rigWanted=()=>rigHas(rigKey());
 // true once that model is loaded (and starts loading it the first time it is asked for)
 function rigReady(key){if(!GL.ok||!rigHas(key))return false;if(!RIG.st[key])rigLoad(key);return RIG.st[key]==='ready';}
 async function rigLoad(key){
   if(RIG.st[key]||!GL.ok)return;RIG.st[key]='loading';
   try{
-    const c=await BABYLON.SceneLoader.LoadAssetContainerAsync('',MODEL_DATA[key],GL.scene,null,'.glb');
+    const c=await BABYLON.SceneLoader.LoadAssetContainerAsync('',rigSrc(key),GL.scene,null,'.glb');
     // Blender writes vertex colours in linear light; the game's materials expect them as painted (sRGB)
     for(const m of c.meshes){if(/Face/.test(m.name))continue;const k=BABYLON.VertexBuffer.ColorKind,d=m.getVerticesData&&m.getVerticesData(k);if(!d)continue;
-      for(let i=0;i<d.length;i++)if(i%4!==3)d[i]=Math.pow(Math.max(0,d[i]),1/2.2);m.setVerticesData(k,d,false,4);}
+      for(let i=0;i<d.length;i++)if(i%4!==3)d[i]=Math.pow(Math.max(0,d[i]),1/2.2);
+      if(/_eid$/.test(key)&&/Kumma|Furakha/.test(m.name))for(let i=0;i<d.length;i+=4){const red=d[i]>d[i+1]+.15,tas=/Furakha/.test(m.name);
+        if(red||tas){const v=tas?.92+.08*d[i]:1;d[i]=.79*v;d[i+1]=.63*v;d[i+2]=.27*v;}}   // gold, #c9a046
+      m.setVerticesData(k,d,false,4);}
     RIG.cs[key]=c;RIG.st[key]='ready';
   }catch(err){console.warn('Nasser model unavailable, keeping the built one',key,err);RIG.st[key]='failed';}
 }
@@ -11245,6 +11250,30 @@ function rigNpcAct(I,n,t,moving){
       for(const k of ['F','L','R'])B('skirt'+k+'1',k==='F'?-1.1:-.5);B('skirtF2',.4);}
     else I.sitH=0;
     I.after=()=>{P.stool.position.copyFrom(I.root.position.add(rigAlong(I,0,-I.root.position.y/1.06/(I.scale||1),3.6)));P.stool.rotation.set(0,I.yaw,0);};
+  }
+}
+
+/* ---------- the Arda on Eid: the men's stick dance in rows, and the drummer of the rahmani ---------- */
+function rigEidDance(I,n,t){
+  const beat=t*EID_BPM/60,ph=beat*Math.PI,b=Math.abs(Math.sin(ph)),i=+(n.id.slice(4))||0,k=1.06*(I.scale||1);
+  const B=(bn,x,y=0,z=0)=>rigBend(I,bn,(I.bend[bn]?I.bend[bn][0]:0)+x,y,z);
+  if(!I.props){I.propRoot=new BABYLON.TransformNode('rigprops',GL.scene);const P={};
+    const mk=pr=>{const m=protoMesh(pr,'actprop',GL.mats.people);m.parent=I.propRoot;glCast(m);return m;};
+    if(n.dance==='stick')P.stick=mk(protoOf('ardastick',()=>[shp(cyl(30,1.3,1.5,6),'#6b4a2b',0,-12,0),shp(sph(2.6,6),'#4a2e18',0,3,0)],false));
+    else P.drum=mk(protoOf('rahmani',()=>[shp(cyl(11,13,13,16),'#8a5a2e',0,0,0,{r:[0,0,Math.PI/2]}),shp(cyl(.6,13.4,13.4,16),'#efe2c4',5.8,0,0,{r:[0,0,Math.PI/2]}),shp(cyl(.6,13.4,13.4,16),'#efe2c4',-5.8,0,0,{r:[0,0,Math.PI/2]}),
+      shp(tor(13.2,.6,16),'#3a2418',0,0,0,{r:[0,0,Math.PI/2]})],false));
+    I.props=P;}
+  const P=I.props;I.propRoot.setEnabled(true);
+  if(n.dance==='stick'){
+    // the stick held high and swung to the beat, the left hand at the chest, a bounce in the knees
+    const up=Math.sin(ph*.5+(i>=4?Math.PI*.15:0));
+    B('upperarm.R',-2.4-up*.4);B('forearm.R',-.2-Math.max(0,-up)*.5);B('upperarm.L',-.55,0,.3);B('forearm.L',-1.3);
+    B('thigh.L',-b*.18);B('thigh.R',-b*.18);B('shin.L',b*.3);B('shin.R',b*.3);B('head',.08-b*.08);I.sitH=b*1.4*k;
+    I.after=()=>{const hr=rigBoneAt(I,'hand.R');P.stick.position.copyFrom(hr);P.stick.rotation.set(Math.PI-.35-up*.35,I.yaw,0);};
+  }else{
+    const l=Math.max(0,Math.sin(ph)),r=Math.max(0,Math.sin(ph+Math.PI));
+    B('upperarm.L',-.75-l*.45,0,-.12);B('upperarm.R',-.75-r*.45,0,.12);B('forearm.L',-.9,0,-.5);B('forearm.R',-.9,0,.5);B('head',.1);I.sitH=b*.6*k;
+    I.after=()=>{const r0=I.root.position,o=rigAlong(I,0,18,-10);P.drum.position.set(r0.x+o.x,r0.y+o.y,r0.z+o.z);P.drum.rotation.set(0,I.yaw,0);};
   }
 }
 
@@ -12210,8 +12239,8 @@ function glPeople(dt,t){
     if(n.scene!==scene.id||!n.look)continue;
     const near=!n.moving&&state!=='title'&&Math.hypot(hero.x-n.x,hero.y-n.y)<95;
     // those who have a Blender model stand in it
-    const rk=typeof rigPerson==='function'&&!n.dance&&rigModelFor(n.look),rI=rk&&rigSlot('npc_'+n.id,rk,n.look);
-    if(rI){rigPerson(rI,n.x,n.y,n.dir,n.moving,n.phase,dt,t,tn===n?{look:hero,talk:true}:near?{look:hero}:{});if(tn!==n)rigNpcAct(rI,n,t,n.moving);else{rI.after=null;rI.sitH=0;if(rI.propRoot)rI.propRoot.setEnabled(false);}const f0=W3.people.get(n.id);if(f0)f0.root.setEnabled(false);rigSeen.add('npc_'+n.id);continue;}
+    const rk=typeof rigPerson==='function'&&rigModelFor(n.look),rI=rk&&rigSlot('npc_'+n.id,rk,n.look);
+    if(rI){rigPerson(rI,n.x,n.y,n.dir,n.moving,n.phase,dt,t,tn===n?{look:hero,talk:true}:near?{look:hero}:{});if(n.dance)rigEidDance(rI,n,t);else if(tn!==n)rigNpcAct(rI,n,t,n.moving);else{rI.after=null;rI.sitH=0;if(rI.propRoot)rI.propRoot.setEnabled(false);}const f0=W3.people.get(n.id);if(f0)f0.root.setEnabled(false);rigSeen.add('npc_'+n.id);continue;}
     let f=W3.people.get(n.id);
     if(!f){f=makeFigure(n.look,'',n.id);f.yaw=DIR_YAW[n.dir]||0;W3.people.set(n.id,f);}
     seen.add(n.id);f.root.setEnabled(true);

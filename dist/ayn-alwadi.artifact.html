@@ -11156,7 +11156,8 @@ function rigHero(dt,t,talking,lookAt){
   rigDrive(I,{x:hero.x,z:-hero.y,wx:hero.x,wy:hero.y,yaw:DIR_YAW[hero.dir],moving:hero.moving,phase:hero.phase,speed:Math.max(.6,heroSpeed()/95),dt,t,talking});
   // the head turns toward whoever he talks to
   let ly=0;if(lookAt){const wa=Math.atan2(-(lookAt.x-hero.x),(lookAt.y-hero.y));ly=clamp(Math.atan2(Math.sin(wa-I.yaw),Math.cos(wa-I.yaw)),-.8,.8);}
-  I.look=(I.look||0)+(ly-(I.look||0))*Math.min(1,dt*6);rigBend(I,'head',0,I.look,0);
+  I.look=(I.look||0)+(ly-(I.look||0))*Math.min(1,dt*6);// the game camera looks down from about 43 degrees: the hero holds his chin up a little and his chest back, so his eyes show under the fringe
+  const tilt=I.key==='nasser_tunic'?(RIG.tilt??.2):0;rigBend(I,'head',-tilt,I.look,0);if(tilt)rigBend(I,'chest',-tilt*.3,0,0);
   return true;
 }
 

@@ -18,5 +18,5 @@
    // held at the first frame of the idle (breath at rest, head level), no walk, no head turn
    const I=RIG.inst;if(I){for(const g of Object.values(I.anim)){g.pause();g.goToFrame(0);}I.anim.walk&&I.anim.walk.setWeightForAllAnimatables(0);I.anim.idle&&I.anim.idle.setWeightForAllAnimatables(1);
      I.look=0;I.blinkAt=1e9;if(I.faceTex){I.faceTex.uOffset=0;I.faceTex.vOffset=0;}}
-   hero.dir='down';hero.moving=false;});
+   RIG.tilt=0;hero.dir='down';hero.moving=false;});
  return 1;})()

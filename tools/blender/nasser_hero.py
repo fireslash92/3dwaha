@@ -119,7 +119,7 @@ for s in (-1, 1):
     ears.append(to_obj('ear', sphere_bm((s * EAR_X, EAR_Y, EAR_Z), 1.85, (.36, .72, 1.0), 20, 12), ear_col))
     # the rim: a rolled edge round the back, top and front of the ear, open at the lobe
     rim = [Vector((s * (EAR_X + .3), EAR_Y + 1.25 * math.sin(R(t)), EAR_Z + 1.72 * math.cos(R(t)))) for t in range(-150, 160, 20)]
-    ears.append(to_obj('rim', tube(rim, [.18] + [.28] * (len(rim) - 2) + [.18], seg=8), SKIN, subsurf=1))
+    ears.append(to_obj('rim', tube(rim, [.18] + [.28] * (len(rim) - 2) + [.18], seg=8), mixc(SKIN, SKIN_SH, .45), subsurf=1))   # a touch darker: the rim catches the light
 nose = to_obj('nose', sphere_bm((0, -6.0, 28.05), .42, (1, .62, .78), 12, 8), SKIN)
 neck = to_obj('neck', lathe([(21.6, 2.55), (25.6, 2.45)], seg=20), SKIN_SH)
 
@@ -292,6 +292,9 @@ for a1, e1, w in ((-40, 52, 8.0), (4, 58, 7.6), (-96, 42, 8.0), (96, 42, 8.0), (
 # behind the ears and at the back: big smooth chunks rounding out the back of the head, falling to the nape and pointing back
 for a, sp, fl, w in ((134, 6, .9, 9.4), (158, 4, 1.2, 9.6), (-158, -4, 1.2, 9.6), (-134, -6, .9, 9.4), (180, 0, 1.3, 9.0)):
     L.append(lock(a, 46, a + sp, -26, w * .8, .5, .7, fl, 2.6, n=16, bulge=.7))   # hugging the back of the head: no flare to the sides
+# pointed tips over the lower back, between the big chunks: the back ends in layers of points, as in the side view of the reference
+for a, e0, e1 in ((128, 8, -30), (146, -4, -42), (162, 4, -36), (-162, 4, -36), (-146, -4, -42), (-128, 8, -30), (180, -6, -44)):
+    L.append(lock(a, e0, a + (5 if a > 0 else -5), e1, 4.2, .4, 1.3, 1.6, 1.6, n=10, taper=1.0))
 # a lower row at the nape, shorter, so the back ends in layered points
 for a in (144, 168, -168, -144):
     L.append(lock(a, 10, a + (3 if a > 0 else -3), -40, 6.0, .5, .8, 1.2, 1.9, n=12))
@@ -299,9 +302,10 @@ for a in (144, 168, -168, -144):
 def arc(c, r0, r1, a0, a1, n=16):
     """points on a spiral in the figure's side plane (y, z): from angle a0 to a1 (0 = up, +90 = back), radius r0 to r1"""
     return [Vector((c[0], c[1] + (r0 + (r1 - r0) * i / n) * math.sin(R(a0 + (a1 - a0) * i / n)), c[2] + (r0 + (r1 - r0) * i / n) * math.cos(R(a0 + (a1 - a0) * i / n)))) for i in range(n + 1)]
-top = [Vector((-.6, -2.2, 40.6)), Vector((-.6, -1.6, 42.0))] + arc((-.5, .6, 42.0), 2.2, 3.2, -45, 70)[1:]
+top = [Vector((-1.6, -2.6, 40.2)), Vector((-1.4, -1.8, 41.4))] + arc((-.5, .6, 41.6), 2.9, 4.0, -45, 72)[1:]
+top = [p + Vector((.25 * i, 0, 0)) for i, p in enumerate(top)]   # leaning across as it goes, so from the front it reads as a sweep, not a peg
 top = top[:-2] + [top[-2] + Vector((0, .4, .5)), top[-1] + Vector((0, .2, 1.3))]   # the tip turns up
-L.append(lock_path(top, 3.0, 1.3, taper=1.2))
+L.append(lock_path(top, 3.8, 1.05, taper=1.2, twist=25))
 L.append(lock_path([Vector((2.0, -2.2, 40.6)), Vector((2.8, -1.0, 42.0))] + [p + Vector((3.0, 0, 0)) for p in arc((0, 0.6, 41.6), 1.8, 2.4, -40, 75)[1:]], 3.2, 1.4))
 hair = join([mass] + L, 'Hair')
 TOP = 43.54

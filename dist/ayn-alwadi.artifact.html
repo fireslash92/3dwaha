@@ -11044,7 +11044,7 @@ async function rigLoad(){
   try{
     const c=await BABYLON.SceneLoader.LoadAssetContainerAsync('',MODEL_DATA.nasser,GL.scene,null,'.glb');
     // Blender writes vertex colours in linear light; the game's materials expect them as painted (sRGB)
-    for(const m of c.meshes){const k=BABYLON.VertexBuffer.ColorKind,d=m.getVerticesData&&m.getVerticesData(k);if(!d)continue;
+    for(const m of c.meshes){if(/Face/.test(m.name))continue;const k=BABYLON.VertexBuffer.ColorKind,d=m.getVerticesData&&m.getVerticesData(k);if(!d)continue;
       for(let i=0;i<d.length;i++)if(i%4!==3)d[i]=Math.pow(Math.max(0,d[i]),1/2.2);m.setVerticesData(k,d,false,4);}
     RIG.c=c;RIG.state='ready';
   }catch(err){console.warn('Nasser model unavailable, keeping the built one',err);RIG.state='failed';}
@@ -11055,8 +11055,18 @@ function rigMake(){
   const root=r.rootNodes[0],meshes=root.getChildMeshes(false),nodes={};
   for(const t of root.getDescendants(false))if(t.name)nodes[t.name.replace(/^nasser_/,'')]=t;
   // opaque: the colours carry an alpha channel, which would otherwise make Babylon sort him as see-through
-  for(const m of meshes){m.material=GL.mats.people;m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;}
-  const face=meshes.find(m=>m.morphTargetManager);
+  // his own, softer version of the painted material: gentle light bands on a round face, a stronger rim of light
+  if(!RIG.mat||RIG.mat.getScene()!==GL.scene){const m=new BABYLON.StandardMaterial('nasserbody',GL.scene);m.specularColor=new BABYLON.Color3(.05,.045,.04);m.specularPower=14;m.maxSimultaneousLights=6;
+    if(typeof glToonPlugin==='function')glToonPlugin(m,{toon:.38,rim:.6});RIG.mat=m;}
+  let face=null,faceTex=null;
+  for(const m of meshes){
+    if(/Face/.test(m.name)){
+      // the painted face: its own material over the head, with the picture's transparency; four frames in a 2x2 sheet
+      const src=m.material,tx=src&&(src.albedoTexture||src.diffuseTexture);faceTex=tx;
+      const fm=new BABYLON.StandardMaterial('nasserface',GL.scene);fm.diffuseTexture=tx;if(tx){tx.hasAlpha=true;}fm.useAlphaFromDiffuseTexture=true;fm.specularColor=BABYLON.Color3.Black();
+      fm.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;fm.zOffset=-2;fm.emissiveColor=new BABYLON.Color3(.22,.2,.18);if(typeof glToonPlugin==='function')glToonPlugin(fm,{toon:.25,rim:.3});
+      m.material=fm;m.useVertexColors=false;m.hasVertexAlpha=false;face=m;continue;}
+    m.material=RIG.mat;m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;}
   const anim={};for(const g of r.animationGroups){const k=g.name.replace(/^nasser_/,'');anim[k]=g;g.start(true,1);g.setWeightForAllAnimatables(k==='idle'?1:0);}
   // the springy bones, with their rest poses and the figure's own axes seen from each bone's parent
   const springy=['skirtF1','skirtF2','skirtB1','skirtB2','skirtL1','skirtL2','skirtR1','skirtR2','furakha','head'].filter(n=>nodes[n]);
@@ -11065,7 +11075,7 @@ function rigMake(){
   for(const n of springy){const t=nodes[n],p=t.parent;const pq=p&&p.absoluteRotationQuaternion?rootInv.multiply(p.absoluteRotationQuaternion):BABYLON.Quaternion.Identity(),pinv=BABYLON.Quaternion.Inverse(pq);
     const ax=v=>{const o=BABYLON.Vector3.Zero();v.rotateByQuaternionToRef(pinv,o);return o.normalize();};
     rest[n]={q:(t.rotationQuaternion||BABYLON.Quaternion.FromEulerVector(t.rotation)).clone(),X:ax(V3(1,0,0)),Y:ax(V3(0,1,0)),Z:ax(V3(0,0,1))};}
-  return {root,meshes,nodes,anim,face,rest,cl:{f:{hem:{rotation:{x:0,y:0,z:0}},hem2:{rotation:{x:0,y:0,z:0}},tassel:{rotation:{x:0,y:0,z:0}},yaw:0}},walkW:0,blinkAt:2,talk:0,yaw:0,scene:GL.scene};
+  return {root,meshes,nodes,anim,face,faceTex,rest,cl:{f:{hem:{rotation:{x:0,y:0,z:0}},hem2:{rotation:{x:0,y:0,z:0}},tassel:{rotation:{x:0,y:0,z:0}},yaw:0}},walkW:0,blinkAt:2,talk:0,yaw:0,scene:GL.scene};
 }
 function rigDispose(){if(RIG.inst){for(const g of Object.values(RIG.inst.anim))g.dispose();RIG.inst.root.dispose(false,false);RIG.inst=null;}}
 // a rotation given in the figure's own axes, applied on top of a bone's rest pose
@@ -11096,9 +11106,10 @@ function rigHero(dt,t,talking,lookAt){
   let ly=0;if(lookAt){const wa=Math.atan2(-(lookAt.x-hero.x),(lookAt.y-hero.y));ly=clamp(Math.atan2(Math.sin(wa-I.yaw),Math.cos(wa-I.yaw)),-.8,.8);}
   I.look=(I.look||0)+(ly-(I.look||0))*Math.min(1,dt*6);rigBend(I,'head',0,I.look,0);
   // blinking and talking on the face's shape keys
-  if(I.face){const M=I.face.morphTargetManager,blink=M.getTarget(0),talk=M.numTargets>1?M.getTarget(1):null;
-    if(t>I.blinkAt+.14)I.blinkAt=t+2+Math.random()*3.5;blink.influence=t>I.blinkAt?1:0;
-    I.talk+=((talking?1:0)-I.talk)*Math.min(1,dt*8);if(talk)talk.influence=I.talk*Math.max(0,Math.sin(t*15)*Math.sin(t*6.1));}
+  // blinking and talking: move the face picture to another frame of its sheet
+  if(I.faceTex){if(t>I.blinkAt+.14)I.blinkAt=t+2+Math.random()*3.5;const blink=t>I.blinkAt,open=talking&&Math.sin(t*15)*Math.sin(t*6.1)>.2;
+    I.faceTex.uOffset=blink?.5:0;I.faceTex.vOffset=open?(RIG.talkV??-.5):0;
+    if(RIG.frame)[I.faceTex.uOffset,I.faceTex.vOffset]=RIG.frame;}
   return true;
 }
 

@@ -49,7 +49,7 @@ function rigMake(key,look){
       // the painted face: its own material over the head, with the picture's transparency; four frames in a 2x2 sheet
       const src=m.material,tx=src&&(src.albedoTexture||src.diffuseTexture);faceTex=tx;
       const fm=new BABYLON.StandardMaterial('nasserface',GL.scene);fm.diffuseTexture=tx;if(tx){tx.hasAlpha=true;}fm.useAlphaFromDiffuseTexture=true;fm.specularColor=BABYLON.Color3.Black();
-      fm.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;fm.zOffset=-2;fm.emissiveColor=new BABYLON.Color3(.22,.2,.18);if(typeof glToonPlugin==='function')glToonPlugin(fm,{toon:.3,rim:.3,floor:.68,warm:1});
+      fm.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;fm.zOffset=-2;fm.emissiveColor=key==='nasser_tunic'?new BABYLON.Color3(.16,.12,.1):new BABYLON.Color3(.22,.2,.18);   // the same lift as his skin, so what is painted on the face sits in itif(typeof glToonPlugin==='function')glToonPlugin(fm,{toon:.3,rim:.3,floor:.68,warm:1});
       m.material=fm;m.useVertexColors=false;m.hasVertexAlpha=false;face=m;m.__noAO=true;rigNoAO();continue;}
     // the villagers' models come in parts named T_<part>, shaded in grey: each takes its colour from the look
     const tg=(m.name.match(/T_([a-z0-9_]+)/)||[])[1],tint=tg&&look?rigTint(look,tg):null;

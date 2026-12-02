@@ -25,7 +25,7 @@ def mixc(a, b, k):
 HAIR, HAIR_LIT, HAIR_SH = '#6b4331', '#93604a', '#432719'
 SKIN, SKIN_SH, EAR_IN = '#f7c8ad', '#e9ad91', '#e49c80'
 TUN, TUN_SH, TUN_CUFF = '#5373b2', '#3b5592', '#6283c2'
-SCARF, SCARF_SH = '#c8342c', '#952b2a'
+SCARF, SCARF_SH = '#b44a40', '#8a3a33'
 BELT, BUCKLE, BUCKLE_IN, STRAP = '#6f4332', '#f2c45e', '#c99a3a', '#674030'
 PANTS, BOOT, BOOT_CUFF, SOLE = '#2f2421', '#86553f', '#9a6650', '#4a2e22'
 PACK, PACK_SH, PACK_FLAP = '#7a4a33', '#55331f', '#8a5539'
@@ -99,7 +99,17 @@ def head_push(p, gap=.35):
     return p
 
 # ---------------------------------------------------------------- head, ears, nose
-head = to_obj('head', sphere_bm(HC, HR, HS, 48, 24), lambda co: SKIN_SH if co.z < 25.6 else SKIN)
+def fedge(x):
+    """z of the fringe's lower edge across the forehead (his right is -x): it dips to a point under each lock tip"""
+    tips = ((-5.2, 33.3), (-2.6, 33.9), (-.2, 33.1), (2.4, 34.0), (4.8, 33.6))
+    return min(z + .55 * ((x - tx) / 1.25) ** 2 for tx, z in tips)
+def head_col(co):
+    if co.z < 25.6: return SKIN_SH
+    if co.y < -3:   # a short soft shadow just under the fringe, following its points
+        d = fedge(co.x) - co.z
+        if -.3 < d < 1.3: return mixc(SKIN, SKIN_SH, .75 * (1 - max(0, d) / 1.3))
+    return SKIN
+head = to_obj('head', sphere_bm(HC, HR, HS, 96, 48), head_col)
 EAR_X, EAR_Y, EAR_Z = 7.12, .35, 28.7   # the head's side is at 7.3 here: the ear sits on it, close in
 def ear_col(co):
     s = 1 if co.x > 0 else -1; d = co - Vector((s * EAR_X, EAR_Y, EAR_Z)); r = math.sqrt(d.y ** 2 / 1.1 + d.z ** 2 / 2.2)
@@ -159,14 +169,9 @@ def paint_face(path, S=512):
         P = lambda x, z: (ox + (x + FX) / (2 * FX) * S, oy + (1 - (z - FZ0) / (FZ1 - FZ0)) * S)
         U = S / (2 * FX)                                   # pixels per unit
         # the soft shadow the fringe casts on the forehead
-        for k in range(14):
-            z0 = 36.2 - k * .2; a = .34 * (1 - k / 14) ** 1.4
-            for x in range(int(P(-6.6, 0)[0]), int(P(6.6, 0)[0])):
-                y0 = int(P(0, z0)[1])
-                for y in range(y0, y0 + int(.2 * U) + 1): put(x, y, C(SKIN_SH), a * .55)
         # blush
         for s in (-1, 1):
-            bx, by = P(s * 4.35, 27.75); ell(bx, by, 1.05 * U, .5 * U, C('#f39a8c'), .2, soft=9)
+            bx, by = P(s * 4.35, 27.75); ell(bx, by, 1.05 * U, .5 * U, C('#f39a8c'), .1, soft=9)
         for s in (-1, 1):
             ex, ey = P(s * EYE_X, EYE_Z)
             rx, ry = 2.15 * U, 2.38 * U
@@ -183,12 +188,12 @@ def paint_face(path, S=512):
                 ell(ix, iy - .1 * U, .55 * U, .78 * U, C('#2a1409'), 1, inside)                  # pupil
                 for k in range(10):                                                              # shadow of the upper lid across the top of the iris
                     yy = lid_y(ix) + k * .09 * U; ell(ix, yy + .25 * U, 1.5 * U, .18 * U, C('#4a2410'), .45 * (1 - k / 10), inside)
-                ell(ix - s * .55 * U, iy - .85 * U, .5 * U, .5 * U, (1, 1, 1), 1)              # catch-lights
-                ell(ix + s * .5 * U, iy + .8 * U, .2 * U, .2 * U, (1, 1, 1), .9)
+                ell(ix - s * .55 * U, iy - .85 * U, .36 * U, .36 * U, (1, 1, 1), 1)              # catch-lights
+                ell(ix + s * .5 * U, iy + .8 * U, .13 * U, .13 * U, (1, 1, 1), .8)
                 stroke(curve(inner, top, outer, .1 * U, .36 * U), LID)                          # the heavy upper lid
                 stroke([(outer[0], outer[1], .3 * U), (outer[0] + s * .42 * U, outer[1] - .42 * U, .08 * U)], LID)
                 lo0, lo1 = P(s * 3.0, 27.45), P(s * 5.2, 28.3)
-                stroke(curve(lo0, P(s * 4.2, 27.6), lo1, .05 * U, .1 * U), C('#8a5038'), .8)      # a short lower lid at the outer half
+                stroke(curve(lo0, P(s * 4.2, 27.6), lo1, .03 * U, .06 * U), C('#b07a62'), .35)      # a short lower lid at the outer half
             else:
                 stroke(curve(P(s * 1.7, 29.6), P(s * 3.5, 28.7), P(s * 5.5, 29.7), .1 * U, .3 * U), LID)
             bx0, bx1 = P(s * 1.9, 32.65), P(s * 5.2, 32.95)
@@ -237,7 +242,7 @@ mass = to_obj('mass', bm, lambda co: mixc(HAIR_SH, HAIR, .55 * max(0, min(1, (co
 sol = mass.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = .5; sol.offset = -1
 bpy.context.view_layer.objects.active = mass; bpy.ops.object.modifier_apply(modifier='sol')
 
-def lock(a0, e0, a1, e1, w, l0, l1, flick=0.0, th=1.0, n=10, seg=8, twist=0.0, droop=0.0, bulge=0.0):
+def lock(a0, e0, a1, e1, w, l0, l1, flick=0.0, th=1.0, n=10, seg=8, twist=0.0, droop=0.0, bulge=0.0, taper=2.0):
     """one lock: rooted in the mass at (a0, e0), running over it to (a1, e1); wide and thick at the root, curving, thinning to a point.
     l0/l1 lift it off the mass at root and tip, flick bends the tip outward, droop pulls the tip down"""
     pts = []
@@ -245,8 +250,8 @@ def lock(a0, e0, a1, e1, w, l0, l1, flick=0.0, th=1.0, n=10, seg=8, twist=0.0, d
         t = i / n; d = ddir(a0 + (a1 - a0) * t, e0 + (e1 - e0) * t)
         p = MC + d * (mass_r(d) + l0 + (l1 - l0) * t + flick * t ** 2.6 + bulge * math.sin(t * math.pi)) - Vector((0, 0, droop * t ** 2))
         pts.append(head_push(p, .95))   # outside the mass (pushed to .55) as well as the face, so the locks lie on top
-    return lock_path(pts, w, th, seg, twist)
-def lock_path(pts, w, th, seg=8, twist=0.0):
+    return lock_path(pts, w, th, seg, twist, taper)
+def lock_path(pts, w, th, seg=8, twist=0.0, taper=2.0):
     """a lock along given points: wide and thick at the root, thinning to a point"""
     n = len(pts) - 1
     verts, cols, rings = [], [], []
@@ -254,7 +259,7 @@ def lock_path(pts, w, th, seg=8, twist=0.0):
     for i, p in enumerate(pts):
         t = i / n; T = (pts[min(i + 1, n)] - pts[max(i - 1, 0)]).normalized()
         N = (p - MC); N = (N - T * N.dot(T)).normalized(); B = T.cross(N).normalized()
-        ww = w * (1 - .95 * t ** 2.4) * (1 + .1 * math.sin(t * math.pi)) / 2; tt = th * (1 - .8 * t ** 2.0) / 2
+        ww = w * (1 - .95 * t ** 2.4) * (1 + .1 * math.sin(t * math.pi)) / 2; tt = th * (1 - .85 * t ** taper) / 2
         tw = R(twist) * t
         ring = []
         for k in range(seg):
@@ -275,11 +280,11 @@ def lock_path(pts, w, th, seg=8, twist=0.0):
 L = []
 # the fringe, as in the reference: one big lock sweeping across the forehead to his right and curving out at its end,
 # a second one under it, and a smaller one turning the other way over his left brow
-L += [lock(24, 74, -58, 6, 9.4, .35, .5, 1.6, 2.2, n=16, twist=-16, bulge=1.5),
-      lock(36, 70, -18, -2, 6.8, .3, .3, .5, 1.8, n=16, twist=-8, bulge=1.2),
-      lock(44, 66, 60, 2, 6.0, .3, .5, 1.2, 1.7, n=14, twist=10, bulge=.9)]
+L += [lock(24, 74, -58, 6, 9.4, -.25, .35, .5, 2.2, n=16, twist=-16, bulge=1.1, taper=1.1),
+      lock(36, 70, -18, -2, 6.8, -.25, .3, .3, 1.8, n=16, twist=-8, bulge=1.0, taper=1.1),
+      lock(44, 66, 60, 2, 6.0, -.25, .35, .45, 1.7, n=14, twist=10, bulge=.8, taper=1.1)]
 # the sides: full chunks over the temples that puff out above the ears, tips flicking outward, and a short sideburn
-L += [lock(-76, 58, -112, 26, 7.6, .5, 1.4, 2.2, 2.4, n=14, twist=-10, bulge=.7), lock(78, 58, 112, 28, 7.2, .5, 1.3, 2.0, 2.3, n=14, twist=10, bulge=.7),
+L += [lock(-76, 60, -110, 24, 7.6, -.7, .2, .35, 2.4, n=16, twist=-10, bulge=.7, taper=1.0), lock(78, 60, 110, 26, 7.2, -.7, .2, .3, 2.3, n=16, twist=10, bulge=.7, taper=1.0),
       lock(-63, 16, -65, -20, 1.9, .05, .12, 0, .7, n=8), lock(63, 16, 65, -20, 1.9, .05, .12, 0, .7, n=8)]
 # the crown: wide chunks running out from a whorl at the back of the top
 for a1, e1, w in ((-40, 52, 8.0), (4, 58, 7.6), (-96, 42, 8.0), (96, 42, 8.0), (-142, 28, 8.2), (142, 28, 8.2)):
@@ -294,9 +299,10 @@ for a in (144, 168, -168, -144):
 def arc(c, r0, r1, a0, a1, n=16):
     """points on a spiral in the figure's side plane (y, z): from angle a0 to a1 (0 = up, +90 = back), radius r0 to r1"""
     return [Vector((c[0], c[1] + (r0 + (r1 - r0) * i / n) * math.sin(R(a0 + (a1 - a0) * i / n)), c[2] + (r0 + (r1 - r0) * i / n) * math.cos(R(a0 + (a1 - a0) * i / n)))) for i in range(n + 1)]
-top = [Vector((-.6, -4.2, 39.8)), Vector((-.6, -3.2, 41.6))] + arc((-.4, -.6, 42.2), 2.4, .9, -60, 170)[1:]
-L.append(lock_path(top, 4.4, 1.9))
-L.append(lock_path([Vector((2.0, -2.2, 40.6)), Vector((2.8, -1.0, 42.0))] + [p + Vector((3.0, 0, 0)) for p in arc((0, 0.6, 41.8), 1.7, .7, -40, 150)[1:]], 3.2, 1.4))
+top = [Vector((-.6, -2.2, 40.6)), Vector((-.6, -1.6, 42.0))] + arc((-.5, .6, 42.0), 2.2, 3.2, -45, 70)[1:]
+top = top[:-2] + [top[-2] + Vector((0, .4, .5)), top[-1] + Vector((0, .2, 1.3))]   # the tip turns up
+L.append(lock_path(top, 3.0, 1.3, taper=1.2))
+L.append(lock_path([Vector((2.0, -2.2, 40.6)), Vector((2.8, -1.0, 42.0))] + [p + Vector((3.0, 0, 0)) for p in arc((0, 0.6, 41.6), 1.8, 2.4, -40, 75)[1:]], 3.2, 1.4))
 hair = join([mass] + L, 'Hair')
 TOP = 43.54
 ztop = max(v.co.z for v in hair.data.vertices); print('HAIR_TOP_BEFORE_FIT', round(ztop, 2))

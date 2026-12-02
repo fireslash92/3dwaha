@@ -20,6 +20,9 @@ WHO = arg("--who", "nasser")
 AISHA = WHO in ("aisha", "woman"); MAN = WHO == "man"; TINT = WHO in ("man", "woman")
 STRETCH = {"man": 1.3, "woman": 1.22}.get(WHO, 1.0)   # grown-ups: a longer body under the same round head
 if AISHA or MAN: TUNIC = False
+# the villagers are many and further from the camera: their rounds have fewer segments (DETAIL scales every sphere, lathe and tube)
+DETAIL = float(arg("--detail", .62 if TINT else 1.0))
+dseg = lambda n, lo=6: max(lo, int(round(n * DETAIL)))
 R = math.radians
 
 def lin(h):
@@ -75,7 +78,7 @@ def new_obj(name, bm, color, smooth=True, subsurf=0, colfn=None):
     return ob
 
 def lathe(profile, seg=32, sx=1.0, sy=1.0, close_top=False, close_bot=False, center=(0, 0)):
-    bm = bmesh.new(); rings = []
+    seg = dseg(seg, 10); bm = bmesh.new(); rings = []
     for z, r in profile:
         rings.append([bm.verts.new((center[0] + math.cos(a) * r * sx, center[1] + math.sin(a) * r * sy, z)) for a in [i / seg * 2 * math.pi for i in range(seg)]])
     for a, b in zip(rings, rings[1:]):
@@ -86,6 +89,7 @@ def lathe(profile, seg=32, sx=1.0, sy=1.0, close_top=False, close_bot=False, cen
 
 def tube(points, radii, seg=16, cap_start=True, cap_end=True):
     """a tube along a polyline with a radius per point"""
+    seg = dseg(seg, 6)
     bm = bmesh.new(); rings = []; pts = [Vector(p) for p in points]
     for i, (p, r) in enumerate(zip(pts, radii)):
         d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
@@ -98,7 +102,7 @@ def tube(points, radii, seg=16, cap_start=True, cap_end=True):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
 
 def sphere_bm(c, r, s=(1, 1, 1), u=32, v=16):
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=r, matrix=Matrix.Translation(c) @ Matrix.Diagonal((*s, 1))); return bm
+    u, v = dseg(u, 6), dseg(v, 4); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=r, matrix=Matrix.Translation(c) @ Matrix.Diagonal((*s, 1))); return bm
 
 def rbox_bm(c, s, bevel=.35):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation(c) @ Matrix.Diagonal((*s, 1)))
@@ -235,7 +239,7 @@ if AISHA:
         a = R(80 + i * 200 / 13); rr = HEAD_R + 1.5
         nrm = Vector((math.sin(a), -math.cos(a), 0))
         m = Matrix.Translation((math.sin(a) * (rr - .3) * 1.05, -math.cos(a) * (rr - .3), 33.0)) @ nrm.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((.5, .5, .14, 1))
-        b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=10, v_segments=5, radius=1, matrix=m); hdots.append(new_obj('hdot', b, SDOT))
+        b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=dseg(10), v_segments=dseg(5, 3), radius=1, matrix=m); hdots.append(new_obj('hdot', b, SDOT))
     hood = join([hood] + hdots, 'Hood')
     cowl_p = [(19.6, 9.15), (20.2, 9.35), (21.6, 9.0), (23.4, 7.7), (25.0, 6.3), (26.2, 5.5)]
     cowl = new_obj('cowl', lathe(cowl_p, seg=36, sx=1.06, sy=.95), SHAYLA, subsurf=1, colfn=lambda co: SHAYLA_SH if co.z < 20.2 else SHAYLA)
@@ -244,7 +248,7 @@ if AISHA:
         for i in range(n):
             a = (i + off) / n * 2 * math.pi; nrm = Vector((math.cos(a), math.sin(a), .5)).normalized()
             m = Matrix.Translation((math.cos(a) * rr * 1.06, math.sin(a) * rr * .95, z)) @ nrm.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((.55, .55, .14, 1))
-            b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=10, v_segments=5, radius=1, matrix=m); cdots.append(new_obj('cdot', b, SDOT))
+            b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=dseg(10), v_segments=dseg(5, 3), radius=1, matrix=m); cdots.append(new_obj('cdot', b, SDOT))
     end = new_obj('end', tube([(-5.4, -7.6, 21.0), (-5.8, -8.2, 17.0), (-5.6, -8.0, 12.4)], [1.6, 1.5, 1.2], seg=12), SHAYLA_SH, subsurf=1)
     collar = join([cowl, end] + cdots, 'Collar')
     # the dress: long and flaring, an embroidered band at the hem and a stripe down the front
@@ -334,7 +338,7 @@ if MAN:
     # beard: a smooth band laid over the jaw from ear to ear, below the mouth and thick at the chin, and a moustache above the mouth
     def ztop(d): return 26.55 + 1.9 * min(1, max(0, (d - 14) / 18)) - .9 * max(0, (d - 60) / 40)
     def zbot(d): return 21.4 + 4.0 * (d / 100) ** 1.6
-    NU, NV = 32, 8; bm = bmesh.new(); grid = []
+    NU, NV = dseg(32, 12), dseg(8, 4); bm = bmesh.new(); grid = []
     for i in range(NU + 1):
         d = -100 + 200 * i / NU; a = R(d); row = []
         for j in range(NV + 1):
@@ -502,6 +506,8 @@ names = {'Rig'} | {o.name for o in PARTS}
 for ob in bpy.data.objects: ob.select_set(ob.name in names)
 bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format='GLB', use_selection=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False,
     export_animations=True, export_animation_mode='NLA_TRACKS', export_skins=True, export_yup=True, export_materials='EXPORT', export_image_format='AUTO')
+# smaller file: weights and colours as bytes
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import glb_pack; glb_pack.pack(os.path.abspath(OUT))
 tris = sum(len(p.vertices) - 2 for ob in PARTS for p in ob.data.polygons)
 stats = {'ok': True, 'out': OUT, 'bytes': os.path.getsize(OUT), 'tris': tris, 'bones': len(arm.data.bones), 'parts': [o.name for o in PARTS], 'clips': [a.name for a in acts]}
 if PREVIEW:

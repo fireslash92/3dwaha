@@ -15,7 +15,10 @@ const css=read('styles/main.css');
 const markup=read('src/markup.html').trimEnd();
 const sources=order.map(p=>({p,code:read(p)}));
 
-const version=createHash('sha1').update(css+markup+sources.map(s=>s.code).join('')).digest('hex').slice(0,10);
+// the models are part of the version too, so a cached copy is refreshed when only a model changed
+const modelDir=join(root,'assets','models'),modelFiles=existsSync(modelDir)?readdirSync(modelDir).filter(f=>f.endsWith('.glb')).sort():[];
+const vh=createHash('sha1').update(css+markup+sources.map(s=>s.code).join(''));for(const f of modelFiles)vh.update(readFileSync(join(modelDir,f)));
+const version=vh.digest('hex').slice(0,10);
 const TITLE='أسرار عين الوادي';
 const FONT='<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&display=swap">';
 

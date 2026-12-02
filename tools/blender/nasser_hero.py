@@ -107,9 +107,9 @@ def head_col(co):
     if co.z < 25.6: return SKIN_SH
     if co.y < -3:   # a short soft shadow just under the fringe, following its points
         d = fedge(co.x) - co.z
-        if -.3 < d < 1.3: return mixc(SKIN, SKIN_SH, .75 * (1 - max(0, d) / 1.3))
+        if -.3 < d < 1.6: return mixc(SKIN, mixc(SKIN_SH, '#c98a72', .5), (1 - max(0, d) / 1.6) ** 1.3)
     return SKIN
-head = to_obj('head', sphere_bm(HC, HR, HS, 96, 48), head_col)
+head = to_obj('head', sphere_bm(HC, HR, HS, 72, 36), head_col)
 EAR_X, EAR_Y, EAR_Z = 7.12, .35, 28.7   # the head's side is at 7.3 here: the ear sits on it, close in
 def ear_col(co):
     s = 1 if co.x > 0 else -1; d = co - Vector((s * EAR_X, EAR_Y, EAR_Z)); r = math.sqrt(d.y ** 2 / 1.1 + d.z ** 2 / 2.2)
@@ -182,7 +182,7 @@ def paint_face(path, S=512):
                 inside = lambda x, y, s=s, ex=ex, ey=ey: y > lid_y(x) - 1 and ((x - ex) / rx) ** 2 + ((y - ey) / ry) ** 2 < 1
                 ell(ex, ey, rx, ry, C('#fffaf6'), 1, inside)                                   # the white
                 ix, iy = P(s * 3.47, 29.6)
-                for k, col in enumerate(('#4a2c10', '#7a5016', '#a8761f', '#c89a30', '#e2bc4c')):   # hazel iris, dark rim to a golden light centre
+                for k, col in enumerate(('#4a3410', '#7a5c1a', '#a68424', '#c4a436', '#dcc456')):   # hazel iris, dark rim to a golden centre (a little less red, since the sun in the game is warm)
                     f = 1 - k * .15; ell(ix, iy + k * .1 * U, 1.55 * U * f, 2.0 * U * f, C(col), 1, inside)
                 ell(ix, iy + .9 * U, 1.0 * U, .7 * U, C('#f4d070'), .55, inside, soft=8)          # light pooled low in the iris
                 ell(ix, iy - .1 * U, .55 * U, .78 * U, C('#2a1409'), 1, inside)                  # pupil
@@ -230,7 +230,7 @@ def hairline(a):
     if aa < 140: return 32.0 - 5.6 * sm((aa - 100) / 40)    # behind the ear the hair comes down to the nape
     return 26.4
 
-bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=32, radius=1)
+bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=1)
 # vertices below the hairline slide up onto it, so the edge is a smooth line rather than a staircase of faces
 for v in bm.verts:
     d = v.co.normalized(); p = head_push(MC + d * mass_r(d), .55); a = math.degrees(math.atan2(p.x, -p.y)); hl = hairline(a)
@@ -280,9 +280,14 @@ def lock_path(pts, w, th, seg=8, twist=0.0, taper=2.0):
 L = []
 # the fringe, as in the reference: one big lock sweeping across the forehead to his right and curving out at its end,
 # a second one under it, and a smaller one turning the other way over his left brow
-L += [lock(24, 74, -58, 6, 9.4, -.25, .35, .5, 2.2, n=16, twist=-16, bulge=1.1, taper=1.1),
-      lock(36, 70, -18, -2, 6.8, -.25, .3, .3, 1.8, n=16, twist=-8, bulge=1.0, taper=1.1),
-      lock(44, 66, 60, 2, 6.0, -.25, .35, .45, 1.7, n=14, twist=10, bulge=.8, taper=1.1)]
+# finer locks laid side by side and overlapping, all sweeping the same way, so the fringe reads as strands of a swept mass
+L += [lock(14, 76, -62, 8, 5.4, -.25, .45, .7, 1.8, n=11, twist=-18, bulge=1.1, taper=1.1),
+      lock(22, 74, -44, 2, 5.0, -.25, .35, .45, 1.7, n=11, twist=-14, bulge=1.05, taper=1.1),
+      lock(30, 72, -26, -2, 4.6, -.25, .3, .3, 1.6, n=11, twist=-10, bulge=1.0, taper=1.1),
+      lock(38, 70, -8, -3, 4.4, -.25, .3, .25, 1.55, n=11, twist=-6, bulge=.95, taper=1.1),
+      lock(44, 68, 12, -2, 4.2, -.25, .3, .25, 1.5, n=10, bulge=.9, taper=1.1),
+      lock(50, 66, 34, 0, 4.2, -.25, .35, .35, 1.5, n=10, twist=6, bulge=.85, taper=1.1),
+      lock(54, 64, 62, 4, 4.6, -.25, .4, .55, 1.55, n=10, twist=10, bulge=.8, taper=1.1)]
 # the sides: full chunks over the temples that puff out above the ears, tips flicking outward, and a short sideburn
 L += [lock(-76, 60, -110, 24, 7.6, -.7, .2, .35, 2.4, n=16, twist=-10, bulge=.7, taper=1.0), lock(78, 60, 110, 26, 7.2, -.7, .2, .3, 2.3, n=16, twist=10, bulge=.7, taper=1.0),
       lock(-63, 16, -65, -20, 1.9, .05, .12, 0, .7, n=8), lock(63, 16, 65, -20, 1.9, .05, .12, 0, .7, n=8)]

@@ -11081,7 +11081,7 @@ function rigMake(key,look){
     if(typeof glToonPlugin==='function')glToonPlugin(b,{toon:.5,rim:.4,floor:.55,warm:.5});RIG.buckleMat=b;
     // the round face takes only a soft step of shade, so no hard band crosses it
     const k=new BABYLON.StandardMaterial('nasserskin',GL.scene);k.specularColor=new BABYLON.Color3(.04,.035,.03);k.specularPower=10;k.maxSimultaneousLights=6;k.emissiveColor=new BABYLON.Color3(.16,.12,.1);   // light peach skin, as in the reference
-    if(typeof glToonPlugin==='function')glToonPlugin(k,{toon:.3,rim:.45,floor:.68,warm:1});RIG.skinMat=k;}
+    if(typeof glToonPlugin==='function')glToonPlugin(k,{toon:.15,rim:.4,floor:.76,warm:1});RIG.skinMat=k;}
   let face=null,faceTex=null;
   for(const m of meshes){
     if(/Face/.test(m.name)){

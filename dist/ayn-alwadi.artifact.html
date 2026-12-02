@@ -11177,7 +11177,7 @@ function rigBattle(I,o){
 function rigSlot(slot,key,look){
   let I=RIG.slots[slot];
   if(I&&(I.key!==key||I.root.isDisposed()||I.scene!==GL.scene)){rigFree(I);I=null;}
-  if(!I){if(!rigReady(key))return null;I=RIG.slots[slot]=rigMake(key,look);I.look0=look;if(look&&look.child)I.scale=.84;}
+  if(!I){if(!rigReady(key))return null;I=RIG.slots[slot]=rigMake(key,look);I.look0=look;if(look&&look.child)I.scale=/boy|girl/.test(key)?.94:.84;}
   I.root.setEnabled(true);return I;
 }
 function rigSlotOff(slot){const I=RIG.slots[slot];if(I&&!I.root.isDisposed()){I.root.setEnabled(false);if(I.propRoot)I.propRoot.setEnabled(false);}}
@@ -11189,8 +11189,8 @@ function rigPerson(I,x,y,dir,moving,phase,dt,t,o={}){
   I.look=(I.look||0)+(ly-(I.look||0))*Math.min(1,dt*6);rigBend(I,'head',0,I.look,0);
 }
 // villagers who stand in a Blender model, by their id: the model's name in MODEL_DATA
-// which model a look stands in: Aisha her own, other women the woman, men the man (children smaller)
-function rigModelFor(L){if(!L)return null;if(typeof LOOKS!=='undefined'&&L===LOOKS.aisha)return 'aisha';if(L.g==='f'&&L.dress)return 'woman';if(L.g==='m'&&L.robe)return 'man';return null;}
+// which model a look stands in: Aisha her own, other women the woman, men the man, and the children the boy and the girl (Nasser's short body)
+function rigModelFor(L){if(!L)return null;if(typeof LOOKS!=='undefined'&&L===LOOKS.aisha)return 'aisha';if(L.g==='f'&&L.dress)return L.child&&rigHas('girl')?'girl':'woman';if(L.g==='m'&&L.robe)return L.child&&rigHas('boy')?'boy':'man';return null;}
 function rigTint(L,g){
   const hw=L.hw||[],k={robe:L.robe,tassel:L.tassel,skin:L.skin,hair:L.hair||(L.age==='old'?'#cfc8bc':'#2a1c14'),beard:L.beard,dress:L.dress,emb:L.emb,emb2:L.emb2,scarf:L.scarf,dot:L.scarfDot||L.scarfTrim||L.emb,sirwal:L.sirwal}[g];
   if(k)return k;const m=g.match(/_hw(\d)$/);return m?hw[+m[1]]||hw[0]:null;

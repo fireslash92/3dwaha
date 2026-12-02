@@ -17,7 +17,8 @@ TUNIC = arg("--outfit", "robe") == "tunic"
 # --who man / woman: the grown villagers, one model each. Every part is its own mesh named T_<part> and painted in grey shading only,
 # so the game colours each villager from its look (robe, headwear, beard, dress, scarf...); a man has both the kumma and the massar, and a cane
 WHO = arg("--who", "nasser")
-AISHA = WHO in ("aisha", "woman"); MAN = WHO == "man"; TINT = WHO in ("man", "woman")
+# --who boy / girl: the children, on the same short body as Nasser and Aisha, tinted the same way (no beard, no cane)
+AISHA = WHO in ("aisha", "woman", "girl"); MAN = WHO in ("man", "boy"); TINT = WHO in ("man", "woman", "boy", "girl")
 STRETCH = {"man": 1.3, "woman": 1.22}.get(WHO, 1.0)   # grown-ups: a longer body under the same round head
 if AISHA or MAN: TUNIC = False
 # the villagers are many and further from the camera: their rounds have fewer segments (DETAIL scales every sphere, lathe and tube)
@@ -49,7 +50,7 @@ def tg_of(c):
 if WHO == "aisha": SKIN, SKIN_SH, HAIR = '#f2c7a0', '#e2ab86', '#3a2418'
 # the face: iris colours from the dark rim inward, eyelash flicks, brow weight, lip colours
 FACE = dict(iris=((.46, .27, .08), (.7, .45, .13), (.86, .62, .22), (.95, .78, .36)), flicks=1, brow=(.02, .028), arch=(35.2, .03), mouth=.085, lip=(.48, .16, .14), tongue=(.88, .46, .44))
-if MAN: FACE = dict(iris=((.2, .12, .06), (.32, .2, .1), (.42, .28, .14), (.52, .36, .18)), flicks=0, brow=(.026, .034), arch=(35.0, .02), mouth=.07, lip=(.42, .16, .14), tongue=(.8, .42, .4), eye=.8)
+if WHO == "man": FACE = dict(iris=((.2, .12, .06), (.32, .2, .1), (.42, .28, .14), (.52, .36, .18)), flicks=0, brow=(.026, .034), arch=(35.0, .02), mouth=.07, lip=(.42, .16, .14), tongue=(.8, .42, .4), eye=.8)
 elif WHO == "woman": FACE = dict(iris=((.2, .11, .06), (.34, .2, .1), (.46, .3, .13), (.6, .4, .18)), flicks=2, brow=(.012, .017), arch=(35.8, .045), mouth=.065, lip=(.6, .22, .26), tongue=(.92, .5, .52), eye=.88)
 elif AISHA: FACE = dict(iris=((.22, .12, .06), (.38, .22, .1), (.52, .32, .14), (.66, .44, .2)), flicks=3, brow=(.011, .016), arch=(35.9, .05), mouth=.07, lip=(.62, .2, .26), tongue=(.95, .52, .55))
 
@@ -334,7 +335,7 @@ if not TUNIC and not AISHA:
                     new_obj('drop', lathe([(17.8, .4), (16.9, .95), (15.9, 1.2), (15.0, .95), (14.6, .35), (14.5, .05)], seg=16, center=(0, -7.35)), TASSEL, subsurf=1)], 'Furakha')
 
 beard = massar = cane = None
-if MAN:
+if WHO == "man":
     # beard: a smooth band laid over the jaw from ear to ear, below the mouth and thick at the chin, and a moustache above the mouth
     def ztop(d): return 26.55 + 1.9 * min(1, max(0, (d - 14) / 18)) - .9 * max(0, (d - 60) / 40)
     def zbot(d): return 21.4 + 4.0 * (d / 100) ** 1.6
@@ -355,6 +356,7 @@ if MAN:
     sub = beard.modifiers.new('sub', 'SUBSURF'); sub.levels = 1; bpy.ops.object.modifier_apply(modifier='sub')
     tash = new_obj('tash', tube([(-2.3, -7.75, 28.5), (-1.0, -8.4, 29.15), (0, -8.5, 29.25), (1.0, -8.4, 29.15), (2.3, -7.75, 28.5)], [.38, .58, .52, .58, .38], seg=10), BEARD, subsurf=1)
     beard = join([beard, tash], 'Beard')
+if MAN:
     # the massar: a wound turban, two bands of its pattern, and the end tucked at the back with a pale fringe
     mp = [(33.6, 9.3), (34.2, 9.75), (36.4, 10.05), (38.6, 9.85), (40.3, 9.1), (41.4, 7.7), (42.1, 5.0), (42.4, .1)]
     def mr(z):
@@ -368,7 +370,7 @@ if MAN:
     massar.append(new_obj('mend', rbox_bm((5.6, 7.4, 33.4), (3.2, 1.1, 4.6), .4), MAS0))
     massar.append(new_obj('mfringe', rbox_bm((5.6, 7.5, 30.8), (3.3, 1.2, 1.0), .3), MAS2))
     massar = join(massar, 'Massar')
-if MAN or WHO == "woman":
+if WHO in ("man", "woman"):
     # a stick in the right hand, down to the ground (shown only for those who walk with one)
     hx, hy = -(SH_X + 5.2), -2.6
     cane = new_obj('Cane', tube([(hx, hy, 14.6), (hx, hy - .2, 7.0), (hx, hy - .3, .15)], [.55, .55, .5], seg=10), CANE)
@@ -513,11 +515,11 @@ stats = {'ok': True, 'out': OUT, 'bytes': os.path.getsize(OUT), 'tris': tris, 'b
 if PREVIEW:
     os.makedirs(PREVIEW, exist_ok=True)
     if TINT:   # the previews show a sample villager: Rashid, and Mariam
-        SAMPLE = {'robe': '#eef1f3', 'massar_hw0': '#2f5f8f', 'massar_hw1': '#e9c86a', 'massar_hw2': '#f3ead8', 'kumma_hw0': '#f7f3ea', 'kumma_hw1': '#2f7a6d', 'tassel': '#9aa6ae',
+        SAMPLE = {'robe': '#eef1f3', 'massar_hw0': '#2f5f8f', 'massar_hw1': '#e9c86a', 'massar_hw2': '#f3ead8', 'kumma_hw0': '#ffffff', 'kumma_hw1': '#c0392b', 'tassel': '#9aa6ae',
                   'skin': '#d9a67c', 'hair': '#2d241e', 'beard': '#3a2f28', 'dress': '#2f7d55', 'emb': '#d8443a', 'emb2': '#f6d36b', 'scarf': '#e0582f', 'dot': '#ffd27a', 'sirwal': '#d8443a'}
         for ob in PARTS:
             g = ob.name[2:] if ob.name.startswith('T_') else None
-            if g == 'kumma_hw0' or g == 'kumma_hw1' or g == 'cane': ob.hide_render = True
+            if (g or '').startswith('massar_' if WHO == 'boy' else 'kumma_') or g == 'cane': ob.hide_render = True
             if g not in SAMPLE: continue
             t = lin(SAMPLE[g]); att = ob.data.color_attributes['Col']
             for d in att.data: c = d.color; d.color = (c[0] * t[0], c[1] * t[1], c[2] * t[2], 1)

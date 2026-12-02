@@ -100,10 +100,16 @@ def head_push(p, gap=.35):
 
 # ---------------------------------------------------------------- head, ears, nose
 head = to_obj('head', sphere_bm(HC, HR, HS, 48, 24), lambda co: SKIN_SH if co.z < 25.6 else SKIN)
+EAR_X, EAR_Y, EAR_Z = 7.12, .35, 28.7   # the head's side is at 7.3 here: the ear sits on it, close in
 def ear_col(co):
-    s = 1 if co.x > 0 else -1; c = Vector((s * 7.05, .35, 28.6)); d = co - c
-    return mixc(SKIN, EAR_IN, .7) if abs(co.x) > 7.3 and (d.y ** 2 / .6 + d.z ** 2 / 1.3) < 1 else SKIN
-ears = [to_obj('ear', sphere_bm((s * 7.05, .35, 28.6), 2.05, (.48, .78, 1.0), 20, 12), ear_col) for s in (-1, 1)]
+    s = 1 if co.x > 0 else -1; d = co - Vector((s * EAR_X, EAR_Y, EAR_Z)); r = math.sqrt(d.y ** 2 / 1.1 + d.z ** 2 / 2.2)
+    return mixc(SKIN, EAR_IN, .75 * max(0, 1 - r)) if s * d.x > .2 else SKIN        # a soft hollow, darkest at its centre
+ears = []
+for s in (-1, 1):
+    ears.append(to_obj('ear', sphere_bm((s * EAR_X, EAR_Y, EAR_Z), 1.85, (.36, .72, 1.0), 20, 12), ear_col))
+    # the rim: a rolled edge round the back, top and front of the ear, open at the lobe
+    rim = [Vector((s * (EAR_X + .3), EAR_Y + 1.25 * math.sin(R(t)), EAR_Z + 1.72 * math.cos(R(t)))) for t in range(-150, 160, 20)]
+    ears.append(to_obj('rim', tube(rim, [.18] + [.28] * (len(rim) - 2) + [.18], seg=8), SKIN, subsurf=1))
 nose = to_obj('nose', sphere_bm((0, -6.0, 28.05), .42, (1, .62, .78), 12, 8), SKIN)
 neck = to_obj('neck', lathe([(21.6, 2.55), (25.6, 2.45)], seg=20), SKIN_SH)
 
@@ -154,13 +160,13 @@ def paint_face(path, S=512):
         U = S / (2 * FX)                                   # pixels per unit
         # the soft shadow the fringe casts on the forehead
         for k in range(14):
-            z0 = 36.2 - k * .2; a = .22 * (1 - k / 14)
+            z0 = 36.2 - k * .2; a = .34 * (1 - k / 14) ** 1.4
             for x in range(int(P(-6.6, 0)[0]), int(P(6.6, 0)[0])):
                 y0 = int(P(0, z0)[1])
                 for y in range(y0, y0 + int(.2 * U) + 1): put(x, y, C(SKIN_SH), a * .55)
         # blush
         for s in (-1, 1):
-            bx, by = P(s * 4.35, 27.75); ell(bx, by, 1.05 * U, .5 * U, C('#f39a8c'), .42, soft=9)
+            bx, by = P(s * 4.35, 27.75); ell(bx, by, 1.05 * U, .5 * U, C('#f39a8c'), .2, soft=9)
         for s in (-1, 1):
             ex, ey = P(s * EYE_X, EYE_Z)
             rx, ry = 2.15 * U, 2.38 * U
@@ -204,7 +210,7 @@ face_img = paint_face(os.path.join(tempfile.mkdtemp(), 'nasser_face.png'))
 
 # ---------------------------------------------------------------- hair: a mass that fills the shape, and sculpted locks laid over it
 MC = Vector((0, .55, 33.0))                                          # the mass centre sits a little behind and above the skull's
-MR = dict(x=8.7, front=7.25, back=9.5, up=9.3, down=8.6, p=2.3)   # close over the forehead: the fringe must not hide the eyes from the high game camera   # a rounded box (superellipsoid) gives the broad, full top
+MR = dict(x=9.0, front=7.3, back=10.4, up=9.0, down=8.6, p=2.2)   # close over the forehead: the fringe must not hide the eyes from the high game camera   # a rounded box (superellipsoid) gives the broad, full top
 def mass_r(d):
     ry = MR['front'] if d.y < 0 else MR['back']; rz = MR['up'] if d.z > 0 else MR['down']; p = MR['p']
     return 1 / (abs(d.x / MR['x']) ** p + abs(d.y / ry) ** p + abs(d.z / rz) ** p) ** (1 / p)
@@ -215,9 +221,9 @@ def hairline(a):
     aa = abs(a); sm = lambda x: x * x * (3 - 2 * x)
     if aa < 50: return 35.4
     if aa < 80: return 35.4 - 3.4 * sm((aa - 50) / 30)
-    if aa < 105: return 32.0
-    if aa < 150: return 32.0 - 4.4 * sm((aa - 105) / 45)
-    return 27.6
+    if aa < 100: return 32.0
+    if aa < 140: return 32.0 - 5.6 * sm((aa - 100) / 40)    # behind the ear the hair comes down to the nape
+    return 26.4
 
 bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=32, radius=1)
 # vertices below the hairline slide up onto it, so the edge is a smooth line rather than a staircase of faces
@@ -231,14 +237,18 @@ mass = to_obj('mass', bm, lambda co: mixc(HAIR_SH, HAIR, .55 * max(0, min(1, (co
 sol = mass.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = .5; sol.offset = -1
 bpy.context.view_layer.objects.active = mass; bpy.ops.object.modifier_apply(modifier='sol')
 
-def lock(a0, e0, a1, e1, w, l0, l1, flick=0.0, th=1.0, n=10, seg=8, twist=0.0, droop=0.0):
+def lock(a0, e0, a1, e1, w, l0, l1, flick=0.0, th=1.0, n=10, seg=8, twist=0.0, droop=0.0, bulge=0.0):
     """one lock: rooted in the mass at (a0, e0), running over it to (a1, e1); wide and thick at the root, curving, thinning to a point.
     l0/l1 lift it off the mass at root and tip, flick bends the tip outward, droop pulls the tip down"""
     pts = []
     for i in range(n + 1):
         t = i / n; d = ddir(a0 + (a1 - a0) * t, e0 + (e1 - e0) * t)
-        p = MC + d * (mass_r(d) + l0 + (l1 - l0) * t + flick * t ** 2.6) - Vector((0, 0, droop * t ** 2))
+        p = MC + d * (mass_r(d) + l0 + (l1 - l0) * t + flick * t ** 2.6 + bulge * math.sin(t * math.pi)) - Vector((0, 0, droop * t ** 2))
         pts.append(head_push(p, .95))   # outside the mass (pushed to .55) as well as the face, so the locks lie on top
+    return lock_path(pts, w, th, seg, twist)
+def lock_path(pts, w, th, seg=8, twist=0.0):
+    """a lock along given points: wide and thick at the root, thinning to a point"""
+    n = len(pts) - 1
     verts, cols, rings = [], [], []
     bm = bmesh.new()
     for i, p in enumerate(pts):
@@ -263,31 +273,33 @@ def lock(a0, e0, a1, e1, w, l0, l1, flick=0.0, th=1.0, n=10, seg=8, twist=0.0, d
     return to_obj('lock', bm, cols, subsurf=1)
 
 L = []
-# the fringe: four broad chunks from the top of the head, the big one sweeping to his right and curling out; tips stop at the brows
-L += [lock(-4, 70, -50, 3, 6.6, .2, .3, 1.4, 1.5, n=12, twist=-12),
-      lock(9, 68, -12, -2, 4.9, .15, .15, .2, 1.2, n=12),
-      lock(23, 66, 14, -1, 4.3, .15, .15, .1, 1.15, n=12),
-      lock(37, 63, 53, 5, 4.7, .2, .3, 1.1, 1.3, n=12, twist=10)]
-# the sides: a full chunk over each temple that flares out above the ear, and a slim sideburn in front of it
-L += [lock(-74, 55, -103, 6, 6.6, .4, 1.5, 2.4, 2.3, n=12, twist=-8), lock(77, 55, 101, 9, 6.1, .4, 1.3, 2.1, 2.2, n=12, twist=8),
-      lock(-63, 16, -65, -22, 1.9, .05, .12, 0, .7, n=8), lock(63, 16, 65, -22, 1.9, .05, .12, 0, .7, n=8)]
-# the crown: chunks running out from a whorl at the back of the top
-for a1, e1, w in ((-36, 50, 6.2), (2, 57, 6.0), (38, 50, 6.2), (-92, 42, 6.0), (92, 42, 6.0), (-138, 32, 6.0), (138, 32, 6.0)):
-    L.append(lock(172, 82, a1, e1, w, .5, .8, .35, 2.2, n=12))
-# the locks on top that curl up and back (the highest point of the figure, to his left), and a smaller one to his right
-L += [lock(18, 70, 112, 60, 4.8, .45, 1.3, 2.1, 1.8, n=12, twist=14), lock(-22, 74, -122, 64, 4.2, .45, 1.1, 1.6, 1.6, n=12, twist=-12)]
-# the back: chunks falling to the nape, the outer ones flicking out
-for a, sp, fl in ((118, 12, 1.4), (142, 7, .9), (165, 3, .6), (195, -3, .6), (218, -7, .9), (242, -12, 1.4)):
-    aa = a if a <= 180 else a - 360
-    L.append(lock(aa, 46, aa + sp, -30, 6.4, .5, 1.2, fl, 2.2, n=12))
-# the ragged outline: short pointed tips flicking out at the sides, over the top and at the nape
-for a0, e0, a1, e1, w, fl in ((-104, 26, -116, 0, 3.4, 2.0), (106, 26, 118, 2, 3.2, 1.8), (-126, 18, -136, -8, 3.4, 1.7), (128, 18, 138, -6, 3.2, 1.6),
-                              (-58, 74, -64, 58, 3.0, 1.9), (2, 80, 14, 64, 3.0, 2.1), (60, 76, 78, 60, 3.2, 2.3),
-                              (156, 4, 160, -26, 3.6, 1.5), (180, 2, 180, -30, 3.6, 1.3), (-156, 4, -160, -26, 3.6, 1.5)):
-    L.append(lock(a0, e0, a1, e1, w, .8, 1.4, fl * 1.6, 1.5, n=8))
+# the fringe, as in the reference: one big lock sweeping across the forehead to his right and curving out at its end,
+# a second one under it, and a smaller one turning the other way over his left brow
+L += [lock(24, 74, -58, 6, 9.4, .35, .5, 1.6, 2.2, n=16, twist=-16, bulge=1.5),
+      lock(36, 70, -18, -2, 6.8, .3, .3, .5, 1.8, n=16, twist=-8, bulge=1.2),
+      lock(44, 66, 60, 2, 6.0, .3, .5, 1.2, 1.7, n=14, twist=10, bulge=.9)]
+# the sides: full chunks over the temples that puff out above the ears, tips flicking outward, and a short sideburn
+L += [lock(-76, 58, -112, 26, 7.6, .5, 1.4, 2.2, 2.4, n=14, twist=-10, bulge=.7), lock(78, 58, 112, 28, 7.2, .5, 1.3, 2.0, 2.3, n=14, twist=10, bulge=.7),
+      lock(-63, 16, -65, -20, 1.9, .05, .12, 0, .7, n=8), lock(63, 16, 65, -20, 1.9, .05, .12, 0, .7, n=8)]
+# the crown: wide chunks running out from a whorl at the back of the top
+for a1, e1, w in ((-40, 52, 8.0), (4, 58, 7.6), (-96, 42, 8.0), (96, 42, 8.0), (-142, 28, 8.2), (142, 28, 8.2)):
+    L.append(lock(172, 82, a1, e1, w, .55, .9, .4, 2.6, n=12))
+# behind the ears and at the back: big smooth chunks rounding out the back of the head, falling to the nape and pointing back
+for a, sp, fl, w in ((134, 6, .9, 9.4), (158, 4, 1.2, 9.6), (-158, -4, 1.2, 9.6), (-134, -6, .9, 9.4), (180, 0, 1.3, 9.0)):
+    L.append(lock(a, 46, a + sp, -26, w * .8, .5, .7, fl, 2.6, n=16, bulge=.7))   # hugging the back of the head: no flare to the sides
+# a lower row at the nape, shorter, so the back ends in layered points
+for a in (144, 168, -168, -144):
+    L.append(lock(a, 10, a + (3 if a > 0 else -3), -40, 6.0, .5, .8, 1.2, 1.9, n=12))
+# the top lock: rising from the front of the crown, arching up and back, its tip curling over (the highest point of the figure)
+def arc(c, r0, r1, a0, a1, n=16):
+    """points on a spiral in the figure's side plane (y, z): from angle a0 to a1 (0 = up, +90 = back), radius r0 to r1"""
+    return [Vector((c[0], c[1] + (r0 + (r1 - r0) * i / n) * math.sin(R(a0 + (a1 - a0) * i / n)), c[2] + (r0 + (r1 - r0) * i / n) * math.cos(R(a0 + (a1 - a0) * i / n)))) for i in range(n + 1)]
+top = [Vector((-.6, -4.2, 39.8)), Vector((-.6, -3.2, 41.6))] + arc((-.4, -.6, 42.2), 2.4, .9, -60, 170)[1:]
+L.append(lock_path(top, 4.4, 1.9))
+L.append(lock_path([Vector((2.0, -2.2, 40.6)), Vector((2.8, -1.0, 42.0))] + [p + Vector((3.0, 0, 0)) for p in arc((0, 0.6, 41.8), 1.7, .7, -40, 150)[1:]], 3.2, 1.4))
 hair = join([mass] + L, 'Hair')
 TOP = 43.54
-ztop = max(v.co.z for v in hair.data.vertices)
+ztop = max(v.co.z for v in hair.data.vertices); print('HAIR_TOP_BEFORE_FIT', round(ztop, 2))
 if ztop > TOP:
     k = (TOP - HC.z) / (ztop - HC.z)
     for v in hair.data.vertices:

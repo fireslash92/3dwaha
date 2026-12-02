@@ -181,6 +181,7 @@ function glPeople(dt,t){
   W3.hero.root.setEnabled(show);
   const tn=state==='dialog'&&talkNpc&&talkNpc.look?talkNpc:null;
   poseFigure(W3.hero,hero.x,hero.y,hero.dir,hero.moving,hero.phase,dt,t,0,tn?{look:tn}:null);
+  {const rigOn=show&&typeof rigHero==='function'&&rigHero(dt,t,false,tn);if(rigOn)W3.hero.root.setEnabled(false);}
   const seen=new Set();
   for(const n of NPCS){
     if(n.scene!==scene.id||!n.look)continue;

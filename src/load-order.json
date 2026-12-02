@@ -74,6 +74,7 @@
  "src/gl/lighting.js",
  "src/gl/living.js",
  "src/gl/water2.js",
+ "src/gl/hero-rig.js",
  "src/gl/builders.js",
  "src/gl/people.js",
  "src/gl/omani.js",

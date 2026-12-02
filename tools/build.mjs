@@ -3,7 +3,7 @@
 //  2) sw.js       — عامل الخدمة الذي يحفظ الملفات للعب دون إنترنت
 //  3) dist/ayn-alwadi.artifact.html — ملف واحد يُنشر كـ Claude Artifact
 // الاستخدام: node tools/build.mjs
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,existsSync,readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -20,8 +20,11 @@ const TITLE='أسرار عين الوادي';
 const FONT='<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&display=swap">';
 
 // 1) index.html
-const VENDOR='vendor/babylon.js';
-const tags=`<script src="${VENDOR}"></script>\n`+order.map(p=>`<script src="${p}?v=${version}"></script>`).join('\n');
+const VENDOR='vendor/babylon.js',LOADER='vendor/babylon.glTF2FileLoader.min.js',MODELS='vendor/models.js';
+// models made in Blender (tools/blender/*.py → assets/models/*.glb), carried as text: some hosts do not serve .glb files
+{const dir=join(root,'assets','models'),L=existsSync(dir)?readdirSync(dir).filter(f=>f.endsWith('.glb')):[];
+  writeFileSync(join(root,MODELS),'// يُولَّد من assets/models/*.glb بأداة tools/build.mjs\nwindow.MODEL_DATA={'+L.map(f=>`${JSON.stringify(f.replace(/\.glb$/,''))}:"data:model/gltf-binary;base64,${readFileSync(join(dir,f)).toString('base64')}"`).join(',')+'};\n');}
+const tags=`<script src="${VENDOR}"></script>\n<script src="${LOADER}"></script>\n<script src="${MODELS}?v=${version}"></script>\n`+order.map(p=>`<script src="${p}?v=${version}"></script>`).join('\n');
 writeFileSync(join(root,'index.html'),`<!doctype html>
 <!-- هذا الملف يُولَّد تلقائيًا من tools/build.mjs، فلا تعدّله يدويًا -->
 <html lang="ar" dir="rtl">
@@ -53,7 +56,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 `);
 
 // 2) sw.js
-const assets=['./','index.html','manifest.webmanifest','styles/main.css?v='+version,'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',VENDOR,...order.map(p=>`${p}?v=${version}`)];
+const assets=['./','index.html','manifest.webmanifest','styles/main.css?v='+version,'icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',VENDOR,LOADER,MODELS+'?v='+version,...order.map(p=>`${p}?v=${version}`)];
 writeFileSync(join(root,'sw.js'),`// يُولَّد تلقائيًا من tools/build.mjs
 const CACHE='ayn-alwadi-${version}';
 const ASSETS=${JSON.stringify(assets,null,1)};
@@ -83,6 +86,8 @@ ${css}</style>
 ${markup}
 
 <script src="${VENDOR}"></script>
+<script src="${LOADER}"></script>
+<script src="${MODELS}"></script>
 <script>
 (() => {
 'use strict';

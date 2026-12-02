@@ -34,19 +34,28 @@ function rigMake(key,look){
   // opaque: the colours carry an alpha channel, which would otherwise make Babylon sort him as see-through
   // his own, softer version of the painted material: gentle light bands on a round face, a stronger rim of light
   if(!RIG.mat||RIG.mat.getScene()!==GL.scene){const m=new BABYLON.StandardMaterial('nasserbody',GL.scene);m.specularColor=new BABYLON.Color3(.05,.045,.04);m.specularPower=14;m.maxSimultaneousLights=6;
-    if(typeof glToonPlugin==='function')glToonPlugin(m,{toon:.38,rim:.6});RIG.mat=m;}
+    if(typeof glToonPlugin==='function')glToonPlugin(m,{toon:.6,rim:.55,floor:.5,warm:1});RIG.mat=m;
+    // his hair has a soft sheen and the buckle shines; the cloth stays matt
+    const h=new BABYLON.StandardMaterial('nasserhair',GL.scene);h.specularColor=new BABYLON.Color3(.32,.26,.2);h.specularPower=26;h.maxSimultaneousLights=6;
+    if(typeof glToonPlugin==='function')glToonPlugin(h,{toon:.6,rim:.5,floor:.5,warm:1});RIG.hairMat=h;
+    const b=new BABYLON.StandardMaterial('nasserbuckle',GL.scene);b.specularColor=new BABYLON.Color3(1,.85,.5);b.specularPower=60;b.maxSimultaneousLights=6;
+    if(typeof glToonPlugin==='function')glToonPlugin(b,{toon:.5,rim:.4,floor:.55,warm:.5});RIG.buckleMat=b;
+    // the round face takes only a soft step of shade, so no hard band crosses it
+    const k=new BABYLON.StandardMaterial('nasserskin',GL.scene);k.specularColor=new BABYLON.Color3(.04,.035,.03);k.specularPower=10;k.maxSimultaneousLights=6;
+    if(typeof glToonPlugin==='function')glToonPlugin(k,{toon:.3,rim:.45,floor:.68,warm:1});RIG.skinMat=k;}
   let face=null,faceTex=null;
   for(const m of meshes){
     if(/Face/.test(m.name)){
       // the painted face: its own material over the head, with the picture's transparency; four frames in a 2x2 sheet
       const src=m.material,tx=src&&(src.albedoTexture||src.diffuseTexture);faceTex=tx;
       const fm=new BABYLON.StandardMaterial('nasserface',GL.scene);fm.diffuseTexture=tx;if(tx){tx.hasAlpha=true;}fm.useAlphaFromDiffuseTexture=true;fm.specularColor=BABYLON.Color3.Black();
-      fm.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;fm.zOffset=-2;fm.emissiveColor=new BABYLON.Color3(.22,.2,.18);if(typeof glToonPlugin==='function')glToonPlugin(fm,{toon:.25,rim:.3});
-      m.material=fm;m.useVertexColors=false;m.hasVertexAlpha=false;face=m;continue;}
+      fm.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;fm.zOffset=-2;fm.emissiveColor=new BABYLON.Color3(.22,.2,.18);if(typeof glToonPlugin==='function')glToonPlugin(fm,{toon:.3,rim:.3,floor:.68,warm:1});
+      m.material=fm;m.useVertexColors=false;m.hasVertexAlpha=false;face=m;m.__noAO=true;rigNoAO();continue;}
     // the villagers' models come in parts named T_<part>, shaded in grey: each takes its colour from the look
     const tg=(m.name.match(/T_([a-z0-9_]+)/)||[])[1],tint=tg&&look?rigTint(look,tg):null;
     if(tg&&look&&!rigPartShown(look,tg)){m.setEnabled(false);continue;}
-    m.material=tint?rigTintMat(tint):RIG.mat;m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;}
+    if(/Skin$/.test(m.name)&&key==='nasser_tunic'){m.__noAO=true;rigNoAO();}   // the face sits on it
+    m.material=tint?rigTintMat(tint):key==='nasser_tunic'&&/Hair$/.test(m.name)?RIG.hairMat:key==='nasser_tunic'&&/Skin$/.test(m.name)?RIG.skinMat:/Buckle$/.test(m.name)?RIG.buckleMat:RIG.mat;m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;}
   const anim={};for(const g of r.animationGroups){const k=g.name.replace(/^nasser_/,'');anim[k]=g;g.start(true,1);g.setWeightForAllAnimatables(k==='idle'?1:0);}
   // the bones the game bends: the springy cloth, and the limbs posed on top of the animations (head looks, battle moves),
   // with their rest poses and the figure's own axes seen from each bone's parent
@@ -72,6 +81,8 @@ function rigApply(I){
     nd.rotationQuaternion=q.multiply(base);}
   if(I.after)I.after();
 }
+// the painted face floats just in front of the head: kept out of the depth the ambient occlusion reads, or the head under it darkens the whole face
+function rigNoAO(){const gb=GL.scene.geometryBufferRenderer;if(!gb||gb.__noAO)return;const rt=gb.getGBuffer();if(!rt)return;rt.renderListPredicate=m=>!m.__noAO;gb.__noAO=true;}
 function rigFree(I){if(!I)return;if(I.propRoot)I.propRoot.dispose(false,true);if(I.obs&&I.scene)I.scene.onAfterAnimationsObservable.remove(I.obs);for(const g of Object.values(I.anim))g.dispose();if(!I.root.isDisposed())I.root.dispose(false,false);}
 function rigDispose(){if(RIG.inst){rigFree(RIG.inst);RIG.inst=null;}}
 function rigBend(I,n,x,y,z){I.bend[n]=[x,y,z];}

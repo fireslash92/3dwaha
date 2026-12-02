@@ -9,9 +9,9 @@ function glToonPlugin(mat,o){
     constructor(m){super(m,'Toon',210,{TOON:false});this._enable(true);this.o=o;}
     prepareDefines(d){d.TOON=STYLE.on;}
     getClassName(){return 'ToonPlugin';}
-    getUniforms(){return {ubo:[{name:'toonAmt',size:1,type:'float'},{name:'rimAmt',size:1,type:'float'},{name:'rimCol',size:3,type:'vec3'},{name:'toonSun',size:3,type:'vec3'}],
-      fragment:'#ifdef TOON\nuniform float toonAmt;uniform float rimAmt;uniform vec3 rimCol;uniform vec3 toonSun;\n#endif\n'};}
-    bindForSubMesh(ubo){const k=STYLE.on?1:0;ubo.updateFloat('toonAmt',this.o.toon*k);ubo.updateFloat('rimAmt',this.o.rim*k*(STYLE.rimK??1));ubo.updateColor3('rimCol',STYLE.rimCol);ubo.updateVector3('toonSun',STYLE.sunDir);}
+    getUniforms(){return {ubo:[{name:'toonAmt',size:1,type:'float'},{name:'rimAmt',size:1,type:'float'},{name:'toonFloor',size:1,type:'float'},{name:'toonWarm',size:1,type:'float'},{name:'rimCol',size:3,type:'vec3'},{name:'toonSun',size:3,type:'vec3'}],
+      fragment:'#ifdef TOON\nuniform float toonAmt;uniform float rimAmt;uniform float toonFloor;uniform float toonWarm;uniform vec3 rimCol;uniform vec3 toonSun;\n#endif\n'};}
+    bindForSubMesh(ubo){const k=STYLE.on?1:0;ubo.updateFloat('toonAmt',this.o.toon*k);ubo.updateFloat('toonFloor',(this.o.floor||0)*k);ubo.updateFloat('toonWarm',(this.o.warm||0)*k);ubo.updateFloat('rimAmt',this.o.rim*k*(STYLE.rimK??1));ubo.updateColor3('rimCol',STYLE.rimCol);ubo.updateVector3('toonSun',STYLE.sunDir);}
     getCustomCode(type){
       if(type!=='fragment')return null;
       return {
@@ -20,7 +20,9 @@ function glToonPlugin(mat,o){
 {float tl=dot(diffuseBase,vec3(0.299,0.587,0.114));float k=tl*3.0;float q=(floor(k)+smoothstep(0.4,0.6,fract(k)))/3.0;
  diffuseBase*=mix(1.0,q/max(tl,0.0001),toonAmt);
  // painters' light: cool violet in the shade, a touch of warmth where the sun falls
- float sh=1.0-smoothstep(0.25,0.75,q);diffuseBase*=mix(vec3(1.04,1.0,0.94),vec3(0.8,0.84,1.1),sh*toonAmt);}
+ float sh=1.0-smoothstep(0.25,0.75,q);diffuseBase*=mix(vec3(1.04,1.0,0.94),mix(vec3(0.8,0.84,1.1),vec3(0.97,0.84,0.86),toonWarm),sh*toonAmt);
+ // a lighter floor for the shade, as in anime colouring (only where asked: the hero)
+ diffuseBase=max(diffuseBase,vec3(toonFloor)*mix(vec3(1.0),vec3(0.97,0.84,0.86),toonWarm));}
 #endif
 #ifdef DIFFUSEFRESNEL`,
         // a warm line of light along the edges facing away from the camera, strongest on the sunny side

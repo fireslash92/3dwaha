@@ -14,8 +14,12 @@ OUT, PREVIEW, SAVE = arg("--out", "nasser.glb"), arg("--preview"), arg("--save")
 # --outfit robe (dishdasha and kumma) or tunic (the travelling clothes he arrives in: tunic, scarf, pack, trousers and boots)
 TUNIC = arg("--outfit", "robe") == "tunic"
 # --who aisha builds his companion instead, on the same skeleton: a long blue dress with orange embroidery, a pink shayla, orange sirwal
-AISHA = arg("--who", "nasser") == "aisha"
-if AISHA: TUNIC = False
+# --who man / woman: the grown villagers, one model each. Every part is its own mesh named T_<part> and painted in grey shading only,
+# so the game colours each villager from its look (robe, headwear, beard, dress, scarf...); a man has both the kumma and the massar, and a cane
+WHO = arg("--who", "nasser")
+AISHA = WHO in ("aisha", "woman"); MAN = WHO == "man"; TINT = WHO in ("man", "woman")
+STRETCH = {"man": 1.3, "woman": 1.22}.get(WHO, 1.0)   # grown-ups: a longer body under the same round head
+if AISHA or MAN: TUNIC = False
 R = math.radians
 
 def lin(h):
@@ -27,11 +31,24 @@ ROBE, ROBE_SH, COLLAR = '#f6f3ec', '#dcd6ca', '#ebe6dc'
 TASSEL, KUMMA, BAND, DOT, SANDAL = '#c8a878', '#f8f5ee', '#b85a3a', '#b0503a', '#7a4a2a'
 TUN, TUN_SH, BELT, BUCKLE, SCARF, SCARF_SH = '#3d6ea8', '#2b5285', '#8b5a2b', '#e9bc5e', '#d64a38', '#a53426'
 PANTS, BOOT, PACK, PACK_SH = '#4b3c33', '#6a4126', '#94663b', '#6e4826'
-DRESS, DRESS_SH, EMB, EMB2, SHAYLA, SHAYLA_SH, SDOT, SIRWAL, SLIPPER = '#2f6fa8', '#245886', '#f0a33a', '#ffffff', '#c43c6a', '#992c51', '#ffd1e0', '#f0a33a', '#a8432c'
-if AISHA: SKIN, SKIN_SH, HAIR = '#f2c7a0', '#e2ab86', '#3a2418'
+DRESS, DRESS_SH, EMB, EMB2, SHAYLA, SHAYLA_SH, SDOT, SIRWAL, SLIPPER = '#2f6fa8', '#245886', '#f0a33a', '#ffffff', '#c43c6a', '#992c51', '#ffd1e0', '#f1a33a', '#a8432c'
+BEARD, MAS0, MAS1, MAS2, CANE = '#3a2f28', '#2f5f8f', '#e9c86a', '#f3ead8', '#6b4a2b'
+# tinted builds: colour -> (part, grey shading); anything not listed keeps its own colour
+TINTS = {ROBE: ('robe', 1), ROBE_SH: ('robe', .86), COLLAR: ('robe', .94), KUMMA: ('kumma_hw0', 1), BAND: ('kumma_hw1', 1), DOT: ('kumma_hw1', .82),
+         TASSEL: ('tassel', 1), SKIN: ('skin', 1), HAIR: ('hair', 1), BEARD: ('beard', 1), MAS0: ('massar_hw0', 1), MAS1: ('massar_hw1', 1), MAS2: ('massar_hw2', 1),
+         DRESS: ('dress', 1), DRESS_SH: ('dress', .8), EMB: ('emb', 1), EMB2: ('emb2', 1), SHAYLA: ('scarf', 1), SHAYLA_SH: ('scarf', .8), SDOT: ('dot', 1), SIRWAL: ('sirwal', 1),
+         CANE: ('cane', None), SANDAL: ('fixed', None), SLIPPER: ('fixed', None)}
+TGN = []
+def tg_of(c):
+    g = TINTS.get(c, ('fixed', None))[0]
+    if g not in TGN: TGN.append(g)
+    return TGN.index(g)
+if WHO == "aisha": SKIN, SKIN_SH, HAIR = '#f2c7a0', '#e2ab86', '#3a2418'
 # the face: iris colours from the dark rim inward, eyelash flicks, brow weight, lip colours
 FACE = dict(iris=((.46, .27, .08), (.7, .45, .13), (.86, .62, .22), (.95, .78, .36)), flicks=1, brow=(.02, .028), arch=(35.2, .03), mouth=.085, lip=(.48, .16, .14), tongue=(.88, .46, .44))
-if AISHA: FACE = dict(iris=((.22, .12, .06), (.38, .22, .1), (.52, .32, .14), (.66, .44, .2)), flicks=3, brow=(.011, .016), arch=(35.9, .05), mouth=.07, lip=(.62, .2, .26), tongue=(.95, .52, .55))
+if MAN: FACE = dict(iris=((.2, .12, .06), (.32, .2, .1), (.42, .28, .14), (.52, .36, .18)), flicks=0, brow=(.026, .034), arch=(35.0, .02), mouth=.07, lip=(.42, .16, .14), tongue=(.8, .42, .4), eye=.8)
+elif WHO == "woman": FACE = dict(iris=((.2, .11, .06), (.34, .2, .1), (.46, .3, .13), (.6, .4, .18)), flicks=2, brow=(.012, .017), arch=(35.8, .045), mouth=.065, lip=(.6, .22, .26), tongue=(.92, .5, .52), eye=.88)
+elif AISHA: FACE = dict(iris=((.22, .12, .06), (.38, .22, .1), (.52, .32, .14), (.66, .44, .2)), flicks=3, brow=(.011, .016), arch=(35.9, .05), mouth=.07, lip=(.62, .2, .26), tongue=(.95, .52, .55))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
@@ -46,10 +63,15 @@ def new_obj(name, bm, color, smooth=True, subsurf=0, colfn=None):
         m = ob.modifiers.new('sub', 'SUBSURF'); m.levels = m.render_levels = subsurf
         bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='sub')
     att = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
+    tg = me.attributes.new('tg', 'INT', 'FACE') if TINT else None
     for poly in me.polygons:
-        for li in poly.loop_indices:
-            co = me.vertices[me.loops[li].vertex_index].co
-            att.data[li].color = lin(colfn(co) if colfn else color)
+        for k, li in enumerate(poly.loop_indices):
+            co = me.vertices[me.loops[li].vertex_index].co; c = colfn(co) if colfn else color
+            if TINT:
+                if k == 0: tg.data[poly.index].value = tg_of(c)
+                sh = TINTS.get(c, ('fixed', None))[1]
+                att.data[li].color = (sh ** 2.2, sh ** 2.2, sh ** 2.2, 1.0) if sh is not None else lin(c)
+            else: att.data[li].color = lin(c)
     return ob
 
 def lathe(profile, seg=32, sx=1.0, sy=1.0, close_top=False, close_bot=False, center=(0, 0)):
@@ -166,7 +188,7 @@ def paint_face(path, S=512):
     for cell, (closed, talk) in enumerate(((False, False), (True, False), (False, True), (True, True))):
         ox, oy = (cell % 2) * S, (cell // 2) * S
         for s in (-1, 1):
-            ex, ey = gx(s * 3.35, ox), gy(31.7, oy); rx, ry = S * .118, S * .126
+            ex, ey = gx(s * 3.35, ox), gy(31.7, oy); rx, ry = S * .118 * FACE.get('eye', 1), S * .126 * FACE.get('eye', 1)
             if not closed:
                 white = lambda x, y, ey=ey, ry=ry, ex=ex, rx=rx: (y - ey) > -ry * (.78 - .18 * ((x - ex) / rx) ** 2)   # a soft, rounded upper lid
                 ell(ex, ey, rx, ry, (1, .99, .97), 1, white)
@@ -307,6 +329,46 @@ if not TUNIC and not AISHA:
     furakha = join([new_obj('cord', tube([(0, -6.75, 23.0), (0, -7.1, 20.0), (0, -7.25, 17.6)], [.32, .3, .3], seg=10), TASSEL),
                     new_obj('drop', lathe([(17.8, .4), (16.9, .95), (15.9, 1.2), (15.0, .95), (14.6, .35), (14.5, .05)], seg=16, center=(0, -7.35)), TASSEL, subsurf=1)], 'Furakha')
 
+beard = massar = cane = None
+if MAN:
+    # beard: a smooth band laid over the jaw from ear to ear, below the mouth and thick at the chin, and a moustache above the mouth
+    def ztop(d): return 26.55 + 1.9 * min(1, max(0, (d - 14) / 18)) - .9 * max(0, (d - 60) / 40)
+    def zbot(d): return 21.4 + 4.0 * (d / 100) ** 1.6
+    NU, NV = 32, 8; bm = bmesh.new(); grid = []
+    for i in range(NU + 1):
+        d = -100 + 200 * i / NU; a = R(d); row = []
+        for j in range(NV + 1):
+            z = zbot(abs(d)) + (ztop(abs(d)) - zbot(abs(d))) * j / NV
+            q = max(-1, min(1, (z - HEAD_Z) / (HEAD_R * .98))); rh = HEAD_R * math.sqrt(max(.06, 1 - q * q)) + .3 + .9 * (1 - j / NV) * math.cos(a) ** 2
+            row.append(bm.verts.new((math.sin(a) * rh * 1.02, -math.cos(a) * rh * .96, z)))
+        grid.append(row)
+    for i in range(NU):
+        for j in range(NV): bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    beard = new_obj('Beard', bm, BEARD)
+    sol = beard.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = .7; sol.offset = -1
+    bpy.context.view_layer.objects.active = beard; bpy.ops.object.modifier_apply(modifier='sol')
+    sub = beard.modifiers.new('sub', 'SUBSURF'); sub.levels = 1; bpy.ops.object.modifier_apply(modifier='sub')
+    tash = new_obj('tash', tube([(-2.3, -7.75, 28.5), (-1.0, -8.4, 29.15), (0, -8.5, 29.25), (1.0, -8.4, 29.15), (2.3, -7.75, 28.5)], [.38, .58, .52, .58, .38], seg=10), BEARD, subsurf=1)
+    beard = join([beard, tash], 'Beard')
+    # the massar: a wound turban, two bands of its pattern, and the end tucked at the back with a pale fringe
+    mp = [(33.6, 9.3), (34.2, 9.75), (36.4, 10.05), (38.6, 9.85), (40.3, 9.1), (41.4, 7.7), (42.1, 5.0), (42.4, .1)]
+    def mr(z):
+        for (z0, r0), (z1, r1) in zip(mp, mp[1:]):
+            if z0 <= z <= z1: return r0 + (r1 - r0) * (z - z0) / (z1 - z0)
+        return mp[-1][1]
+    massar = [new_obj('massar', lathe(mp, seg=40, sx=1.0, sy=.97), MAS0, subsurf=1)]
+    for z in (35.3, 37.9):
+        r = mr(z) + .12; massar.append(new_obj('mband', lathe([(z - .5, r), (z - .3, r + .1), (z + .3, r + .1), (z + .5, r)], seg=40, sx=1.0, sy=.97), MAS1))
+    massar.append(new_obj('mfold', tube([(-8.6, -4.0, 34.4), (-4.0, -9.2, 37.4), (2.0, -9.4, 40.0), (6.6, -5.6, 41.4)], [.75, .85, .85, .7], seg=10), MAS0, subsurf=1))   # a fold across the front
+    massar.append(new_obj('mend', rbox_bm((5.6, 7.4, 33.4), (3.2, 1.1, 4.6), .4), MAS0))
+    massar.append(new_obj('mfringe', rbox_bm((5.6, 7.5, 30.8), (3.3, 1.2, 1.0), .3), MAS2))
+    massar = join(massar, 'Massar')
+if MAN or WHO == "woman":
+    # a stick in the right hand, down to the ground (shown only for those who walk with one)
+    hx, hy = -(SH_X + 5.2), -2.6
+    cane = new_obj('Cane', tube([(hx, hy, 14.6), (hx, hy - .2, 7.0), (hx, hy - .3, .15)], [.55, .55, .5], seg=10), CANE)
+
 # ---------------------------------------------------------------- the skeleton
 bpy.ops.object.armature_add(enter_editmode=True); arm = bpy.context.object; arm.name = 'Rig'; arm.data.name = 'Rig'
 eb = arm.data.edit_bones; eb.remove(eb[0])
@@ -364,9 +426,31 @@ def leg_rule(p):
 weigh(robe, robe_rule); weigh(sleeves, arm_rule)
 weigh(feet, leg_rule if TUNIC or AISHA else (lambda p: {f'foot.{"L" if p.x > 0 else "R"}': 1}))
 weigh(collar, (lambda p: {'chest': 1} if p.z < 22.6 or p.y > 4 else {'chest': .7, 'neck': .3}) if TUNIC else (lambda p: {'neck': .6, 'head': .4} if p.z > 25.2 else {'chest': .6, 'neck': .4} if p.z > 23.4 else {'chest': 1}) if AISHA else (lambda p: {'chest': .7, 'neck': .3})); weigh(neck, lambda p: {'neck': 1} if p.z > 24.6 else {'neck': .5, 'chest': .5})
-for ob in (head, hair, face) + tuple(o for o in (kumma, hood) if o): weigh(ob, lambda p: {'head': 1})
+for ob in (head, hair, face) + tuple(o for o in (kumma, hood, beard, massar) if o): weigh(ob, lambda p: {'head': 1})
+if cane: weigh(cane, lambda p: {'hand.R': 1})
 if furakha: weigh(furakha, lambda p: {'furakha': 1})
-PARTS = [o for o in (robe, collar, neck, sleeves, feet, head, hair, face, kumma, furakha, hood) if o]
+PARTS = [o for o in (robe, collar, neck, sleeves, feet, head, hair, face, kumma, furakha, hood, beard, massar, cane) if o]
+# grown-ups: lengthen everything below the neck (bones too), keeping the head as it is
+if STRETCH != 1:
+    sz = lambda z: z * STRETCH if z < NECK_Z else z + NECK_Z * (STRETCH - 1)
+    for ob in PARTS:
+        for v in ob.data.vertices: v.co.z = sz(v.co.z)
+    bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
+    for b in arm.data.edit_bones: b.head.z, b.tail.z = sz(b.head.z), sz(b.tail.z)
+    bpy.ops.object.mode_set(mode='OBJECT')
+# tinted builds: regroup every piece by its part, one mesh per part (the face keeps its own)
+if TINT:
+    groups = {}
+    for ob in PARTS:
+        if ob is face: continue
+        ids = sorted({a.value for a in ob.data.attributes['tg'].data})
+        for gid in ids:
+            dup = ob.copy(); dup.data = ob.data.copy(); scn.collection.objects.link(dup)
+            bm = bmesh.new(); bm.from_mesh(dup.data); lay = bm.faces.layers.int.get('tg')
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[lay] != gid], context='FACES'); bm.to_mesh(dup.data); bm.free()
+            groups.setdefault(gid, []).append(dup)
+        bpy.data.objects.remove(ob)
+    PARTS = [join(v, 'T_' + TGN[g]) for g, v in groups.items()] + [face]
 for ob in PARTS:
     ob.parent = arm; mod = ob.modifiers.new('rig', 'ARMATURE'); mod.object = arm
 
@@ -422,6 +506,15 @@ tris = sum(len(p.vertices) - 2 for ob in PARTS for p in ob.data.polygons)
 stats = {'ok': True, 'out': OUT, 'bytes': os.path.getsize(OUT), 'tris': tris, 'bones': len(arm.data.bones), 'parts': [o.name for o in PARTS], 'clips': [a.name for a in acts]}
 if PREVIEW:
     os.makedirs(PREVIEW, exist_ok=True)
+    if TINT:   # the previews show a sample villager: Rashid, and Mariam
+        SAMPLE = {'robe': '#eef1f3', 'massar_hw0': '#2f5f8f', 'massar_hw1': '#e9c86a', 'massar_hw2': '#f3ead8', 'kumma_hw0': '#f7f3ea', 'kumma_hw1': '#2f7a6d', 'tassel': '#9aa6ae',
+                  'skin': '#d9a67c', 'hair': '#2d241e', 'beard': '#3a2f28', 'dress': '#2f7d55', 'emb': '#d8443a', 'emb2': '#f6d36b', 'scarf': '#e0582f', 'dot': '#ffd27a', 'sirwal': '#d8443a'}
+        for ob in PARTS:
+            g = ob.name[2:] if ob.name.startswith('T_') else None
+            if g == 'kumma_hw0' or g == 'kumma_hw1' or g == 'cane': ob.hide_render = True
+            if g not in SAMPLE: continue
+            t = lin(SAMPLE[g]); att = ob.data.color_attributes['Col']
+            for d in att.data: c = d.color; d.color = (c[0] * t[0], c[1] * t[1], c[2] * t[2], 1)
     scn.render.engine = 'CYCLES'; scn.cycles.device = 'CPU'; scn.cycles.samples = 32; scn.cycles.use_denoising = False
     scn.render.resolution_x, scn.render.resolution_y = 420, 520; scn.view_settings.view_transform = 'Standard'
     sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 3.0; sun.rotation_euler = (R(50), 0, R(-30)); scn.collection.objects.link(sun)

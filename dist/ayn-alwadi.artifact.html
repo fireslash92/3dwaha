@@ -10788,6 +10788,8 @@ function glToonGround(m){glToonPlugin(m,{toon:.6,rim:0});}
 const LIGHT={probe:null,probeT:-9,shafts:[],shaftMat:null,motes:null,lamps:[],metal:null};
 /* ---------- the sky, caught in a small cube so water and metal can reflect it ---------- */
 function glSkyProbe(){
+  // its cube goes when a scene's materials are disposed with their textures (water reflects it): then catch the sky afresh
+  if(LIGHT.probe&&!LIGHT.probe.cubeTexture.getInternalTexture()){try{LIGHT.probe.dispose();}catch(_){}LIGHT.probe=null;}
   if(LIGHT.probe||!LOOK.sky)return LIGHT.probe;
   try{const p=new BABYLON.ReflectionProbe('skyprobe',64,GL.scene,true);p.renderList.push(LOOK.sky);p.refreshRate=BABYLON.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;LIGHT.probe=p;}catch(err){console.warn('sky probe off',err);}
   return LIGHT.probe;
@@ -10798,7 +10800,8 @@ function skyReflect(m,level,fres){
 }
 // copper, brass and silver: a bright highlight and a little of the sky in it
 function glMetal(){
-  if(LIGHT.metal&&LIGHT.metal.getScene()===GL.scene)return LIGHT.metal;
+  // rebuilt when the sky (and the cube it is caught in) has been rebuilt with a new scene
+  if(LIGHT.metal&&LIGHT.metal.getScene()===GL.scene&&(glSkyProbe(),!LIGHT.probe||LIGHT.metal.reflectionTexture===LIGHT.probe.cubeTexture))return LIGHT.metal;
   const m=new BABYLON.StandardMaterial('metal',GL.scene);m.specularColor=new BABYLON.Color3(.9,.78,.6);m.specularPower=48;skyReflect(m,.32,[.25,1.4]);
   if(typeof glToonPlugin==='function')glToonPlugin(m,{toon:.5,rim:.4});return LIGHT.metal=m;
 }
@@ -11056,7 +11059,7 @@ async function rigLoad(key){
   }catch(err){console.warn('Nasser model unavailable, keeping the built one',key,err);RIG.st[key]='failed';}
 }
 // one instance in the current scene: the meshes take the game's own lit, painted material
-function rigMake(key){
+function rigMake(key,look){
   const r=RIG.cs[key].instantiateModelsToScene(n=>'nasser_'+n,false);
   const root=r.rootNodes[0],meshes=root.getChildMeshes(false),nodes={};
   for(const t of root.getDescendants(false))if(t.name)nodes[t.name.replace(/^nasser_/,'')]=t;
@@ -11072,7 +11075,10 @@ function rigMake(key){
       const fm=new BABYLON.StandardMaterial('nasserface',GL.scene);fm.diffuseTexture=tx;if(tx){tx.hasAlpha=true;}fm.useAlphaFromDiffuseTexture=true;fm.specularColor=BABYLON.Color3.Black();
       fm.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;fm.zOffset=-2;fm.emissiveColor=new BABYLON.Color3(.22,.2,.18);if(typeof glToonPlugin==='function')glToonPlugin(fm,{toon:.25,rim:.3});
       m.material=fm;m.useVertexColors=false;m.hasVertexAlpha=false;face=m;continue;}
-    m.material=RIG.mat;m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;}
+    // the villagers' models come in parts named T_<part>, shaded in grey: each takes its colour from the look
+    const tg=(m.name.match(/T_([a-z0-9_]+)/)||[])[1],tint=tg&&look?rigTint(look,tg):null;
+    if(tg&&look&&!rigPartShown(look,tg)){m.setEnabled(false);continue;}
+    m.material=tint?rigTintMat(tint):RIG.mat;m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;}
   const anim={};for(const g of r.animationGroups){const k=g.name.replace(/^nasser_/,'');anim[k]=g;g.start(true,1);g.setWeightForAllAnimatables(k==='idle'?1:0);}
   // the bones the game bends: the springy cloth, and the limbs posed on top of the animations (head looks, battle moves),
   // with their rest poses and the figure's own axes seen from each bone's parent
@@ -11096,8 +11102,9 @@ function rigApply(I){
     const base=I.animated.has(n)&&nd.rotationQuaternion?nd.rotationQuaternion.clone():r.q;
     const q=BABYLON.Quaternion.RotationAxis(r.X,b[0]).multiply(BABYLON.Quaternion.RotationAxis(r.Z,b[2])).multiply(BABYLON.Quaternion.RotationAxis(r.Y,b[1]));
     nd.rotationQuaternion=q.multiply(base);}
+  if(I.after)I.after();
 }
-function rigFree(I){if(!I)return;if(I.obs&&I.scene)I.scene.onAfterAnimationsObservable.remove(I.obs);for(const g of Object.values(I.anim))g.dispose();if(!I.root.isDisposed())I.root.dispose(false,false);}
+function rigFree(I){if(!I)return;if(I.propRoot)I.propRoot.dispose(false,true);if(I.obs&&I.scene)I.scene.onAfterAnimationsObservable.remove(I.obs);for(const g of Object.values(I.anim))g.dispose();if(!I.root.isDisposed())I.root.dispose(false,false);}
 function rigDispose(){if(RIG.inst){rigFree(RIG.inst);RIG.inst=null;}}
 function rigBend(I,n,x,y,z){I.bend[n]=[x,y,z];}
 // the shared part of a frame: placement, walk blend, the cloth springs and the face
@@ -11162,22 +11169,84 @@ function rigBattle(I,o){
 }
 
 /* ---------- Aisha and the others: one instance per place they stand (following him, or standing as a villager) ---------- */
-function rigSlot(slot,key){
+function rigSlot(slot,key,look){
   let I=RIG.slots[slot];
   if(I&&(I.key!==key||I.root.isDisposed()||I.scene!==GL.scene)){rigFree(I);I=null;}
-  if(!I){if(!rigReady(key))return null;I=RIG.slots[slot]=rigMake(key);}
+  if(!I){if(!rigReady(key))return null;I=RIG.slots[slot]=rigMake(key,look);I.look0=look;if(look&&look.child)I.scale=.84;}
   I.root.setEnabled(true);return I;
 }
-function rigSlotOff(slot){const I=RIG.slots[slot];if(I&&!I.root.isDisposed())I.root.setEnabled(false);}
+function rigSlotOff(slot){const I=RIG.slots[slot];if(I&&!I.root.isDisposed()){I.root.setEnabled(false);if(I.propRoot)I.propRoot.setEnabled(false);}}
 function rigSlotsReset(){for(const k in RIG.slots)rigFree(RIG.slots[k]);RIG.slots={};}
 // a figure standing in the world: placed, walking with its own pace, looking at someone, talking
 function rigPerson(I,x,y,dir,moving,phase,dt,t,o={}){
-  rigDrive(I,{x,z:-y,wx:x,wy:y,yaw:DIR_YAW[dir]||0,moving,phase,speed:o.speed||1,dt,t,talking:!!o.talk});
+  rigDrive(I,{x,z:-y,h:I.sitH||0,wx:x,wy:y,yaw:DIR_YAW[dir]||0,moving,phase,speed:o.speed||1,dt,t,talking:!!o.talk,scale:1.06*(I.scale||1)});
   let ly=0;if(o.look){const wa=Math.atan2(-(o.look.x-x),(o.look.y-y));ly=clamp(Math.atan2(Math.sin(wa-I.yaw),Math.cos(wa-I.yaw)),-.8,.8);}
   I.look=(I.look||0)+(ly-(I.look||0))*Math.min(1,dt*6);rigBend(I,'head',0,I.look,0);
 }
 // villagers who stand in a Blender model, by their id: the model's name in MODEL_DATA
-const RIG_PEOPLE={aisha:'aisha'};
+// which model a look stands in: Aisha her own, other women the woman, men the man (children smaller)
+function rigModelFor(L){if(!L)return null;if(typeof LOOKS!=='undefined'&&L===LOOKS.aisha)return 'aisha';if(L.g==='f'&&L.dress)return 'woman';if(L.g==='m'&&L.robe)return 'man';return null;}
+function rigTint(L,g){
+  const hw=L.hw||[],k={robe:L.robe,tassel:L.tassel,skin:L.skin,hair:L.hair||(L.age==='old'?'#cfc8bc':'#2a1c14'),beard:L.beard,dress:L.dress,emb:L.emb,emb2:L.emb2,scarf:L.scarf,dot:L.scarfDot||L.scarfTrim||L.emb,sirwal:L.sirwal}[g];
+  if(k)return k;const m=g.match(/_hw(\d)$/);return m?hw[+m[1]]||hw[0]:null;
+}
+function rigPartShown(L,g){
+  if(g.startsWith('kumma_'))return L.head==='kumma';if(g.startsWith('massar_'))return L.head==='massar';
+  if(g==='beard')return !!L.beard;if(g==='cane')return !!L.cane;if(g==='tassel')return !!L.tassel;return true;
+}
+function rigTintMat(hex){
+  RIG.tints=RIG.tints||{};let m=RIG.tints[hex];if(m&&m.getScene()===GL.scene)return m;
+  m=new BABYLON.StandardMaterial('rigtint',GL.scene);m.diffuseColor=BABYLON.Color3.FromHexString(hex);m.specularColor=new BABYLON.Color3(.05,.045,.04);m.specularPower=14;m.maxSimultaneousLights=6;
+  if(typeof glToonPlugin==='function')glToonPlugin(m,{toon:.38,rim:.6});return RIG.tints[hex]=m;
+}
+
+/* ---------- what the villagers are busy with: the dallah and cup, the water jug, the jar on the shoulder, the stool ---------- */
+// the props stand in the world each frame where the hands are (found after the animations and bends), turned with the figure
+function rigBoneAt(I,n){const ch=[];for(let t=I.nodes[n];t;t=t.parent)ch.unshift(t);for(const t of ch)t.computeWorldMatrix(true);return I.nodes[n].getAbsolutePosition().clone();}
+function rigAlong(I,x,y,z){const c=Math.cos(I.yaw),s=Math.sin(I.yaw),k=1.06*(I.scale||1);return V3((x*c+z*s)*k,y*k,(-x*s+z*c)*k);}
+function rigActProps(I,kind){
+  const pr=actProps(kind),metal=typeof glMetal==='function'&&!scene.interior?glMetal():null,P={};   // the shiny metal needs the sky, which rooms do not have
+  I.propRoot=new BABYLON.TransformNode('rigprops',GL.scene);
+  const mk=(p,mat)=>{const m=protoMesh(p,'actprop',mat||GL.mats.people);m.parent=I.propRoot;m.rotationQuaternion=null;glCast(m);return m;};
+  if(kind==='coffee'){P.dallah=mk(pr.dallah,metal);P.cup=mk(pr.cup);P.pour=protoMesh(pr.stream,'actprop',GL.mats.people);P.pour.parent=P.dallah;P.pour.position.set(0,1.6,-9.4);}
+  if(kind==='water'){P.jug=mk(pr.jug);P.pour=protoMesh(pr.stream,'actprop',GL.mats.people);P.pour.parent=P.jug;P.pour.position.set(0,6,-3.6);}
+  if(kind==='jar'){P.jar=mk(pr.jar);P.jar.scaling.setAll(.85);}
+  if(kind==='sit')P.stool=mk(pr.stool);
+  if(P.pour)P.pour.setEnabled(false);
+  I.props=P;I.act=kind;
+}
+// poses: -x swings a hanging arm or leg forward (see rigBattle)
+function rigNpcAct(I,n,t,moving){
+  const kind=typeof NPC_ACTS!=='undefined'&&NPC_ACTS[n.id];if(!kind)return;
+  if(!I.props)rigActProps(I,kind);
+  const P=I.props,B=(b,x,y=0,z=0)=>rigBend(I,b,(I.bend[b]?I.bend[b][0]:0)+x,y,z),seed=n.x*.013,cyc=(t*.24+seed)%1;
+  I.propRoot.setEnabled(true);I.after=null;
+  if(kind==='coffee'){
+    const pour=!moving&&cyc>.72&&cyc<.92,k=pour?Math.sin((cyc-.72)/.2*Math.PI):0;
+    if(!moving){B('upperarm.L',-1.15-k*.3,0,-k*.3);B('forearm.L',-.7);B('upperarm.R',-.75,0,.2);B('forearm.R',-1.0);}
+    I.after=()=>{const hl=rigBoneAt(I,'hand.L'),hr=rigBoneAt(I,'hand.R');
+      P.dallah.material=!scene.interior&&typeof glMetal==='function'?glMetal():GL.mats.people;P.dallah.position.copyFrom(hl.add(rigAlong(I,0,-1.5,-1)));P.dallah.rotation.set(0,I.yaw,k*1.1);
+      P.cup.position.copyFrom(hr.add(rigAlong(I,0,-1.2,-1.4)));P.cup.rotation.set(0,I.yaw,0);P.pour.setEnabled(k>.55);};
+  }
+  if(kind==='water'){
+    const pour=!moving&&cyc>.5&&cyc<.85,k=pour?Math.sin((cyc-.5)/.35*Math.PI):0;
+    if(!moving){B('upperarm.R',-1.0-k*.2);B('forearm.R',-.5);B('upperarm.L',-.85,0,-.3);B('forearm.L',-1.1);B('chest',.06+k*.08);}
+    I.after=()=>{const hr=rigBoneAt(I,'hand.R');P.jug.position.copyFrom(hr.add(rigAlong(I,0,-4,-1.5)));P.jug.rotation.set(-k*1.25,I.yaw,0);P.pour.setEnabled(k>.6);};
+  }
+  if(kind==='jar'){
+    // the right arm out to the side and the forearm up, steadying the jar on the shoulder (-z lifts his right arm sideways)
+    B('upperarm.R',-.25,0,-1.7);B('forearm.R',-.2,0,-1.2);B('chest',0,0,.06);
+    I.after=()=>{const hr=rigBoneAt(I,'hand.R'),k=1.06*(I.scale||1);const r=I.root.position,v=hr.subtract(r);v.y=0;v.normalize();P.jar.position.set(hr.x+v.x*5*k,hr.y+1.5*k,hr.z+v.z*5*k);P.jar.rotation.set(0,I.yaw,0);};
+  }
+  if(kind==='sit'){
+    P.stool.setEnabled(!moving);
+    if(!moving){I.sitH=-7.6*1.06*(I.scale||1);B('thigh.L',-1.45);B('thigh.R',-1.45);B('shin.L',1.4);B('shin.R',1.4);
+      B('upperarm.L',-.5,0,-.2);B('upperarm.R',-.5,0,.2);B('forearm.L',-.8);B('forearm.R',-.8);
+      for(const k of ['F','L','R'])B('skirt'+k+'1',k==='F'?-1.1:-.5);B('skirtF2',.4);}
+    else I.sitH=0;
+    I.after=()=>{P.stool.position.copyFrom(I.root.position.add(rigAlong(I,0,-I.root.position.y/1.06/(I.scale||1),3.6)));P.stool.rotation.set(0,I.yaw,0);};
+  }
+}
 
 // ---- src/gl/builders.js ----
 // مجسّمات العالم: الأشجار والنخيل والصخور والشجيرات والأعمدة والأسوار والبيوت والنافورة
@@ -12141,8 +12210,8 @@ function glPeople(dt,t){
     if(n.scene!==scene.id||!n.look)continue;
     const near=!n.moving&&state!=='title'&&Math.hypot(hero.x-n.x,hero.y-n.y)<95;
     // those who have a Blender model stand in it
-    const rk=typeof rigPerson==='function'&&RIG_PEOPLE[n.id],rI=rk&&rigSlot('npc_'+n.id,rk);
-    if(rI){rigPerson(rI,n.x,n.y,n.dir,n.moving,n.phase,dt,t,tn===n?{look:hero,talk:true}:near?{look:hero}:{});const f0=W3.people.get(n.id);if(f0)f0.root.setEnabled(false);rigSeen.add('npc_'+n.id);continue;}
+    const rk=typeof rigPerson==='function'&&!n.dance&&rigModelFor(n.look),rI=rk&&rigSlot('npc_'+n.id,rk,n.look);
+    if(rI){rigPerson(rI,n.x,n.y,n.dir,n.moving,n.phase,dt,t,tn===n?{look:hero,talk:true}:near?{look:hero}:{});if(tn!==n)rigNpcAct(rI,n,t,n.moving);else{rI.after=null;rI.sitH=0;if(rI.propRoot)rI.propRoot.setEnabled(false);}const f0=W3.people.get(n.id);if(f0)f0.root.setEnabled(false);rigSeen.add('npc_'+n.id);continue;}
     let f=W3.people.get(n.id);
     if(!f){f=makeFigure(n.look,'',n.id);f.yaw=DIR_YAW[n.dir]||0;W3.people.set(n.id,f);}
     seen.add(n.id);f.root.setEnabled(true);

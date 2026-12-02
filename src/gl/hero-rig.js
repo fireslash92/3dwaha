@@ -5,9 +5,12 @@
 'use strict';
 
 // two models: the dishdasha and kumma, and the travelling tunic with scarf and pack; the one he wears is chosen from his clothes
-const RIG={st:{},cs:{},inst:null,key:null};
+const RIG={st:{},cs:{},inst:null,key:null,slots:{}};
 const rigKey=()=>heroLookKey().startsWith('robe')?'nasser':'nasser_tunic';
-const rigWanted=()=>OPT.heroModel!=='old'&&typeof MODEL_DATA!=='undefined'&&!!MODEL_DATA[rigKey()]&&!!(BABYLON.SceneLoader&&BABYLON.SceneLoader.IsPluginForExtensionAvailable&&BABYLON.SceneLoader.IsPluginForExtensionAvailable('.glb'));
+const rigHas=key=>OPT.heroModel!=='old'&&typeof MODEL_DATA!=='undefined'&&!!MODEL_DATA[key]&&!!(BABYLON.SceneLoader&&BABYLON.SceneLoader.IsPluginForExtensionAvailable&&BABYLON.SceneLoader.IsPluginForExtensionAvailable('.glb'));
+const rigWanted=()=>rigHas(rigKey());
+// true once that model is loaded (and starts loading it the first time it is asked for)
+function rigReady(key){if(!GL.ok||!rigHas(key))return false;if(!RIG.st[key])rigLoad(key);return RIG.st[key]==='ready';}
 async function rigLoad(key){
   if(RIG.st[key]||!GL.ok)return;RIG.st[key]='loading';
   try{
@@ -101,8 +104,8 @@ function rigHero(dt,t,talking,lookAt){
 /* ---------- in battle: his own copy in the arena, posed over the idle for each move ---------- */
 // bends in his own axes: +x turns the top of a bone forward, so +x leans the chest forward, and a hanging arm or leg swings forward with -x
 const RIG_BSCALE=1.82*1.06;
-function rigBattleMake(){
-  if(!GL.ok||!rigWanted())return null;const key=rigKey();if(!RIG.st[key])rigLoad(key);if(RIG.st[key]!=='ready')return null;
+function rigBattleMake(key=rigKey()){
+  if(!rigReady(key))return null;
   const I=rigMake(key);I.yaw=DIR_YAW.left;for(const m of I.meshes)m.alwaysSelectAsActiveMesh=true;return I;
 }
 // o: x and z in the arena, h lift, lunge/cast/win/hit: seconds since that move (or -1), ko
@@ -123,3 +126,21 @@ function rigBattle(I,o){
     B('upperarm.L',-(2.4+.35*pump)*k);B('upperarm.R',-(2.2+.4*pump)*k+.35*k);B('forearm.L',-.4*k);B('forearm.R',-.4*k);B('chest',-.15*k);B('head',-.3*k);}
   if(o.hit>=0&&o.hit<.35){const k=Math.sin(o.hit/.35*Math.PI);B('chest',-.4*k);B('head',-.35*k);B('upperarm.L',-.5*k);B('upperarm.R',-.3*k);}
 }
+
+/* ---------- Aisha and the others: one instance per place they stand (following him, or standing as a villager) ---------- */
+function rigSlot(slot,key){
+  let I=RIG.slots[slot];
+  if(I&&(I.key!==key||I.root.isDisposed()||I.scene!==GL.scene)){rigFree(I);I=null;}
+  if(!I){if(!rigReady(key))return null;I=RIG.slots[slot]=rigMake(key);}
+  I.root.setEnabled(true);return I;
+}
+function rigSlotOff(slot){const I=RIG.slots[slot];if(I&&!I.root.isDisposed())I.root.setEnabled(false);}
+function rigSlotsReset(){for(const k in RIG.slots)rigFree(RIG.slots[k]);RIG.slots={};}
+// a figure standing in the world: placed, walking with its own pace, looking at someone, talking
+function rigPerson(I,x,y,dir,moving,phase,dt,t,o={}){
+  rigDrive(I,{x,z:-y,wx:x,wy:y,yaw:DIR_YAW[dir]||0,moving,phase,speed:o.speed||1,dt,t,talking:!!o.talk});
+  let ly=0;if(o.look){const wa=Math.atan2(-(o.look.x-x),(o.look.y-y));ly=clamp(Math.atan2(Math.sin(wa-I.yaw),Math.cos(wa-I.yaw)),-.8,.8);}
+  I.look=(I.look||0)+(ly-(I.look||0))*Math.min(1,dt*6);rigBend(I,'head',0,I.look,0);
+}
+// villagers who stand in a Blender model, by their id: the model's name in MODEL_DATA
+const RIG_PEOPLE={aisha:'aisha'};

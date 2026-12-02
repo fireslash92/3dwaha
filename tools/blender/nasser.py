@@ -1,4 +1,4 @@
-# ناصر بهيكل عظمي، يُبنى كله بالكود في Blender 5.3 (بلا نماذج من الخارج)، بقطع نظيفة:
+# ناصر (ومعه عائشة بخيار --who aisha) بهيكل عظمي، يُبنى كله بالكود في Blender 5.3 (بلا نماذج من الخارج)، بقطع نظيفة:
 #   blender -b --factory-startup --python-exit-code 1 -P tools/blender/nasser.py -- --out assets/models/nasser.glb [--preview DIR] [--save x.blend]
 # كل قطعة شكلها الخاص بخطوط نظيفة ثم تنعيم (Subdivision): الرأس والأذنان، والشعر بخط منبته، والدشداشة بياقتها وذيلها،
 # والأكمام الواسعة، والكفّان، والكمة بحزامها ونقوشها، والفراخة، والنعلان. والوجه صورة مرسومة (عينان وحاجبان وفم) على قطعة
@@ -13,6 +13,9 @@ arg = lambda k, d=None: argv[argv.index(k) + 1] if k in argv else d
 OUT, PREVIEW, SAVE = arg("--out", "nasser.glb"), arg("--preview"), arg("--save")
 # --outfit robe (dishdasha and kumma) or tunic (the travelling clothes he arrives in: tunic, scarf, pack, trousers and boots)
 TUNIC = arg("--outfit", "robe") == "tunic"
+# --who aisha builds his companion instead, on the same skeleton: a long blue dress with orange embroidery, a pink shayla, orange sirwal
+AISHA = arg("--who", "nasser") == "aisha"
+if AISHA: TUNIC = False
 R = math.radians
 
 def lin(h):
@@ -24,6 +27,11 @@ ROBE, ROBE_SH, COLLAR = '#f6f3ec', '#dcd6ca', '#ebe6dc'
 TASSEL, KUMMA, BAND, DOT, SANDAL = '#c8a878', '#f8f5ee', '#b85a3a', '#b0503a', '#7a4a2a'
 TUN, TUN_SH, BELT, BUCKLE, SCARF, SCARF_SH = '#3d6ea8', '#2b5285', '#8b5a2b', '#e9bc5e', '#d64a38', '#a53426'
 PANTS, BOOT, PACK, PACK_SH = '#4b3c33', '#6a4126', '#94663b', '#6e4826'
+DRESS, DRESS_SH, EMB, EMB2, SHAYLA, SHAYLA_SH, SDOT, SIRWAL, SLIPPER = '#2f6fa8', '#245886', '#f0a33a', '#ffffff', '#c43c6a', '#992c51', '#ffd1e0', '#f0a33a', '#a8432c'
+if AISHA: SKIN, SKIN_SH, HAIR = '#f2c7a0', '#e2ab86', '#3a2418'
+# the face: iris colours from the dark rim inward, eyelash flicks, brow weight, lip colours
+FACE = dict(iris=((.46, .27, .08), (.7, .45, .13), (.86, .62, .22), (.95, .78, .36)), flicks=1, brow=(.02, .028), arch=(35.2, .03), mouth=.085, lip=(.48, .16, .14), tongue=(.88, .46, .44))
+if AISHA: FACE = dict(iris=((.22, .12, .06), (.38, .22, .1), (.52, .32, .14), (.66, .44, .2)), flicks=3, brow=(.011, .016), arch=(35.9, .05), mouth=.07, lip=(.62, .2, .26), tongue=(.95, .52, .55))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
@@ -87,6 +95,7 @@ head = join([head] + ears, 'Head')
 bm = sphere_bm((0, 0, HEAD_Z), HEAD_R + .28, (1.01, .97, 1.0), 56, 28)
 def keep_hair(f):
     c = f.calc_center_median(); a = math.atan2(c.x, -c.y)   # 0 = straight ahead, ±π = the back
+    if AISHA: return abs(a) < R(62) and 35.2 < c.z < 37.2 - .5 * (1 - math.cos(a))   # the fringe under the shayla
     if c.z < 26.8: return False
     if R(68) < abs(a) < R(112) and c.z < 33.4: return False  # leave the ears clear
     if TUNIC and c.z > 35.6 - 1.2 * math.cos(a): return True   # the crown, down to a fringe over the brow
@@ -161,24 +170,25 @@ def paint_face(path, S=512):
             if not closed:
                 white = lambda x, y, ey=ey, ry=ry, ex=ex, rx=rx: (y - ey) > -ry * (.78 - .18 * ((x - ex) / rx) ** 2)   # a soft, rounded upper lid
                 ell(ex, ey, rx, ry, (1, .99, .97), 1, white)
-                for k, col in enumerate(((.46, .27, .08), (.7, .45, .13), (.86, .62, .22), (.95, .78, .36))):   # amber iris, dark rim to gold
+                for k, col in enumerate(FACE['iris']):   # the iris, dark rim to its light centre
                     f = 1 - k * .16; ell(ex + s * S * .004, ey + S * .01 + k * S * .006, rx * .7 * f, ry * .8 * f, col, 1, white)
                 ell(ex + s * S * .004, ey + S * .014, rx * .3, ry * .36, (.18, .08, .03), 1, white)
                 ell(ex - s * S * .016, ey - S * .02, rx * .2, ry * .18, (1, 1, 1), .95)
                 ell(ex + s * S * .022, ey + S * .04, rx * .09, ry * .08, (1, 1, 1), .85)
                 stroke(curve((ex - s * rx * 1.02, ey - ry * .5), (ex - s * rx * .1, ey - ry * 1.0), (ex + s * rx * 1.12, ey - ry * .46), (S * .011, S * .017)), LASH)
-                stroke([(ex + s * rx * 1.08, ey - ry * .48, S * .011), (ex + s * rx * 1.36, ey - ry * .58, S * .004)], LASH)
+                for j in range(FACE['flicks']):   # lash flicks at the outer corner
+                    stroke([(ex + s * rx * (1.08 - j * .16), ey - ry * (.48 + j * .12), S * .011), (ex + s * rx * (1.36 - j * .1), ey - ry * (.58 + j * .2), S * .004)], LASH)
                 stroke(curve((ex - s * rx * .7, ey + ry * .86), (ex, ey + ry * 1.04), (ex + s * rx * .75, ey + ry * .78), (S * .003, S * .005)), INK, .7)
             else:
                 stroke(curve((ex - s * rx * 1.05, ey + ry * .05), (ex, ey + ry * .5), (ex + s * rx * 1.15, ey - ry * .02), (S * .01, S * .014)), LASH)
-            bx, by = gx(s * 3.4, ox), gy(35.2, oy)
-            stroke(curve((bx - s * S * .115, by + S * .004), (bx + s * S * .0, by - S * .03), (bx + s * S * .125, by + S * .014), (S * .02, S * .028)), BROW)
+            bx, by = gx(s * 3.4, ox), gy(FACE['arch'][0], oy)
+            stroke(curve((bx - s * S * .115, by + S * .004), (bx + s * S * .0, by - S * FACE['arch'][1]), (bx + s * S * .125, by + S * .014), (S * FACE['brow'][0], S * FACE['brow'][1])), BROW)
         nx, ny = gx(0, ox), gy(29.9, oy)
         ell(nx + S * .012, ny, S * .018, S * .03, hexf(SKIN_SH), .6); stroke([(nx + S * .004, ny + S * .02, S * .004), (nx + S * .02, ny + S * .028, S * .003)], INK, .55)
-        mx, my = gx(0, ox), gy(27.7, oy); mw, mh = S * .085, S * (.06 if not talk else .085)
+        mx, my = gx(0, ox), gy(27.7, oy); mw, mh = S * FACE['mouth'], S * (FACE['mouth'] * .7 if not talk else FACE['mouth'])
         inside = lambda x, y, my=my, mh=mh: (y - my) > -mh * .25
-        ell(mx, my, mw, mh, (.48, .16, .14), 1, inside)
-        ell(mx, my + mh * .55, mw * .6, mh * .45, (.88, .46, .44), 1, inside)
+        ell(mx, my, mw, mh, FACE['lip'], 1, inside)
+        ell(mx, my + mh * .55, mw * .6, mh * .45, FACE['tongue'], 1, inside)
         ell(mx, my - mh * .05, mw * .78, mh * .2, (1, .97, .94), .95, inside)
         stroke(curve((mx - mw * 1.05, my - mh * .32), (mx, my - mh * .12), (mx + mw * 1.05, my - mh * .32), (S * .005, S * .005)), INK, .8)
     img = bpy.data.images.new('face', W, W, alpha=True); img.pixels = px
@@ -186,7 +196,57 @@ def paint_face(path, S=512):
 face_img = paint_face(os.path.join(tempfile.mkdtemp(), 'nasser_face.png'))
 
 # ---------------------------------------------------------------- the dishdasha: body with a raised collar, a smooth flared hem
-if TUNIC:
+hood = None
+if AISHA:
+    # the shayla: a hood round the head that leaves the face open and wraps under the chin, a cowl over the shoulders, one end hanging
+    bm = sphere_bm((0, 0, HEAD_Z + .3), HEAD_R + 1.0, (1.05, 1.0, 1.03), 56, 28)
+    def keep_hood(f):
+        c = f.calc_center_median(); a = math.atan2(c.x, -c.y)
+        if c.z < 23.4: return False
+        return not (abs(a) < R(70) and 25.2 < c.z < 36.0 + 1.2 * math.cos(a))
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep_hood(f)], context='FACES')
+    hood = new_obj('Hood', bm, SHAYLA, colfn=lambda co: SHAYLA_SH if co.z < 25 else SHAYLA)
+    sol = hood.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = .45; sol.offset = 1
+    bpy.context.view_layer.objects.active = hood; bpy.ops.object.modifier_apply(modifier='sol')
+    hdots = []
+    for i in range(14):   # a ring of pale dots round the back of the hood
+        a = R(80 + i * 200 / 13); rr = HEAD_R + 1.5
+        nrm = Vector((math.sin(a), -math.cos(a), 0))
+        m = Matrix.Translation((math.sin(a) * (rr - .3) * 1.05, -math.cos(a) * (rr - .3), 33.0)) @ nrm.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((.5, .5, .14, 1))
+        b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=10, v_segments=5, radius=1, matrix=m); hdots.append(new_obj('hdot', b, SDOT))
+    hood = join([hood] + hdots, 'Hood')
+    cowl_p = [(19.6, 9.15), (20.2, 9.35), (21.6, 9.0), (23.4, 7.7), (25.0, 6.3), (26.2, 5.5)]
+    cowl = new_obj('cowl', lathe(cowl_p, seg=36, sx=1.06, sy=.95), SHAYLA, subsurf=1, colfn=lambda co: SHAYLA_SH if co.z < 20.2 else SHAYLA)
+    cdots = []
+    for row, (z, n, rr, off) in enumerate(((20.9, 12, 9.2, 0), (23.0, 10, 7.95, .5))):   # pale dots printed on the cloth, flat
+        for i in range(n):
+            a = (i + off) / n * 2 * math.pi; nrm = Vector((math.cos(a), math.sin(a), .5)).normalized()
+            m = Matrix.Translation((math.cos(a) * rr * 1.06, math.sin(a) * rr * .95, z)) @ nrm.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((.55, .55, .14, 1))
+            b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=10, v_segments=5, radius=1, matrix=m); cdots.append(new_obj('cdot', b, SDOT))
+    end = new_obj('end', tube([(-5.4, -7.6, 21.0), (-5.8, -8.2, 17.0), (-5.6, -8.0, 12.4)], [1.6, 1.5, 1.2], seg=12), SHAYLA_SH, subsurf=1)
+    collar = join([cowl, end] + cdots, 'Collar')
+    # the dress: long and flaring, an embroidered band at the hem and a stripe down the front
+    def dress_col(co):
+        if co.z < 5.4: return EMB
+        if co.z < 6.0: return EMB2
+        if co.y < 0 and abs(co.x) < 1.25 and co.z > 13.0: return EMB
+        return DRESS_SH if co.z < 6.5 else DRESS
+    dress_p = [(3.6, 9.15), (3.9, 9.4), (6.2, 8.9), (9.0, 8.1), (12.0, 7.55), (15.0, 7.2), (18.0, 7.35), (20.6, 7.3), (21.9, 6.7), (22.9, 5.6), (23.7, 4.3), (24.2, 3.4)]
+    robe = new_obj('Robe', lathe(dress_p, seg=40, sx=1.06, sy=.9, close_bot=True), DRESS, subsurf=1, colfn=dress_col)
+    neck = new_obj('Neck', lathe([(23.4, 2.75), (26.6, 2.6)], seg=20), SKIN)
+    arms = []
+    for s in (-1, 1):
+        sh, el, wr = Vector((s * (SH_X - .6), 0, SH_Z - .2)), Vector((s * (SH_X + 2.6), -.3, 17.4)), Vector((s * (SH_X + 4.0), -.9, 13.0))
+        dn = (wr - el).normalized()
+        arms.append(new_obj('sleeve', tube([sh, sh.lerp(el, .5), el, el.lerp(wr, .6), wr], [2.6, 2.5, 2.4, 2.5, 2.75], seg=16, cap_start=True, cap_end=False), DRESS, subsurf=1))
+        arms.append(new_obj('cuff', tube([wr - dn * .8, wr + dn * .05], [2.8, 2.8], seg=16, cap_start=False, cap_end=False), EMB))
+        arms.append(new_obj('hand', sphere_bm(tuple(wr + dn * 1.55), 1.9, (1, .86, 1.12), 20, 10), SKIN))
+    sleeves = join(arms, 'Arms')
+    # orange sirwal at the ankles, and slippers
+    legs = [new_obj('sirwal', tube([(s * HIP_X, -.1, 5.4), (s * HIP_X, -.2, 1.6)], [2.45, 2.3], seg=14, cap_start=False), SIRWAL, subsurf=1) for s in (-1, 1)]
+    legs += [new_obj('slipper', rbox_bm((s * HIP_X, -1.0, .9), (4.0, 7.0, 1.6), .55), SLIPPER) for s in (-1, 1)]
+    feet = join(legs, 'Feet')
+elif TUNIC:
     tun_profile = [(7.0, 8.2), (7.3, 8.35), (9.5, 7.9), (11.5, 7.5), (14.5, 7.2), (18.0, 7.35), (20.6, 7.3), (21.9, 6.7), (22.9, 5.6), (23.7, 4.3), (24.2, 3.4)]
     robe = new_obj('Robe', lathe(tun_profile, seg=36, sx=1.06, sy=.9, close_bot=True), TUN, subsurf=1, colfn=lambda co: TUN_SH if co.z < 7.9 else TUN)
     belt = new_obj('belt', lathe([(11.7, 7.75), (12.1, 7.85), (13.5, 7.75), (13.9, 7.6)], seg=36, sx=1.06, sy=.9), BELT, subsurf=1)
@@ -230,7 +290,7 @@ else:
     feet = join(feet, 'Feet')
 
 kumma = furakha = None
-if not TUNIC:
+if not TUNIC and not AISHA:
     # ---------------------------------------------------------------- kumma: band, white crown, rows of raised dots, a soft top
     kumma = new_obj('Kumma', lathe([(35.0, 8.98), (35.3, 9.08), (37.4, 9.06), (37.6, 8.92), (41.4, 8.62), (41.9, 8.2), (42.2, 6.0), (42.35, 0.05)], seg=40, sx=1.0, sy=.97), KUMMA,
         colfn=lambda co: BAND if co.z < 37.55 else KUMMA)
@@ -283,7 +343,7 @@ def robe_rule(p):
     if z > 23.4: return {'chest': .6, 'neck': .4}
     if z > 15: k = min(1, (z - 15) / 5); return {'chest': .4 + .6 * k, 'hips': .6 - .6 * k}
     if z > HIP_Z: return {'hips': 1}
-    ang = math.atan2(y, x); h = max(0, min(1, (HIP_Z - z) / (HIP_Z - (7.0 if TUNIC else 2.6))))
+    ang = math.atan2(y, x); h = max(0, min(1, (HIP_Z - z) / (HIP_Z - (7.0 if TUNIC else 3.6 if AISHA else 2.6))))
     dirs = {'L': 0, 'F': -math.pi / 2, 'R': math.pi, 'B': math.pi / 2}
     ws = {k: max(0, math.cos(ang - a)) ** 2 for k, a in dirs.items()}; tot = sum(ws.values()) or 1; out = {}
     for k, w in ws.items():
@@ -302,11 +362,11 @@ def leg_rule(p):
     if p.z < 6.4: return {f'shin.{side}': .5, f'thigh.{side}': .5}
     return {f'thigh.{side}': 1} if p.z < 9.4 else {f'thigh.{side}': .7, 'hips': .3}
 weigh(robe, robe_rule); weigh(sleeves, arm_rule)
-weigh(feet, leg_rule if TUNIC else (lambda p: {f'foot.{"L" if p.x > 0 else "R"}': 1}))
-weigh(collar, (lambda p: {'chest': 1} if p.z < 22.6 or p.y > 4 else {'chest': .7, 'neck': .3}) if TUNIC else (lambda p: {'chest': .7, 'neck': .3})); weigh(neck, lambda p: {'neck': 1} if p.z > 24.6 else {'neck': .5, 'chest': .5})
-for ob in (head, hair, face) + ((kumma,) if kumma else ()): weigh(ob, lambda p: {'head': 1})
+weigh(feet, leg_rule if TUNIC or AISHA else (lambda p: {f'foot.{"L" if p.x > 0 else "R"}': 1}))
+weigh(collar, (lambda p: {'chest': 1} if p.z < 22.6 or p.y > 4 else {'chest': .7, 'neck': .3}) if TUNIC else (lambda p: {'neck': .6, 'head': .4} if p.z > 25.2 else {'chest': .6, 'neck': .4} if p.z > 23.4 else {'chest': 1}) if AISHA else (lambda p: {'chest': .7, 'neck': .3})); weigh(neck, lambda p: {'neck': 1} if p.z > 24.6 else {'neck': .5, 'chest': .5})
+for ob in (head, hair, face) + tuple(o for o in (kumma, hood) if o): weigh(ob, lambda p: {'head': 1})
 if furakha: weigh(furakha, lambda p: {'furakha': 1})
-PARTS = [o for o in (robe, collar, neck, sleeves, feet, head, hair, face, kumma, furakha) if o]
+PARTS = [o for o in (robe, collar, neck, sleeves, feet, head, hair, face, kumma, furakha, hood) if o]
 for ob in PARTS:
     ob.parent = arm; mod = ob.modifiers.new('rig', 'ARMATURE'); mod.object = arm
 

@@ -182,21 +182,27 @@ function glPeople(dt,t){
   const tn=state==='dialog'&&talkNpc&&talkNpc.look?talkNpc:null;
   poseFigure(W3.hero,hero.x,hero.y,hero.dir,hero.moving,hero.phase,dt,t,0,tn?{look:tn}:null);
   {const rigOn=show&&typeof rigHero==='function'&&rigHero(dt,t,false,tn);if(rigOn)W3.hero.root.setEnabled(false);}
-  const seen=new Set();
+  const seen=new Set(),rigSeen=new Set();
   for(const n of NPCS){
     if(n.scene!==scene.id||!n.look)continue;
+    const near=!n.moving&&state!=='title'&&Math.hypot(hero.x-n.x,hero.y-n.y)<95;
+    // those who have a Blender model stand in it
+    const rk=typeof rigPerson==='function'&&RIG_PEOPLE[n.id],rI=rk&&rigSlot('npc_'+n.id,rk);
+    if(rI){rigPerson(rI,n.x,n.y,n.dir,n.moving,n.phase,dt,t,tn===n?{look:hero,talk:true}:near?{look:hero}:{});const f0=W3.people.get(n.id);if(f0)f0.root.setEnabled(false);rigSeen.add('npc_'+n.id);continue;}
     let f=W3.people.get(n.id);
     if(!f){f=makeFigure(n.look,'',n.id);f.yaw=DIR_YAW[n.dir]||0;W3.people.set(n.id,f);}
     seen.add(n.id);f.root.setEnabled(true);
-    const near=!n.moving&&state!=='title'&&Math.hypot(hero.x-n.x,hero.y-n.y)<95;
     poseFigure(f,n.x,n.y,n.dir,n.moving,n.phase,dt,t,n.x,tn===n?{look:hero,talk:true}:near?{look:hero}:null);
     if(n.dance&&typeof eidDance==='function')eidDance(f,n,t);
     else if(typeof npcAct==='function'&&!(tn===n))npcAct(f,n,t,n.moving);
   }
   for(const [id,f] of W3.people)if(!seen.has(id))f.root.setEnabled(false);
   const fo=follower();
-  if(fo){if(!W3.fol){W3.fol=makeFigure(LOOKS.aisha,'','follower');W3.fol.yaw=DIR_YAW[fo.dir]||0;}W3.fol.root.setEnabled(true);poseFigure(W3.fol,fo.x,fo.y,fo.dir,hero.moving,hero.phase*.9,dt,t,3);}
+  const foR=fo&&typeof rigSlot==='function'&&rigSlot('follower','aisha');
+  if(foR){if(W3.fol)W3.fol.root.setEnabled(false);rigPerson(foR,fo.x,fo.y,fo.dir,hero.moving,hero.phase*.9,dt,t,{speed:Math.max(.6,heroSpeed()/95)});rigSeen.add('follower');}
+  else if(fo){if(!W3.fol){W3.fol=makeFigure(LOOKS.aisha,'','follower');W3.fol.yaw=DIR_YAW[fo.dir]||0;}W3.fol.root.setEnabled(true);poseFigure(W3.fol,fo.x,fo.y,fo.dir,hero.moving,hero.phase*.9,dt,t,3);}
   else if(W3.fol)W3.fol.root.setEnabled(false);
+  if(typeof RIG!=='undefined')for(const k in RIG.slots)if(!rigSeen.has(k))rigSlotOff(k);
   if(typeof SWG!=='undefined'&&SWG)glSwingPose();
   else if(W3.hero.root.rotation.x){W3.hero.root.rotation.x=0;W3.hero.armL.rotation.z=-.1;}
 }

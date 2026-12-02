@@ -16,7 +16,7 @@ function battleColors(){
 function glBattleEnd(){
   if(!GLB.B)return;
   for(const m of GLB.own)m.dispose();for(const m of GLB.mats)m.dispose(true,true);
-  for(const k in GLB.figs)disposeFigure(GLB.figs[k]);if(GLB.rig){rigFree(GLB.rig);GLB.rig=null;}
+  for(const k in GLB.figs)disposeFigure(GLB.figs[k]);if(GLB.rig){rigFree(GLB.rig);GLB.rig=null;}if(GLB.rigA){rigFree(GLB.rigA);GLB.rigA=null;}
   for(const m of GLB.mod.values())if(m)disposeMonster3D(m);GLB.mod.clear();
   GLB.own=[];GLB.mats=[];GLB.figs={};GLB.en.clear();GLB.pet=null;GLB.B=null;W3.snap=true;
 }
@@ -52,7 +52,8 @@ function glBattleBuild(){
   // the party
   // Nasser is the Blender model when it is in use, the built figure otherwise
   GLB.rig=typeof rigBattleMake==='function'?rigBattleMake():null;
-  members().forEach(id=>{if(id==='hero'&&GLB.rig)return;const f=id==='hero'?heroFigure():makeFigure(LOOKS.aisha,'','b_aisha');f.yaw=DIR_YAW.left;f.root.scaling.scaleInPlace(1.82);GLB.figs[id]=f;});
+  GLB.rigA=GLB.rig&&members().includes('aisha')?rigBattleMake('aisha'):null;
+  members().forEach(id=>{if(id==='hero'&&GLB.rig||id==='aisha'&&GLB.rigA)return;const f=id==='hero'?heroFigure():makeFigure(LOOKS.aisha,'','b_aisha');f.yaw=DIR_YAW.left;f.root.scaling.scaleInPlace(1.82);GLB.figs[id]=f;});
 }
 function battleSprite(key,L,Rr,up,dn){
   let sp=GLB.en.get(key);
@@ -91,7 +92,7 @@ function glBattle(t,so,z,fx0,fy0){
   GL.scene.clearColor.set(fc[0]*li,fc[1]*li,fc[2]*mix(1,1.4,n)*li,1);GL.scene.fogColor.set(fc[0]*li,fc[1]*li,fc[2]*mix(1,1.4,n)*li);GL.scene.fogStart=D+260;GL.scene.fogEnd=D+760;
   // party
   for(const id of members()){
-    const f=GLB.figs[id],rig=id==='hero'&&GLB.rig;if(!f&&!rig)continue;
+    const f=GLB.figs[id],rig=id==='hero'?GLB.rig:id==='aisha'?GLB.rigA:null;if(!f&&!rig)continue;
     const m=B.m[id],p=mPos(id),ha=time-m.actT,hh=time-m.hitT,ko=mHP(id)<=0;let dx=0,dy=0;
     const lunging=m.act==='lunge'&&ha<.5;
     if(lunging)dx=-Math.sin(ha/.5*Math.PI)*46;

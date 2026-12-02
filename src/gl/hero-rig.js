@@ -1,23 +1,26 @@
 // ناصر المصنوع في Blender: جسم واحد ناعم بهيكل عظمي، ودشداشة يحرّكها التطبيق بنوابض على ثماني عظام في الذيل،
 // وفراخة تتأرجح، ورمشة وفم يتحرك وقت الكلام. حركتا الوقوف والمشي من Blender، يُمزج بينهما حسب السرعة.
-// يظهر في العالم مكان ناصر المبني بالكود؛ وفي المريحانة والمعارك وإذا اختير «القديم» في الإعدادات يبقى الشكل القديم.
+// بلباسين: الدشداشة والكمة، وثوب السفر الأزرق مع اللثمة الحمراء والشنطة؛ يتبدّل النموذج تلقائيًا مع ما يلبسه.
+// في المريحانة والمعارك وإذا اختير «القديم» في الإعدادات يبقى الشكل القديم.
 'use strict';
 
-const RIG={state:'idle',c:null,inst:null};
-const rigWanted=()=>OPT.heroModel!=='old'&&typeof MODEL_DATA!=='undefined'&&!!MODEL_DATA.nasser&&!!(BABYLON.SceneLoader&&BABYLON.SceneLoader.IsPluginForExtensionAvailable&&BABYLON.SceneLoader.IsPluginForExtensionAvailable('.glb'));
-async function rigLoad(){
-  if(RIG.state!=='idle'||!GL.ok||!rigWanted())return;RIG.state='loading';
+// two models: the dishdasha and kumma, and the travelling tunic with scarf and pack; the one he wears is chosen from his clothes
+const RIG={st:{},cs:{},inst:null,key:null};
+const rigKey=()=>heroLookKey().startsWith('robe')?'nasser':'nasser_tunic';
+const rigWanted=()=>OPT.heroModel!=='old'&&typeof MODEL_DATA!=='undefined'&&!!MODEL_DATA[rigKey()]&&!!(BABYLON.SceneLoader&&BABYLON.SceneLoader.IsPluginForExtensionAvailable&&BABYLON.SceneLoader.IsPluginForExtensionAvailable('.glb'));
+async function rigLoad(key){
+  if(RIG.st[key]||!GL.ok)return;RIG.st[key]='loading';
   try{
-    const c=await BABYLON.SceneLoader.LoadAssetContainerAsync('',MODEL_DATA.nasser,GL.scene,null,'.glb');
+    const c=await BABYLON.SceneLoader.LoadAssetContainerAsync('',MODEL_DATA[key],GL.scene,null,'.glb');
     // Blender writes vertex colours in linear light; the game's materials expect them as painted (sRGB)
     for(const m of c.meshes){if(/Face/.test(m.name))continue;const k=BABYLON.VertexBuffer.ColorKind,d=m.getVerticesData&&m.getVerticesData(k);if(!d)continue;
       for(let i=0;i<d.length;i++)if(i%4!==3)d[i]=Math.pow(Math.max(0,d[i]),1/2.2);m.setVerticesData(k,d,false,4);}
-    RIG.c=c;RIG.state='ready';
-  }catch(err){console.warn('Nasser model unavailable, keeping the built one',err);RIG.state='failed';}
+    RIG.cs[key]=c;RIG.st[key]='ready';
+  }catch(err){console.warn('Nasser model unavailable, keeping the built one',key,err);RIG.st[key]='failed';}
 }
 // one instance in the current scene: the meshes take the game's own lit, painted material
-function rigMake(){
-  const r=RIG.c.instantiateModelsToScene(n=>'nasser_'+n,false);
+function rigMake(key){
+  const r=RIG.cs[key].instantiateModelsToScene(n=>'nasser_'+n,false);
   const root=r.rootNodes[0],meshes=root.getChildMeshes(false),nodes={};
   for(const t of root.getDescendants(false))if(t.name)nodes[t.name.replace(/^nasser_/,'')]=t;
   // opaque: the colours carry an alpha channel, which would otherwise make Babylon sort him as see-through
@@ -41,7 +44,7 @@ function rigMake(){
   for(const n of springy){const t=nodes[n],p=t.parent;const pq=p&&p.absoluteRotationQuaternion?rootInv.multiply(p.absoluteRotationQuaternion):BABYLON.Quaternion.Identity(),pinv=BABYLON.Quaternion.Inverse(pq);
     const ax=v=>{const o=BABYLON.Vector3.Zero();v.rotateByQuaternionToRef(pinv,o);return o.normalize();};
     rest[n]={q:(t.rotationQuaternion||BABYLON.Quaternion.FromEulerVector(t.rotation)).clone(),X:ax(V3(1,0,0)),Y:ax(V3(0,1,0)),Z:ax(V3(0,0,1))};}
-  return {root,meshes,nodes,anim,face,faceTex,rest,cl:{f:{hem:{rotation:{x:0,y:0,z:0}},hem2:{rotation:{x:0,y:0,z:0}},tassel:{rotation:{x:0,y:0,z:0}},yaw:0}},walkW:0,blinkAt:2,talk:0,yaw:0,scene:GL.scene};
+  return {root,meshes,nodes,anim,face,faceTex,rest,cl:{f:{hem:{rotation:{x:0,y:0,z:0}},hem2:{rotation:{x:0,y:0,z:0}},tassel:{rotation:{x:0,y:0,z:0}},yaw:0}},walkW:0,blinkAt:2,talk:0,yaw:0,scene:GL.scene,key};
 }
 function rigDispose(){if(RIG.inst){for(const g of Object.values(RIG.inst.anim))g.dispose();RIG.inst.root.dispose(false,false);RIG.inst=null;}}
 // a rotation given in the figure's own axes, applied on top of a bone's rest pose
@@ -50,11 +53,12 @@ function rigBend(I,n,x,y,z){const r=I.rest[n];if(!r)return;const q=BABYLON.Quate
 // called by glPeople each frame: true when the rig is standing in for the built hero
 function rigHero(dt,t,talking,lookAt){
   if(!rigWanted()){rigDispose();return false;}
-  if(RIG.state==='idle')rigLoad();
-  if(RIG.state!=='ready')return false;
+  const key=rigKey();if(!RIG.st[key])rigLoad(key);
+  if(RIG.st[key]!=='ready')return false;
+  if(RIG.inst&&RIG.inst.key!==key){const y=RIG.inst.yaw;rigDispose();RIG.inst=rigMake(key);RIG.inst.yaw=y;}
   const special=(typeof SWG!=='undefined'&&SWG)||state==='title';
   if(special){if(RIG.inst)RIG.inst.root.setEnabled(false);return false;}
-  if(!RIG.inst||RIG.inst.root.isDisposed())RIG.inst=rigMake();
+  if(!RIG.inst||RIG.inst.root.isDisposed())RIG.inst=rigMake(key);
   const I=RIG.inst;I.root.setEnabled(true);
   // place and face him like the built figure (it faces -z; the model faces the same way after the glTF root's flip)
   let d=DIR_YAW[hero.dir]-I.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));I.yaw+=d*Math.min(1,dt*12);

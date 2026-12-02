@@ -11,6 +11,8 @@ from mathutils import Vector, Matrix
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 arg = lambda k, d=None: argv[argv.index(k) + 1] if k in argv else d
 OUT, PREVIEW, SAVE = arg("--out", "nasser.glb"), arg("--preview"), arg("--save")
+# --outfit robe (dishdasha and kumma) or tunic (the travelling clothes he arrives in: tunic, scarf, pack, trousers and boots)
+TUNIC = arg("--outfit", "robe") == "tunic"
 R = math.radians
 
 def lin(h):
@@ -20,6 +22,8 @@ def lin(h):
 SKIN, SKIN_SH, HAIR = '#f3cba3', '#e4b088', '#6b4428'
 ROBE, ROBE_SH, COLLAR = '#f6f3ec', '#dcd6ca', '#ebe6dc'
 TASSEL, KUMMA, BAND, DOT, SANDAL = '#c8a878', '#f8f5ee', '#b85a3a', '#b0503a', '#7a4a2a'
+TUN, TUN_SH, BELT, BUCKLE, SCARF, SCARF_SH = '#3d6ea8', '#2b5285', '#8b5a2b', '#e9bc5e', '#d64a38', '#a53426'
+PANTS, BOOT, PACK, PACK_SH = '#4b3c33', '#6a4126', '#94663b', '#6e4826'
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
@@ -85,6 +89,7 @@ def keep_hair(f):
     c = f.calc_center_median(); a = math.atan2(c.x, -c.y)   # 0 = straight ahead, ±π = the back
     if c.z < 26.8: return False
     if R(68) < abs(a) < R(112) and c.z < 33.4: return False  # leave the ears clear
+    if TUNIC and c.z > 35.6 - 1.2 * math.cos(a): return True   # the crown, down to a fringe over the brow
     if abs(a) > R(66): return True                           # sides and back
     if abs(a) > R(54): return 30.4 < c.z < 35.8              # short sideburns in front of the ears
     return False
@@ -92,6 +97,16 @@ bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep_hair(f)], context='FA
 hair = new_obj('Hair', bm, HAIR)
 sol = hair.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = .25; sol.offset = 1
 bpy.context.view_layer.objects.active = hair; bpy.ops.object.modifier_apply(modifier='sol')
+if TUNIC:
+    # tufts: soft cones over the crown and a few falling forward over the brow
+    tufts = []
+    for i, (a, el, L, r) in enumerate([(0, 62, 4.4, 1.9), (40, 58, 4.0, 1.8), (-40, 58, 4.0, 1.8), (90, 50, 3.6, 1.7), (-90, 50, 3.6, 1.7), (140, 52, 3.8, 1.8), (-140, 52, 3.8, 1.8), (180, 55, 3.6, 1.8),
+                                    (15, 40, 3.4, 1.5), (-15, 40, 3.4, 1.5), (0, 80, 3.6, 2.0)]):
+        d = Vector((math.sin(R(a)) * math.cos(R(el)), -math.cos(R(a)) * math.cos(R(el)), math.sin(R(el))))
+        base = Vector((0, 0, HEAD_Z)) + Vector((d.x * (HEAD_R + .1), d.y * (HEAD_R + .1) * .97, d.z * (HEAD_R + .1)))
+        tip = base + (d + Vector((0, 0, .5 if el < 60 else .2))).normalized() * L - (Vector((0, 1.6, 0)) if el < 45 else Vector())
+        tufts.append(new_obj('tuft', tube([base, base.lerp(tip, .55), tip], [r, r * .62, .12], seg=10, cap_end=False), HAIR, subsurf=1))
+    hair = join([hair] + tufts, 'Hair')
 
 # ---------------------------------------------------------------- the face: a cap in front of the head, its picture painted below
 FACE_R = HEAD_R + .14
@@ -170,37 +185,66 @@ def paint_face(path, S=512):
 face_img = paint_face(os.path.join(tempfile.mkdtemp(), 'nasser_face.png'))
 
 # ---------------------------------------------------------------- the dishdasha: body with a raised collar, a smooth flared hem
-robe_profile = [(2.6, 8.7), (2.9, 8.95), (5.5, 8.5), (8.5, 7.9), (11.0, 7.45), (14.5, 7.2), (18.0, 7.35), (20.6, 7.3), (21.9, 6.7), (22.9, 5.6), (23.7, 4.3), (24.2, 3.4)]
-robe = new_obj('Robe', lathe(robe_profile, seg=36, sx=1.06, sy=.9, close_bot=True), ROBE, subsurf=1, colfn=lambda co: ROBE_SH if co.z < 3.6 else ROBE)
-collar = new_obj('Collar', lathe([(23.9, 3.55), (24.6, 3.5), (25.0, 3.3), (24.7, 3.0)], seg=28, sx=1.02, sy=.96), COLLAR, subsurf=1)
-neck = new_obj('Neck', lathe([(23.4, 2.9), (26.6, 2.75)], seg=20), SKIN)
-arms = []
-for s in (-1, 1):
-    sh, el, wr = Vector((s * (SH_X - .6), 0, SH_Z - .2)), Vector((s * (SH_X + 2.6), -.3, 17.4)), Vector((s * (SH_X + 4.0), -.9, 13.0))
-    arms.append(new_obj('sleeve', tube([sh, sh.lerp(el, .5), el, el.lerp(wr, .6), wr], [2.9, 2.85, 2.7, 2.75, 3.05], seg=18, cap_start=True, cap_end=False), ROBE, subsurf=1))
-    dn = (wr - el).normalized()
-    arms.append(new_obj('cuff', tube([wr - dn * .6, wr + dn * .05], [2.95, 2.95], seg=18, cap_start=False, cap_end=False), ROBE_SH))
-    arms.append(new_obj('hand', sphere_bm(tuple(wr + dn * 1.6), 2.05, (1, .86, 1.12), 20, 10), SKIN))
-sleeves = join(arms, 'Arms')
-feet = [new_obj('sandal', rbox_bm((s * HIP_X, -1.0, .92), (4.2, 7.2, 1.3), .4), SANDAL) for s in (-1, 1)]
-feet += [new_obj('toe', sphere_bm((s * HIP_X, -2.6, 1.85), 1.7, (1.05, 1.3, .55), 16, 8), SKIN) for s in (-1, 1)]
-feet = join(feet, 'Feet')
+if TUNIC:
+    tun_profile = [(7.0, 8.2), (7.3, 8.35), (9.5, 7.9), (11.5, 7.5), (14.5, 7.2), (18.0, 7.35), (20.6, 7.3), (21.9, 6.7), (22.9, 5.6), (23.7, 4.3), (24.2, 3.4)]
+    robe = new_obj('Robe', lathe(tun_profile, seg=36, sx=1.06, sy=.9, close_bot=True), TUN, subsurf=1, colfn=lambda co: TUN_SH if co.z < 7.9 else TUN)
+    belt = new_obj('belt', lathe([(11.7, 7.75), (12.1, 7.85), (13.5, 7.75), (13.9, 7.6)], seg=36, sx=1.06, sy=.9), BELT, subsurf=1)
+    buckle = new_obj('buckle', rbox_bm((0, -7.2, 12.8), (2.8, .8, 2.2), .25), BUCKLE)
+    # the scarf round the neck, with an end hanging down the chest
+    scarf = new_obj('scarf', lathe([(23.0, 4.6), (23.8, 5.0), (25.0, 4.5), (25.6, 3.6)], seg=28, sx=1.05, sy=.95), SCARF, subsurf=1)
+    tail = new_obj('tail', rbox_bm((2.6, -4.6, 20.6), (2.6, .9, 6.0), .3), SCARF_SH)
+    pack = new_obj('pack', rbox_bm((0, 7.4, 17.2), (10.2, 4.6, 10.4), .9), PACK, colfn=lambda co: PACK_SH if co.z > 20.8 else PACK)
+    flap = new_obj('flap', rbox_bm((0, 10.0, 19.4), (8.6, .8, 5.0), .3), PACK_SH)
+    straps = [new_obj('strap', tube([(s * 3.8, 5.6, 23.0), (s * 4.6, -2.0, 24.1), (s * 4.8, -6.4, 19.0), (s * 4.6, -6.6, 15.0)], [.55, .55, .55, .5], seg=8), PACK_SH) for s in (-1, 1)]
+    collar = join([scarf, tail, belt, buckle, pack, flap] + straps, 'Collar')
+    neck = new_obj('Neck', lathe([(23.4, 2.9), (26.6, 2.75)], seg=20), SKIN)
+    arms = []
+    for s in (-1, 1):
+        sh, el, wr = Vector((s * (SH_X - .6), 0, SH_Z - .2)), Vector((s * (SH_X + 2.6), -.3, 17.4)), Vector((s * (SH_X + 4.0), -.9, 13.0))
+        dn = (wr - el).normalized()
+        arms.append(new_obj('sleeve', tube([sh, sh.lerp(el, .5), el, el.lerp(wr, .6), wr], [2.7, 2.55, 2.4, 2.3, 2.35], seg=16, cap_start=True, cap_end=True), TUN, subsurf=1))
+        arms.append(new_obj('cuff', tube([wr - dn * .9, wr + dn * .1], [2.45, 2.45], seg=16, cap_start=False, cap_end=False), TUN_SH))
+        arms.append(new_obj('hand', sphere_bm(tuple(wr + dn * 1.7), 2.05, (1, .86, 1.12), 20, 10), SKIN))
+    sleeves = join(arms, 'Arms')
+    # trousers and boots below the tunic
+    legs = [new_obj('leg', tube([(s * HIP_X, 0, 10.0), (s * HIP_X, 0, 6.0), (s * HIP_X, -.2, 3.0)], [2.55, 2.35, 2.25], seg=14), PANTS, subsurf=1) for s in (-1, 1)]
+    legs += [new_obj('boot', rbox_bm((s * HIP_X, -1.0, 1.15), (4.4, 7.0, 2.3), .7), BOOT) for s in (-1, 1)]
+    legs += [new_obj('shaft', tube([(s * HIP_X, -.2, 1.8), (s * HIP_X, -.2, 4.4)], [2.5, 2.5], seg=14), BOOT) for s in (-1, 1)]
+    feet = join(legs, 'Feet')
+else:
+    robe_profile = [(2.6, 8.7), (2.9, 8.95), (5.5, 8.5), (8.5, 7.9), (11.0, 7.45), (14.5, 7.2), (18.0, 7.35), (20.6, 7.3), (21.9, 6.7), (22.9, 5.6), (23.7, 4.3), (24.2, 3.4)]
+    robe = new_obj('Robe', lathe(robe_profile, seg=36, sx=1.06, sy=.9, close_bot=True), ROBE, subsurf=1, colfn=lambda co: ROBE_SH if co.z < 3.6 else ROBE)
+    collar = new_obj('Collar', lathe([(23.9, 3.55), (24.6, 3.5), (25.0, 3.3), (24.7, 3.0)], seg=28, sx=1.02, sy=.96), COLLAR, subsurf=1)
+    neck = new_obj('Neck', lathe([(23.4, 2.9), (26.6, 2.75)], seg=20), SKIN)
+    arms = []
+    for s in (-1, 1):
+        sh, el, wr = Vector((s * (SH_X - .6), 0, SH_Z - .2)), Vector((s * (SH_X + 2.6), -.3, 17.4)), Vector((s * (SH_X + 4.0), -.9, 13.0))
+        arms.append(new_obj('sleeve', tube([sh, sh.lerp(el, .5), el, el.lerp(wr, .6), wr], [2.9, 2.85, 2.7, 2.75, 3.05], seg=18, cap_start=True, cap_end=False), ROBE, subsurf=1))
+        dn = (wr - el).normalized()
+        arms.append(new_obj('cuff', tube([wr - dn * .6, wr + dn * .05], [2.95, 2.95], seg=18, cap_start=False, cap_end=False), ROBE_SH))
+        arms.append(new_obj('hand', sphere_bm(tuple(wr + dn * 1.6), 2.05, (1, .86, 1.12), 20, 10), SKIN))
+    sleeves = join(arms, 'Arms')
+    feet = [new_obj('sandal', rbox_bm((s * HIP_X, -1.0, .92), (4.2, 7.2, 1.3), .4), SANDAL) for s in (-1, 1)]
+    feet += [new_obj('toe', sphere_bm((s * HIP_X, -2.6, 1.85), 1.7, (1.05, 1.3, .55), 16, 8), SKIN) for s in (-1, 1)]
+    feet = join(feet, 'Feet')
 
-# ---------------------------------------------------------------- kumma: band, white crown, rows of raised dots, a soft top
-kumma = new_obj('Kumma', lathe([(35.0, 8.98), (35.3, 9.08), (37.4, 9.06), (37.6, 8.92), (41.4, 8.62), (41.9, 8.2), (42.2, 6.0), (42.35, 0.05)], seg=40, sx=1.0, sy=.97), KUMMA,
-    colfn=lambda co: BAND if co.z < 37.55 else KUMMA)
-dots = []
-for row, (z, n, off) in enumerate(((38.8, 13, 0), (40.5, 13, .5))):
-    for i in range(n):
-        a = (i + off) / n * 2 * math.pi; rr = 8.95 - row * .25
-        dots.append(new_obj('dot', sphere_bm((math.cos(a) * rr, math.sin(a) * rr * .97, z), .6, (1, 1, 1), 10, 5), DOT))
-for i in range(9):
-    a = i / 9 * 2 * math.pi; dots.append(new_obj('dot', sphere_bm((math.cos(a) * 4.6, math.sin(a) * 4.5, 42.3), .55, (1, 1, .45), 10, 5), DOT))
-kumma = join([kumma] + dots, 'Kumma')
+kumma = furakha = None
+if not TUNIC:
+    # ---------------------------------------------------------------- kumma: band, white crown, rows of raised dots, a soft top
+    kumma = new_obj('Kumma', lathe([(35.0, 8.98), (35.3, 9.08), (37.4, 9.06), (37.6, 8.92), (41.4, 8.62), (41.9, 8.2), (42.2, 6.0), (42.35, 0.05)], seg=40, sx=1.0, sy=.97), KUMMA,
+        colfn=lambda co: BAND if co.z < 37.55 else KUMMA)
+    dots = []
+    for row, (z, n, off) in enumerate(((38.8, 13, 0), (40.5, 13, .5))):
+        for i in range(n):
+            a = (i + off) / n * 2 * math.pi; rr = 8.95 - row * .25
+            dots.append(new_obj('dot', sphere_bm((math.cos(a) * rr, math.sin(a) * rr * .97, z), .6, (1, 1, 1), 10, 5), DOT))
+    for i in range(9):
+        a = i / 9 * 2 * math.pi; dots.append(new_obj('dot', sphere_bm((math.cos(a) * 4.6, math.sin(a) * 4.5, 42.3), .55, (1, 1, .45), 10, 5), DOT))
+    kumma = join([kumma] + dots, 'Kumma')
 
-# ---------------------------------------------------------------- furakha: a cord and a teardrop tassel
-furakha = join([new_obj('cord', tube([(0, -6.75, 23.0), (0, -7.1, 20.0), (0, -7.25, 17.6)], [.32, .3, .3], seg=10), TASSEL),
-                new_obj('drop', lathe([(17.8, .4), (16.9, .95), (15.9, 1.2), (15.0, .95), (14.6, .35), (14.5, .05)], seg=16, center=(0, -7.35)), TASSEL, subsurf=1)], 'Furakha')
+    # ---------------------------------------------------------------- furakha: a cord and a teardrop tassel
+    furakha = join([new_obj('cord', tube([(0, -6.75, 23.0), (0, -7.1, 20.0), (0, -7.25, 17.6)], [.32, .3, .3], seg=10), TASSEL),
+                    new_obj('drop', lathe([(17.8, .4), (16.9, .95), (15.9, 1.2), (15.0, .95), (14.6, .35), (14.5, .05)], seg=16, center=(0, -7.35)), TASSEL, subsurf=1)], 'Furakha')
 
 # ---------------------------------------------------------------- the skeleton
 bpy.ops.object.armature_add(enter_editmode=True); arm = bpy.context.object; arm.name = 'Rig'; arm.data.name = 'Rig'
@@ -238,7 +282,7 @@ def robe_rule(p):
     if z > 23.4: return {'chest': .6, 'neck': .4}
     if z > 15: k = min(1, (z - 15) / 5); return {'chest': .4 + .6 * k, 'hips': .6 - .6 * k}
     if z > HIP_Z: return {'hips': 1}
-    ang = math.atan2(y, x); h = max(0, min(1, (HIP_Z - z) / (HIP_Z - 2.6)))
+    ang = math.atan2(y, x); h = max(0, min(1, (HIP_Z - z) / (HIP_Z - (7.0 if TUNIC else 2.6))))
     dirs = {'L': 0, 'F': -math.pi / 2, 'R': math.pi, 'B': math.pi / 2}
     ws = {k: max(0, math.cos(ang - a)) ** 2 for k, a in dirs.items()}; tot = sum(ws.values()) or 1; out = {}
     for k, w in ws.items():
@@ -250,11 +294,18 @@ def arm_rule(p):
     if dh < 2.6 and d2 > 1.0 or (p - c).dot(c - b) > 0: return {f'hand.{side}': 1}
     if d2 < d1: return {f'forearm.{side}': .8, f'upperarm.{side}': .2} if t2 < .15 else {f'forearm.{side}': 1}
     return {f'upperarm.{side}': .65, 'chest': .35} if t1 < .12 else {f'upperarm.{side}': 1}
-weigh(robe, robe_rule); weigh(sleeves, arm_rule); weigh(feet, lambda p: {f'foot.{"L" if p.x > 0 else "R"}': 1})
-weigh(collar, lambda p: {'chest': .7, 'neck': .3}); weigh(neck, lambda p: {'neck': 1} if p.z > 24.6 else {'neck': .5, 'chest': .5})
-for ob in (head, hair, face, kumma): weigh(ob, lambda p: {'head': 1})
-weigh(furakha, lambda p: {'furakha': 1})
-PARTS = [robe, collar, neck, sleeves, feet, head, hair, face, kumma, furakha]
+def leg_rule(p):
+    side = 'L' if p.x > 0 else 'R'
+    if p.z < 1.6 or (p.z < 2.4 and p.y < -2): return {f'foot.{side}': 1}
+    if p.z < 5.2: return {f'shin.{side}': 1}
+    if p.z < 6.4: return {f'shin.{side}': .5, f'thigh.{side}': .5}
+    return {f'thigh.{side}': 1} if p.z < 9.4 else {f'thigh.{side}': .7, 'hips': .3}
+weigh(robe, robe_rule); weigh(sleeves, arm_rule)
+weigh(feet, leg_rule if TUNIC else (lambda p: {f'foot.{"L" if p.x > 0 else "R"}': 1}))
+weigh(collar, (lambda p: {'chest': 1} if p.z < 22.6 or p.y > 4 else {'chest': .7, 'neck': .3}) if TUNIC else (lambda p: {'chest': .7, 'neck': .3})); weigh(neck, lambda p: {'neck': 1} if p.z > 24.6 else {'neck': .5, 'chest': .5})
+for ob in (head, hair, face) + ((kumma,) if kumma else ()): weigh(ob, lambda p: {'head': 1})
+if furakha: weigh(furakha, lambda p: {'furakha': 1})
+PARTS = [o for o in (robe, collar, neck, sleeves, feet, head, hair, face, kumma, furakha) if o]
 for ob in PARTS:
     ob.parent = arm; mod = ob.modifiers.new('rig', 'ARMATURE'); mod.object = arm
 

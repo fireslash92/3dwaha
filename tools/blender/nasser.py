@@ -90,6 +90,7 @@ def keep_hair(f):
     if c.z < 26.8: return False
     if R(68) < abs(a) < R(112) and c.z < 33.4: return False  # leave the ears clear
     if TUNIC and c.z > 35.6 - 1.2 * math.cos(a): return True   # the crown, down to a fringe over the brow
+    if TUNIC and abs(a) < R(68): return abs(a) > R(60) and 31.4 < c.z < 34.6   # thin sideburns, clear of the eyes from the side
     if abs(a) > R(66): return True                           # sides and back
     if abs(a) > R(54): return 30.4 < c.z < 35.8              # short sideburns in front of the ears
     return False

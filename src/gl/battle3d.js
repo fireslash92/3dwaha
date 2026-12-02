@@ -16,7 +16,7 @@ function battleColors(){
 function glBattleEnd(){
   if(!GLB.B)return;
   for(const m of GLB.own)m.dispose();for(const m of GLB.mats)m.dispose(true,true);
-  for(const k in GLB.figs)disposeFigure(GLB.figs[k]);
+  for(const k in GLB.figs)disposeFigure(GLB.figs[k]);if(GLB.rig){rigFree(GLB.rig);GLB.rig=null;}
   for(const m of GLB.mod.values())if(m)disposeMonster3D(m);GLB.mod.clear();
   GLB.own=[];GLB.mats=[];GLB.figs={};GLB.en.clear();GLB.pet=null;GLB.B=null;W3.snap=true;
 }
@@ -50,7 +50,9 @@ function glBattleBuild(){
   if(war&&glQuality())warSmoke(Z0);
   GL.matSink=sink;
   // the party
-  members().forEach(id=>{const f=id==='hero'?heroFigure():makeFigure(LOOKS.aisha,'','b_aisha');f.yaw=DIR_YAW.left;f.root.scaling.scaleInPlace(1.82);GLB.figs[id]=f;});
+  // Nasser is the Blender model when it is in use, the built figure otherwise
+  GLB.rig=typeof rigBattleMake==='function'?rigBattleMake():null;
+  members().forEach(id=>{if(id==='hero'&&GLB.rig)return;const f=id==='hero'?heroFigure():makeFigure(LOOKS.aisha,'','b_aisha');f.yaw=DIR_YAW.left;f.root.scaling.scaleInPlace(1.82);GLB.figs[id]=f;});
 }
 function battleSprite(key,L,Rr,up,dn){
   let sp=GLB.en.get(key);
@@ -89,13 +91,15 @@ function glBattle(t,so,z,fx0,fy0){
   GL.scene.clearColor.set(fc[0]*li,fc[1]*li,fc[2]*mix(1,1.4,n)*li,1);GL.scene.fogColor.set(fc[0]*li,fc[1]*li,fc[2]*mix(1,1.4,n)*li);GL.scene.fogStart=D+260;GL.scene.fogEnd=D+760;
   // party
   for(const id of members()){
-    const f=GLB.figs[id];if(!f)continue;
+    const f=GLB.figs[id],rig=id==='hero'&&GLB.rig;if(!f&&!rig)continue;
     const m=B.m[id],p=mPos(id),ha=time-m.actT,hh=time-m.hitT,ko=mHP(id)<=0;let dx=0,dy=0;
     const lunging=m.act==='lunge'&&ha<.5;
     if(lunging)dx=-Math.sin(ha/.5*Math.PI)*46;
     if(m.act==='cast'&&ha<.6)dy=Math.sin(ha/.6*Math.PI)*10;
     if(m.act==='win')dy=Math.abs(Math.sin(ha*6+(id==='aisha'?1:0)))*10*Math.max(0,1-ha/2.5);
     if(hh<.35)dx+=Math.sin(hh*70)*3;
+    if(rig){const mv=k=>m.act===k?ha:-1;rig.root.setEnabled(!(hh<.35&&Math.floor(hh*20)%2&&!ko));
+      rigBattle(rig,{x:p.x-SW/2+dx,z:bZ(p.y),h:dy,ko,lunge:mv('lunge'),cast:mv('cast'),win:mv('win'),hit:hh<.35?hh:-1,t,dt:.016});continue;}
     poseFigure(f,p.x-SW/2+dx,0,'left',lunging,lunging?ha*20:0,.016,t,id==='hero'?0:2);
     f.root.position.set(p.x-SW/2+dx,ko?2:dy,bZ(p.y));
     f.root.rotation.x=ko?-1.35:0;

@@ -57,6 +57,28 @@ const SFX=(()=>{
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(o.v||.15,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dur);
     src.connect(f);f.connect(g);out(g,o.pan,o.bus);src.start(t,Math.random()*.8);src.stop(t+a+dur+.05);
   }
+  /* ---------- recorded sounds (CC0): decoded once from SOUND_DATA, played as one-shots or as ambience loops ---------- */
+  const SMP={buf:{},started:false,loops:{}};
+  function smpLoad(){
+    if(SMP.started||!ac||typeof SOUND_DATA==='undefined')return;SMP.started=true;
+    for(const k in SOUND_DATA){try{const bin=atob(SOUND_DATA[k]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      ac.decodeAudioData(u.buffer,b=>{SMP.buf[k]=b;},()=>{});}catch(_){}}
+  }
+  // one of the takes of a sound (step_sand1..3), with a little change of pitch so repeats do not sound the same
+  function smp(name,o={}){
+    const ks=SMP.buf[name]?[name]:Object.keys(SMP.buf).filter(k=>k.startsWith(name)&&/\d$/.test(k));if(!ks.length)return false;
+    const b=SMP.buf[ks[Math.random()*ks.length|0]],t=ac.currentTime+(o.d||0),src=ac.createBufferSource(),g=ac.createGain();
+    src.buffer=b;src.playbackRate.value=(o.rate||1)*(1+(Math.random()-.5)*(o.jit??.12));g.gain.value=o.v??.5;
+    let n=src;if(o.lp){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;src.connect(f);n=f;}
+    n.connect(g);out(g,o.pan,o.bus);src.start(t);return true;
+  }
+  // a looping bed of sound whose level eases toward `v` (silent loops keep running, which costs almost nothing)
+  function ambLoop(name,v){
+    let L=SMP.loops[name];
+    if(!L){const b=SMP.buf[name];if(!b||v<=0)return;const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;src.loop=true;g.gain.value=0;src.connect(g);g.connect(ambBus);
+      src.start(0,Math.random()*b.duration);L=SMP.loops[name]={g};}
+    L.g.gain.setTargetAtTime(Math.max(0,v),ac.currentTime,.8);
+  }
   const arp=(notes,step,o)=>notes.forEach((f,i)=>tone(Object.assign({f,d:(o.d||0)+i*step},o,{d:(o.d||0)+i*step})));
   const S={
     tap:()=>{tone({f:880,type:'triangle',dur:.05,v:.1});tone({f:1320,type:'triangle',dur:.04,v:.04,d:.02});},
@@ -76,7 +98,7 @@ const SFX=(()=>{
     levelUp:o=>{const d=o.d||0;arp([523,659,784,1046],.07,{type:'square',lp:2400,dur:.12,v:.05,d});[523,659,784,1046].forEach(f=>tone({f,type:'triangle',dur:.8,v:.05,d:d+.32}));},
     fanfare:()=>{arp([392,523,659],.1,{type:'square',lp:2200,dur:.12,v:.05});tone({f:784,type:'square',lp:2200,dur:.7,v:.06,d:.3});[392,523,659].forEach(f=>tone({f,type:'triangle',dur:.9,v:.04,d:.3}));arp([880,988,1046],.12,{type:'triangle',dur:.3,v:.06,d:1.05});},
     start:()=>arp([659,784,988,1318],.08,{type:'triangle',dur:.3,v:.09}),
-    doorOpen:()=>{tone({f:170,f2:260,type:'sawtooth',lp:800,dur:.35,v:.05,slide:.3});tone({f:230,f2:190,type:'sawtooth',lp:700,dur:.15,v:.035,d:.28});noise({type:'bandpass',f:500,q:2,dur:.3,v:.04});tone({f:95,f2:50,dur:.16,v:.22,d:.36});},
+    doorOpen:()=>{if(smp('door_open',{v:.5,jit:.04})){smp('door_close',{v:.35,d:.55,jit:.04});return;}tone({f:170,f2:260,type:'sawtooth',lp:800,dur:.35,v:.05,slide:.3});tone({f:230,f2:190,type:'sawtooth',lp:700,dur:.15,v:.035,d:.28});noise({type:'bandpass',f:500,q:2,dur:.3,v:.04});tone({f:95,f2:50,dur:.16,v:.22,d:.36});},
     doorClose:()=>{tone({f:115,f2:45,dur:.18,v:.28});noise({type:'lowpass',f:400,dur:.1,v:.12});},
     rustle:()=>{for(let i=0;i<5;i++)noise({type:'bandpass',f:2400+Math.random()*1500,q:1.5,dur:.08,v:.05,d:i*.07,pan:Math.random()-.5});},
     blocked:()=>{tone({f:200,f2:120,dur:.06,v:.12});tone({f:200,f2:120,dur:.06,v:.1,d:.12});},
@@ -84,6 +106,7 @@ const SFX=(()=>{
     mystic:()=>arp([523,659,784,988],.22,{dur:1,v:.05,a:.08}),
     step:o=>{
       const k=o.kind,p=o.pan||0;
+      if(k!=='snow'&&smp(k==='stone'?'step_stone':k==='wood'?'step_wood':'step_sand',{v:k==='grass'?.22:k==='wood'?.34:.3,pan:p,lp:k==='grass'?2600:undefined}))return;
       if(k==='snow'){noise({type:'lowpass',f:1400,q:.7,dur:.08,v:.06,pan:p});noise({type:'highpass',f:3500,dur:.04,v:.02,pan:p,d:.02});return;}
       if(k==='stone'){noise({type:'bandpass',f:2800,q:2,dur:.03,v:.045,pan:p});tone({f:210,f2:120,dur:.03,v:.025,pan:p});}
       else if(k==='wood'){tone({f:150,f2:90,dur:.06,v:.06,pan:p});noise({type:'lowpass',f:600,dur:.04,v:.04,pan:p});}
@@ -112,7 +135,7 @@ const SFX=(()=>{
     potion:()=>{tone({f:300,f2:620,dur:.07,v:.1});tone({f:320,f2:660,dur:.07,v:.1,d:.11});arp([1318,1760],.06,{dur:.2,v:.05,d:.24});},
     flee:()=>{for(let i=0;i<4;i++)noise({type:'bandpass',f:1000,q:.9,dur:.05,v:.07,d:i*.09});noise({type:'highpass',f:1500,f2:5000,dur:.25,v:.05,d:.3});},
     victory:()=>{arp([523,659,784,1046],.09,{type:'square',lp:2400,dur:.12,v:.05});tone({f:988,type:'square',lp:2400,dur:.18,v:.05,d:.4});tone({f:1046,type:'square',lp:2400,dur:.7,v:.06,d:.58});[523,659,784].forEach(f=>tone({f,type:'triangle',dur:.8,v:.04,d:.58}));},
-    coin:()=>{tone({f:1975,type:'square',lp:4000,dur:.06,v:.05});tone({f:2637,type:'square',lp:4000,dur:.3,v:.05,d:.07});},
+    coin:()=>{smp('coins',{v:.22,jit:.1});tone({f:1975,type:'square',lp:4000,dur:.06,v:.05});tone({f:2637,type:'square',lp:4000,dur:.3,v:.05,d:.07});},
     anvil:()=>{[0,.22,.44].forEach((d,i)=>{noise({type:'bandpass',f:3200,q:4,dur:.05,v:.12,d});tone({f:1480+i*120,dur:.35,v:.06,d});});arp([784,1046,1318],.07,{type:'triangle',dur:.25,v:.07,d:.7});},
     bossIntro:()=>{tone({f:55,f2:45,type:'sawtooth',lp:300,a:.3,dur:1.4,v:.12});noise({type:'highpass',f:200,f2:5000,a:.4,dur:.9,v:.1});arp([294,311,370,392],.18,{type:'square',lp:1400,dur:.4,v:.05,d:.6});},
     bossRoar:()=>{tone({f:140,f2:70,type:'sawtooth',lp:800,a:.05,dur:.7,v:.14});noise({type:'bandpass',f:600,f2:200,q:.7,a:.05,dur:.7,v:.14});},
@@ -321,6 +344,7 @@ const SFX=(()=>{
     if(on&&scene.id==='village'&&!dryVillage()){const d=Math.hypot(hero.x-MAP.fountain.x,(hero.y-MAP.fountain.y)*1.3);fv=Math.max(0,1-d/300)*.14;}
     fountain.gain.setTargetAtTime(fv,ac.currentTime,.25);
     weatherSound(OPT.ambient!=='off'&&(on||state==='battle'));
+    try{smpLoad();ambBeds(on);}catch(err){(window.__sfxErr=window.__sfxErr||[]).push('amb: '+err.message);}
     if(!on)return;
     const A=amb,b={bus:ambBus};
     for(const k in A)A[k]-=dt;
@@ -333,6 +357,25 @@ const SFX=(()=>{
     }
     if(scene.id==='A'&&A.crackle<=0){A.crackle=.08+Math.random()*.35;noise(Object.assign({type:'highpass',f:2500,dur:.015,v:.025+Math.random()*.03,pan:.6},b));}
     if(scene.id==='B'&&A.tink<=0){A.tink=2.5+Math.random()*3;tone(Object.assign({f:2637,dur:.15,v:.03,pan:-.6},b));tone(Object.assign({f:3520,dur:.1,v:.02,d:.02,pan:-.6},b));}
+  }
+  // recorded beds: birds by day, wind (stronger in desert and snow, and in a sandstorm), running water near the falaj and the wadi,
+  // the souq's crowd in the towns and on market mornings, and waves breaking on a shore now and then
+  let waveAt=0;
+  function ambBeds(on){
+    const out=on&&!scene.interior&&!scene.dark,bio=scene.area?scene.biome:'',n=nightAmount(),day=1-Math.min(1,n*1.6),rain=(WX&&WX.rain)||0;
+    const barren=['snow','ice','jinn','eclipse','grotto','canyon'].includes(bio),dry=['steppe','canyon','luban','temple','ruins'].includes(bio);
+    ambLoop('amb_birds',out&&!barren?.1*day*(1-rain):0);
+    ambLoop('amb_wind',out?(dry||barren?.1:.035)+(WX&&WX.sand||0)*.25:0);
+    let river=0;
+    if(out&&scene.wadi&&P.flags.gates)river=.11;
+    if(out&&scene.id==='mazraa'&&!dryVillage())river=.07;
+    if(out&&scene.id==='village'&&!dryVillage()&&MAP.falaj){const F=MAP.falaj,dx=Math.max(0,Math.abs(hero.x-(F.x+F.w/2))-F.w/2),dy=Math.max(0,F.y-hero.y,hero.y-(F.y+F.h));river=.09*Math.max(0,1-Math.hypot(dx,dy)/260);}
+    ambLoop('amb_river',river);
+    let crowd=0;
+    if(out&&scene.area&&scene.area.kind==='town'&&scene.id!=='mazraa')crowd=.05*day;
+    if(out&&scene.id==='village'&&typeof marketOpen==='function'&&marketOpen())crowd=.07*Math.max(.25,1-Math.hypot(hero.x-MAP.fountain.x,hero.y-MAP.fountain.y)/420);
+    ambLoop('amb_crowd',crowd*(1-rain));
+    if(out&&scene.area&&scene.area.sea&&time>waveAt){waveAt=time+4.5+Math.random()*4;const k=Math.max(.15,1-Math.abs(hero.y-scene.area.sea)/650);smp('wave',{v:.3*k,bus:ambBus,pan:Math.random()*.8-.4,jit:.08});}
   }
   function suspend(){if(keepEl)keepEl.pause();if(ac&&ac.state==='running')ac.suspend().catch(()=>{});}
   return {unlock,play,voice,step,tick,applyVolume,suspend,names,test,get track(){return mus.name;},get ready(){return ready();},get ctx(){return ac;}};

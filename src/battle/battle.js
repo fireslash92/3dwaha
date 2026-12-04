@@ -551,6 +551,7 @@ function drawMember(g,id,t,only3d){
   if(m.guard){g.fillStyle='rgba(120,180,255,.22)';g.strokeStyle='rgba(170,210,255,.8)';g.lineWidth=1.6;ell(g,p.x-20,p.y-30,10,30);g.fill();g.stroke();}
   if(B&&!B.busy&&!B.ended&&B.actor===id&&members().length>1){g.fillStyle='#ffd88a';const by=p.y-(id==='hero'?82:70)+Math.sin(t*6)*2;poly(g,[p.x-5,by-6,p.x+5,by-6,p.x,by]);}
 }
+const BFX3D_KINDS=new Set(['slash','burst','heal','guard','palm','summon','fireball','orb']);
 function renderBattle(){
   const g=ctx,d=view.dpr,t=animTime(),{sc,ox,oy,SW}=stageDims(),so=shakeOffset();
   let z=1,fx0=0,fy0=0;if(B.focus){const q=(time-B.focus.t0)/1.7;if(q<1){z=1+.38*Math.sin(Math.min(1,q*1.6)*Math.PI/2)*(q<.7?1:1-(q-.7)/.3);fx0=B.focus.x;fy0=B.focus.y;}}
@@ -564,6 +565,7 @@ function renderBattle(){
   items.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
   B.fx=B.fx.filter(f=>time-f.t0<1.2);
   for(const f of B.fx){
+    if(g3&&BFX3D_KINDS.has(f.kind))continue;   // drawn in the 3D arena instead (src/gl/battle-fx3d.js)
     const k=(time-f.t0);
     if(f.kind==='slash'&&k<.3){g.strokeStyle=`rgba(255,250,230,${1-k/.3})`;g.lineWidth=f.big?4:2.6;g.beginPath();g.moveTo(f.x-16,f.y-16);g.lineTo(f.x+16,f.y+16);if(f.big){g.moveTo(f.x+16,f.y-16);g.lineTo(f.x-16,f.y+16);}g.stroke();}
     if(f.kind==='fire'&&k<.6)for(let i=0;i<10;i++){const a=i/10*TAU,r=k*40;g.fillStyle=`rgba(255,${140+i*8},60,${1-k/.6})`;circ(g,f.x+Math.cos(a)*r,f.y+Math.sin(a)*r*.7,4*(1-k/.6)+1);}

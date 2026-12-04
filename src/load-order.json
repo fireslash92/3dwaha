@@ -83,6 +83,7 @@
  "src/gl/monsters3d.js",
  "src/gl/bosses3d.js",
  "src/gl/battle3d.js",
+ "src/gl/battle-fx3d.js",
  "src/gl/race3d.js",
  "src/gl/dive3d.js",
  "src/gl/bull3d.js",

@@ -15,6 +15,7 @@ function battleColors(){
 }
 function glBattleEnd(){
   if(!GLB.B)return;
+  if(typeof bfxEnd==='function')bfxEnd();
   for(const m of GLB.own)m.dispose();for(const m of GLB.mats)m.dispose(true,true);
   for(const k in GLB.figs)disposeFigure(GLB.figs[k]);if(GLB.rig){rigFree(GLB.rig);GLB.rig=null;}if(GLB.rigA){rigFree(GLB.rigA);GLB.rigA=null;}
   for(const m of GLB.mod.values())if(m)disposeMonster3D(m);GLB.mod.clear();
@@ -130,6 +131,7 @@ function glBattle(t,so,z,fx0,fy0){
   if(pm){const on=B.pet.hp>0||time-B.m.pet.hitT<.6;if(on)place(pm,B.px,B.py,-1,.85,B.pet.actT,B.m.pet.hitT,null,false);else pm.root.setEnabled(false);}
   else if(B.pet&&(B.pet.hp>0||time-B.m.pet.hitT<.6)){const sp=battleSprite('pet',90,90,130,16);seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,B.px,B.py,SW,g=>drawPetStage(g,t));}
   for(const sp of GLB.en.values())if(!seen.has(sp))sp.mesh.setEnabled(false);
+  if(typeof bfxTick==='function')bfxTick(SW);
   GL.scene.render();
   return true;
 }

@@ -10556,11 +10556,12 @@ Geo.prototype.finish=function(cast=true){
 /* ---------- prototypes: small coloured shapes assembled from primitives ---------- */
 const MB=()=>BABYLON.MeshBuilder;
 function shp(m,c,x=0,y=0,z=0,o){m.position.set(x,y,z);if(o){if(o.s)m.scaling.set(o.s[0],o.s[1],o.s[2]);if(o.r)m.rotation.set(o.r[0],o.r[1],o.r[2]);}return {m,c};}
-const sph=(d,seg=8)=>MB().CreateSphere('s',{diameter:d,segments:seg},GL.scene);
+// GL.segK raises the roundness of everything built while it is set (the monsters use it)
+const sph=(d,seg=8)=>MB().CreateSphere('s',{diameter:d,segments:Math.round(seg*(GL.segK||1))},GL.scene);
 const ico=(r,sub=1)=>MB().CreateIcoSphere('i',{radius:r,subdivisions:sub,flat:false},GL.scene);
-const cyl=(h,dt,db,tess=8)=>MB().CreateCylinder('c',{height:h,diameterTop:dt,diameterBottom:db,tessellation:tess},GL.scene);
+const cyl=(h,dt,db,tess=8)=>MB().CreateCylinder('c',{height:h,diameterTop:dt,diameterBottom:db,tessellation:Math.round(tess*(GL.segK||1))},GL.scene);
 const boxm=(w,h,d)=>MB().CreateBox('b',{width:w,height:h,depth:d},GL.scene);
-const tor=(d,th,tess=12)=>MB().CreateTorus('t',{diameter:d,thickness:th,tessellation:tess},GL.scene);
+const tor=(d,th,tess=12)=>MB().CreateTorus('t',{diameter:d,thickness:th,tessellation:Math.round(tess*(GL.segK||1))},GL.scene);
 function makeProto(items,flat){
   const ms=items.map(it=>{
     const m=it.m;m.bakeCurrentTransformIntoVertices();
@@ -12477,7 +12478,7 @@ function monsterSpec(e){
 const MON3D={
   beast(p,o){
     const B=hx(p.body,'#8a7a66'),D=hx(p.dark,'#5a4a3a'),Be=hx(p.belly,'#c9b89a'),H=hx(p.horn,'#e9dcc0'),E=hx(p.eye,'#ffd04a'),a=[
-      shp(sph(1,10),B,0,27,0,{s:[58,27,23]}),shp(sph(1,8),D,-4,34,0,{s:[46,13,19]}),shp(sph(1,8),Be,10,20,0,{s:[30,13,17]}),
+      shp(sph(1,10),B,0,27,0,{s:[58,27,23]}),shp(sph(1,8),Be,10,20,0,{s:[30,13,17]}),
       shp(sph(1,10),B,30,39,0,{s:[25,19,18]}),shp(sph(1,8),B,43,36,0,{s:[17,10,11]}),shp(sph(4,6),'#1c120a',51,36.5,0),
       shp(sph(4,6),E,36,42,7.4,{s:[1,1,.5]}),shp(sph(4,6),E,36,42,-7.4,{s:[1,1,.5]}),shp(sph(2,5),'#1c120a',37.4,42,8.6),shp(sph(2,5),'#1c120a',37.4,42,-8.6),
       shp(cyl(o.longTail?34:22,o.thickTail?5:3,o.thickTail?8:5.5,6),B,-34,o.longTail?42:38,0,{r:[0,0,.75]})];
@@ -12485,17 +12486,23 @@ const MON3D={
     else if(o.horns==='oryx')[-1,1].forEach(s=>a.push(shp(cyl(34,.6,3,5),H,20,62,s*5,{r:[0,0,.5]})));
     else if(o.horns==='spike')[-1,1].forEach(s=>a.push(shp(cyl(17,0,4.4,5),H,27,54,s*5,{r:[0,0,.25]})));
     else [-1,1].forEach(s=>a.push(shp(cyl(11,0,6,4),D,26,51,s*6,{r:[s*-.3,0,.2]})));
+    if(!o.horns)[-1,1].forEach(s=>a.push(shp(cyl(12,0,7,6),B,27,52,s*7.5,{r:[s*-.35,0,.15]}),shp(cyl(8,0,4,5),Be,28.6,51,s*7.9,{r:[s*-.35,0,.15]})));   // ears, pale inside
+    [-1,1].forEach(s=>a.push(shp(sph(1,8),Be,36,33,s*8,{s:[9,7,5]})));                                          // cheek fluff
+    a.push(shp(sph(1,8),o.longTail?B:Be,o.longTail?-50:-44,o.longTail?54:48,0,{s:[9,8,8]}));                  // tuft at the tail's end
+    a.push(shp(sph(2.2,6),'#ffffff',51.6,38,1.2));                                                             // a glint on the nose
     if(o.mane)a.push(shp(sph(1,8),hx(p.mane,D),15,36,0,{s:[27,25,26]}));
     if(o.spots)for(let i=0;i<12;i++)a.push(shp(sph(1,5),hx(p.spot,D),-22+(i%6)*8,30+((i*7)%9),(i<6?1:-1)*(10.4-Math.abs((i%6)-2.5)*.9),{s:[4.6,4.6,2]}));
     if(o.frost)for(let i=0;i<6;i++)a.push(shp(cyl(9+(i%2)*3,0,5,4),'#e6f5ff',-20+i*8,43,0));
-    const leg=()=>[shp(cyl(19,5.6,4.4,6),D,0,-9,0),shp(sph(1,5),D,1.5,-18,0,{s:[7,3.4,6]})];
+    const leg=()=>[shp(cyl(19,5.6,4.4,6),D,0,-9,0),shp(sph(1,6),D,1.8,-17.6,0,{s:[8.5,4.6,7.4]}),shp(sph(1,5),Be,4.6,-18.4,0,{s:[3,2,5]})];   // a round paw with pale toes
     return {body:a,limbs:[[-19,19,6,leg],[-11,19,-6,leg],[14,19,6,leg],[21,19,-6,leg]],anim(m,t){const r=Math.sin(t*5)*.16;m.limbs.forEach((l,i)=>l.rotation.z=i%2?r:-r);m.lift.position.y=Math.sin(t*2.4)*.8;}};
   },
   lizard(p){
     const B=p.body,D=p.dark,a=[shp(sph(1,10),B,0,11,0,{s:[44,16,22]}),shp(sph(1,8),p.belly,3,8,0,{s:[32,9,18]}),shp(sph(1,8),B,25,14,0,{s:[23,13,16]}),
-      shp(cyl(30,1,9,6),B,-34,10,0,{r:[0,0,1.45]}),shp(sph(3.6,6),'#fff6d8',29,18,6.4),shp(sph(3.6,6),'#fff6d8',29,18,-6.4),shp(sph(1.8,5),'#1c120a',30.2,18,7.6),shp(sph(1.8,5),'#1c120a',30.2,18,-7.6)];
+      ...[[-26,10,9],[-35,9,7.4],[-43,10,6],[-50,12.6,4.8],[-55,16.4,3.6],[-57.6,21,2.6]].map(([x,y,d],i)=>shp(sph(1,8),i%2?D:B,x,y,0,{s:[d*1.5,d,d]})),   // the tail, curling up
+      shp(cyl(10,0,12,8),D,20,22,0,{r:[0,0,.55],s:[1,1,.25]}),shp(sph(1,6),'#e46a4a',33,10,0,{s:[5,1.4,4]}),   // a frill behind the head, and a red mouth line
+shp(sph(3.6,6),'#fff6d8',29,18,6.4),shp(sph(3.6,6),'#fff6d8',29,18,-6.4),shp(sph(1.8,5),'#1c120a',30.2,18,7.6),shp(sph(1.8,5),'#1c120a',30.2,18,-7.6)];
     for(let x=-16;x<=14;x+=5)a.push(shp(cyl(8,0,4.6,4),D,x,21-Math.abs(x)*.14,0));
-    const leg=()=>[shp(sph(1,5),D,0,-4,0,{s:[7,8,7]}),shp(sph(1,5),'#6b4f2c',2,-8,0,{s:[9,3,7]})];
+    const leg=()=>[shp(sph(1,6),D,0,-4,0,{s:[7,8,7]}),shp(sph(1,6),'#6b4f2c',2,-8,0,{s:[9,3,7]}),...[-1,0,1].map(k=>shp(cyl(3,0,1.2,4),'#f3e6c8',6.4,-8.6,k*2.2,{r:[0,0,-Math.PI/2]}))];   // feet with three claws
     return {body:a,limbs:[[-13,9,11,leg],[-13,9,-11,leg],[14,9,11,leg],[14,9,-11,leg]],anim(m,t){m.lift.position.y=Math.sin(t*2.2)*.5;m.limbs.forEach((l,i)=>l.rotation.z=Math.sin(t*4+i*1.6)*.12);}};
   },
   flyer(p,o){
@@ -12503,7 +12510,9 @@ const MON3D={
       shp(cyl(8,0,5,4),hx(p.beak,'#e9a23a'),12,2,0,{r:[0,0,-Math.PI/2]}),shp(cyl(9,0,4,4),hx(p.dark,B),-3,-17,4,{r:[0,0,Math.PI]}),shp(cyl(9,0,4,4),hx(p.dark,B),-3,-17,-4,{r:[0,0,Math.PI]})];
     const es=o.owl?8:5;[-1,1].forEach(s=>{if(o.owl)a.push(shp(sph(es,6),'#ffffff',8,6,s*5,{s:[.5,1,1]}));a.push(shp(sph(o.owl?5:es,6),E,o.owl?9.4:9,6,s*5,{s:[.5,1,1]}),shp(sph(2.2,5),'#1c120a',10.6,6,s*5.2));
       if(o.owl||o.bat)a.push(shp(cyl(10,0,6,4),B,0,16,s*6,{r:[s*-.25,0,0]}));});
-    const wing=s=>()=>[shp(sph(1,8),W,0,0,s*17,{s:[20,3,34]}),shp(sph(1,6),hx(p.dark,W),-5,0,s*30,{s:[15,2.4,18]})];
+    if(o.bat)[-1,1].forEach(s=>a.push(shp(cyl(4,0,1.6,4),'#ffffff',11,-3,s*2.2,{r:[0,0,Math.PI]})));   // two fangs
+    const wing=s=>()=>[shp(sph(1,8),W,0,0,s*17,{s:[20,3,34]}),shp(sph(1,6),hx(p.dark,W),-5,0,s*30,{s:[15,2.4,18]}),
+      ...(o.bat?[0,1,2].map(i=>shp(cyl(26-i*4,.5,1.2,4),hx(p.dark,W),-2-i*5,.9,s*14,{r:[s*Math.PI/2,(i-1)*.45,0]})):[])];   // finger bones lying in the membrane
     return {body:a,y:46,limbs:[[0,4,7,wing(1)],[0,4,-7,wing(-1)]],anim(m,t){const w=Math.sin(t*12)*.6;m.limbs[0].rotation.x=-w-.15;m.limbs[1].rotation.x=w+.15;m.lift.position.y=46+Math.sin(t*3.4)*5;}};
   },
   spirit(p){
@@ -12547,8 +12556,9 @@ const MON3D={
   scorp(p){
     const B=hx(p.body,'#a8703a'),D=hx(p.dark,'#6b4420'),a=[shp(sph(1,10),B,0,11,0,{s:[38,17,26]}),shp(sph(1,8),hx(p.light,'#c9955a'),-2,15,0,{s:[22,7,16]}),shp(sph(3.2,5),'#1c120a',14,15,4),shp(sph(3.2,5),'#1c120a',14,15,-4)];
     for(let i=0;i<4;i++)[-1,1].forEach(s=>a.push(shp(cyl(15,1.6,2.6,4),D,-12+i*7,5,s*14,{r:[s*.9,0,0]})));
-    [[-20,14,11],[-29,24,10],[-31,36,9],[-25,46,8],[-15,49,7]].forEach(([x,y,d])=>a.push(shp(sph(d,6),B,x,y,0)));a.push(shp(cyl(11,0,5.4,5),hx(p.sting,'#3a2410'),-7,46,0,{r:[0,0,-2.1]}));
-    const claw=()=>[shp(cyl(12,3,3.6,5),B,5,0,0,{r:[0,0,-Math.PI/2]}),shp(sph(1,8),B,15,0,0,{s:[16,10,10]}),shp(cyl(10,0,5,4),D,24,2.4,0,{r:[0,0,-1.3]}),shp(cyl(9,0,4,4),D,23,-2.6,0,{r:[0,0,-1.85]})];
+    [[-20,14,11],[-28,23,10],[-31,33,9.2],[-28,42.6,8.4],[-20,48.6,7.6]].forEach(([x,y,d],i,A)=>{a.push(shp(sph(d,8),B,x,y,0,{s:[1,1,.9]}));if(i<A.length-1){const n=A[i+1];a.push(shp(sph(d*.7,8),D,(x+n[0])/2,(y+n[1])/2,0));}});
+    a.push(shp(sph(1,8),hx(p.light,'#c9955a'),-11,47,0,{s:[8,6.4,6]}),shp(cyl(9,0,3.6,6),hx(p.sting,'#3a2410'),-4.6,43.4,0,{r:[0,0,-2.5]}));   // the bulb and the curved sting
+    const claw=()=>[shp(cyl(12,3,3.6,5),B,5,0,0,{r:[0,0,-Math.PI/2]}),shp(sph(1,8),B,15,0,0,{s:[16,10,10]}),shp(cyl(10,0,5,4),D,24,2.4,0,{r:[0,0,-1.3]}),shp(cyl(9,0,4,4),D,23,-2.6,0,{r:[0,0,-1.85]}),...[0,1,2].map(i=>shp(cyl(2.4,0,1.2,4),hx(p.light,'#c9955a'),19+i*2.2,1.2,0,{r:[0,0,Math.PI]}))];   // a row of teeth on the pincer
     return {body:a,limbs:[[14,12,9,claw],[14,12,-9,claw]],anim(m,t){const c=Math.sin(t*3)*.14;m.limbs[0].rotation.y=-.35+c;m.limbs[1].rotation.y=.35-c;m.lift.position.y=Math.sin(t*3)*.4;}};
   },
   snake(p){
@@ -12613,7 +12623,9 @@ function winged(p,o,beak){
 }
 function makeMonster3D(e){
   const sp=monsterSpec(e);if(!sp)return null;
-  let def;try{def=MON3D[sp.kind](sp.p,sp.o,e);}catch(err){console.warn('monster model',sp.kind,err);return null;}
+  let def;GL.segK=1.7;   // rounder than the world's props: they are seen close up in battle
+  try{def=MON3D[sp.kind](sp.p,sp.o,e);}catch(err){GL.segK=0;console.warn('monster model',sp.kind,err);return null;}
+  monEyeGlints(def.body);
   const sc=GL.scene,root=new BABYLON.TransformNode('mon',sc),lift=new BABYLON.TransformNode('ml',sc);lift.parent=root;if(def.y)lift.position.y=def.y;
   const mk=(items,key)=>{const m=protoMesh(PROTO[key]||(PROTO[key]=makeProto(items(),!!def.flat)),'mon',GL.mats.people);m.parent=lift;glCast(m);return m;};
   const m={root,lift,anim:def.anim,faceCam:!!def.faceCam,scale:(sp.o.scale||1)*1.1,limbs:[]};
@@ -12621,8 +12633,17 @@ function makeMonster3D(e){
   (def.limbs||[]).forEach(([x,y,z,items],i)=>{const l=mk(items,'m3'+sp.key+'L'+i);l.position.set(x,y,z);m.limbs.push(l);});
   if(def.glow){const gm=new BABYLON.StandardMaterial('mglow',sc);gm.emissiveColor=col3(def.glow);gm.opacityTexture=GL.glowTex;gm.disableLighting=true;gm.alphaMode=BABYLON.Engine.ALPHA_ADD;gm.disableDepthWrite=true;gm.backFaceCulling=false;gm.fogEnabled=false;
     const h=MB().CreatePlane('halo',{size:1},sc);h.material=gm;h.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;h.parent=lift;m.halo=h;m.gm=gm;m.glowCol=def.glow;}
+  GL.segK=0;
+  m.meshes=root.getChildMeshes(false);
   if(typeof bossExtras==='function'&&(def.eyes||def.sun||def.blade||def.flame))bossExtras(m,def,e);
   return m;
+}
+// the dark pupils get a small white glint, up and toward the party, so the eyes read alive
+function monEyeGlints(items){
+  if(!items)return;const add=[];
+  for(const it of items){if(it.c!=='#1c120a'||it.m.name!=='s')continue;const bb=it.m.getBoundingInfo().boundingBox.extendSize,r=Math.max(bb.x*it.m.scaling.x,bb.y*it.m.scaling.y);if(r>5.5||r<.6)continue;
+    const p=it.m.position;add.push(shp(sph(r*.75,6),'#ffffff',p.x+r*.55,p.y+r*.45,p.z+Math.sign(p.z||1)*r*.2));}
+  items.push(...add);
 }
 function disposeMonster3D(m){if(m.gm)m.gm.dispose();for(const k of ['eyeMat','sunMat','bladeMat'])if(m[k])m[k].dispose();if(m.ps)m.ps.dispose();m.root.dispose(false,false);}
 
@@ -12844,9 +12865,16 @@ function glBattle(t,so,z,fx0,fy0){
   const model=(key,e)=>{if(!GLB.mod.has(key))GLB.mod.set(key,makeMonster3D(e));return GLB.mod.get(key);};
   const place=(m,x,y,face,sc0,actT,hitT,dieT,boss)=>{
     const act=time-actT<.5,hit=time-hitT<.35,kb=hit?Math.max(0,1-(time-hitT)/.25)*(boss?4:9):0,age=dieT!=null?time-dieT:0,k=dieT!=null?Math.max(.02,1-age/.6):1;
-    m.root.setEnabled(dieT!=null?age<.6:!(hit&&Math.floor((time-hitT)*20)%2));
+    m.root.setEnabled(dieT!=null?age<.6:true);
     m.root.position.set(x-SW/2+face*((act?Math.sin(Math.min(1,(time-actT)/.5)*Math.PI)*22:0)-kb)+(hit?Math.sin((time-hitT)*60)*3:0),dieT!=null?-age*14:0,bZ(y));
-    m.root.rotation.y=m.faceCam?Math.PI/2:face>0?0:Math.PI;m.root.rotation.z=dieT!=null?-face*age*1.6:0;m.root.scaling.setAll(m.scale*sc0*k);
+    m.root.rotation.y=m.faceCam?Math.PI/2:face>0?0:Math.PI;m.root.rotation.z=dieT!=null?-face*age*1.6:0;
+    // squash and stretch: breathing at rest, a crouch then a stretch into the attack, a squash when struck
+    let sx=1,sy=1+.025*Math.sin(t*2.2+(m.ph||(m.ph=Math.random()*6))),sz=1;
+    if(act){const q=(time-actT)/.5;if(q<.3){const w=Math.sin(q/.3*Math.PI/2);sy*=1-.14*w;sx*=1+.1*w;sz*=1+.08*w;}else{const w=Math.sin((q-.3)/.7*Math.PI);sx*=1+.16*w;sy*=1-.06*w;}}
+    if(hit){const w=Math.max(0,1-(time-hitT)/.3);sy*=1-.16*w;sx*=1+.1*w;sz*=1+.1*w;}
+    const S=m.scale*sc0*k;m.root.scaling.set(S*sx,S*sy,S*sz);
+    // a white flash on the first instant of a hit
+    const fl=time-hitT<.12;if(m.flash!==fl){m.flash=fl;for(const me of m.meshes||[]){me.renderOverlay=fl;me.overlayColor=BABYLON.Color3.White();me.overlayAlpha=.75;}}
     if(m.anim)m.anim(m,t);
   };
   const SCALE_BOSS={guardian:1,serpent:1,golem:1};

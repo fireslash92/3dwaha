@@ -114,9 +114,16 @@ function glBattle(t,so,z,fx0,fy0){
   const model=(key,e)=>{if(!GLB.mod.has(key))GLB.mod.set(key,makeMonster3D(e));return GLB.mod.get(key);};
   const place=(m,x,y,face,sc0,actT,hitT,dieT,boss)=>{
     const act=time-actT<.5,hit=time-hitT<.35,kb=hit?Math.max(0,1-(time-hitT)/.25)*(boss?4:9):0,age=dieT!=null?time-dieT:0,k=dieT!=null?Math.max(.02,1-age/.6):1;
-    m.root.setEnabled(dieT!=null?age<.6:!(hit&&Math.floor((time-hitT)*20)%2));
+    m.root.setEnabled(dieT!=null?age<.6:true);
     m.root.position.set(x-SW/2+face*((act?Math.sin(Math.min(1,(time-actT)/.5)*Math.PI)*22:0)-kb)+(hit?Math.sin((time-hitT)*60)*3:0),dieT!=null?-age*14:0,bZ(y));
-    m.root.rotation.y=m.faceCam?Math.PI/2:face>0?0:Math.PI;m.root.rotation.z=dieT!=null?-face*age*1.6:0;m.root.scaling.setAll(m.scale*sc0*k);
+    m.root.rotation.y=m.faceCam?Math.PI/2:face>0?0:Math.PI;m.root.rotation.z=dieT!=null?-face*age*1.6:0;
+    // squash and stretch: breathing at rest, a crouch then a stretch into the attack, a squash when struck
+    let sx=1,sy=1+.025*Math.sin(t*2.2+(m.ph||(m.ph=Math.random()*6))),sz=1;
+    if(act){const q=(time-actT)/.5;if(q<.3){const w=Math.sin(q/.3*Math.PI/2);sy*=1-.14*w;sx*=1+.1*w;sz*=1+.08*w;}else{const w=Math.sin((q-.3)/.7*Math.PI);sx*=1+.16*w;sy*=1-.06*w;}}
+    if(hit){const w=Math.max(0,1-(time-hitT)/.3);sy*=1-.16*w;sx*=1+.1*w;sz*=1+.1*w;}
+    const S=m.scale*sc0*k;m.root.scaling.set(S*sx,S*sy,S*sz);
+    // a white flash on the first instant of a hit
+    const fl=time-hitT<.12;if(m.flash!==fl){m.flash=fl;for(const me of m.meshes||[]){me.renderOverlay=fl;me.overlayColor=BABYLON.Color3.White();me.overlayAlpha=.75;}}
     if(m.anim)m.anim(m,t);
   };
   const SCALE_BOSS={guardian:1,serpent:1,golem:1};

@@ -134,11 +134,12 @@ Geo.prototype.finish=function(cast=true){
 /* ---------- prototypes: small coloured shapes assembled from primitives ---------- */
 const MB=()=>BABYLON.MeshBuilder;
 function shp(m,c,x=0,y=0,z=0,o){m.position.set(x,y,z);if(o){if(o.s)m.scaling.set(o.s[0],o.s[1],o.s[2]);if(o.r)m.rotation.set(o.r[0],o.r[1],o.r[2]);}return {m,c};}
-const sph=(d,seg=8)=>MB().CreateSphere('s',{diameter:d,segments:seg},GL.scene);
+// GL.segK raises the roundness of everything built while it is set (the monsters use it)
+const sph=(d,seg=8)=>MB().CreateSphere('s',{diameter:d,segments:Math.round(seg*(GL.segK||1))},GL.scene);
 const ico=(r,sub=1)=>MB().CreateIcoSphere('i',{radius:r,subdivisions:sub,flat:false},GL.scene);
-const cyl=(h,dt,db,tess=8)=>MB().CreateCylinder('c',{height:h,diameterTop:dt,diameterBottom:db,tessellation:tess},GL.scene);
+const cyl=(h,dt,db,tess=8)=>MB().CreateCylinder('c',{height:h,diameterTop:dt,diameterBottom:db,tessellation:Math.round(tess*(GL.segK||1))},GL.scene);
 const boxm=(w,h,d)=>MB().CreateBox('b',{width:w,height:h,depth:d},GL.scene);
-const tor=(d,th,tess=12)=>MB().CreateTorus('t',{diameter:d,thickness:th,tessellation:tess},GL.scene);
+const tor=(d,th,tess=12)=>MB().CreateTorus('t',{diameter:d,thickness:th,tessellation:Math.round(tess*(GL.segK||1))},GL.scene);
 function makeProto(items,flat){
   const ms=items.map(it=>{
     const m=it.m;m.bakeCurrentTransformIntoVertices();

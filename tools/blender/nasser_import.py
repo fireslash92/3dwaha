@@ -1,0 +1,149 @@
+# يجهّز نموذج ناصر الجاهز (assets/source/nasser_tripo.glb، نموذج بخامة مرسومة وبلا هيكل) ليصير شخصية اللاعب بنفس خصائص النموذج السابق:
+#   blender -b --factory-startup --python-exit-code 1 -P tools/blender/nasser_import.py -- --in assets/source/nasser_tripo.glb --out assets/models/nasser_tunic.glb [--preview DIR]
+# يُدار ليواجه -Y، ويُكبَّر إلى ارتفاع ٤٣٫٥٤ وباطن الحذاء على z=0، ويأخذ هيكل اللعبة بنفس أسماء العظام، وأوزانًا من شكل الجسم
+# (أربع عظام على الأكثر لكل رأس)، وحركتي الوقوف والمشي. تبقى خامة اللون (مصغّرة إلى 1024)، وتُحذف خامة النتوءات حفاظًا على الحجم.
+# (الملف الأصلي مضغوط بـ meshopt: يُفك أولًا بـ tools/blender/glb_decode.mjs.)
+import bpy, bmesh, math, sys, os, json
+from mathutils import Vector, Matrix
+
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+arg = lambda k, d=None: argv[argv.index(k) + 1] if k in argv else d
+INP, OUT, PREVIEW = arg("--in", "assets/source/nasser_tripo.glb"), arg("--out", "nasser_tunic.glb"), arg("--preview")
+R = math.radians; H = 43.54
+bpy.ops.wm.read_factory_settings(use_empty=True); scn = bpy.context.scene
+bpy.ops.import_scene.gltf(filepath=os.path.abspath(INP))
+ob = [o for o in scn.objects if o.type == 'MESH'][0]
+# bake the import transform, turn to face -Y (the model looks along +X), scale to the hero's height, feet on the ground
+ob.data.transform(ob.matrix_world); ob.matrix_world = Matrix.Identity(4); ob.parent = None
+for o in list(scn.objects):
+    if o is not ob: bpy.data.objects.remove(o)
+ob.data.transform(Matrix.Rotation(R(-90), 4, 'Z'))
+zs = [v.co.z for v in ob.data.vertices]; lo, hi = min(zs), max(zs); k = H / (hi - lo)
+ob.data.transform(Matrix.Scale(k, 4) @ Matrix.Translation((0, 0, -lo)))
+xs = [v.co.x for v in ob.data.vertices]; cx = (min(xs) + max(xs)) / 2; ob.data.transform(Matrix.Translation((-cx, 0, 0)))
+ob.name = ob.data.name = 'Body'
+for p in ob.data.polygons: p.use_smooth = True
+# the material: keep the base colour, drop the normal map, make the colour texture 1024 square
+mat = ob.data.materials[0]; nt = mat.node_tree
+for n in list(nt.nodes):
+    if n.type == 'NORMAL_MAP' or (n.type == 'TEX_IMAGE' and n.image and 'Normal' in n.image.name):
+        if n.type == 'TEX_IMAGE': img = n.image; nt.nodes.remove(n); bpy.data.images.remove(img)
+        else: nt.nodes.remove(n)
+for n in nt.nodes:
+    if n.type == 'TEX_IMAGE' and n.image and max(n.image.size) > 1024: n.image.scale(1024, 1024)
+bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); bsdf.inputs['Metallic'].default_value = 0; bsdf.inputs['Roughness'].default_value = .8
+
+# ---------------------------------------------------------------- the skeleton: the game's bone names, placed from this body (measured slice by slice)
+HIP_Z, SH_X, SH_Z = 9.6, 7.0, 20.6
+bpy.ops.object.armature_add(enter_editmode=True); arm = bpy.context.object; arm.name = arm.data.name = 'Rig'
+eb = arm.data.edit_bones; eb.remove(eb[0])
+def bone(n, h, t, p=None, deform=True):
+    b = eb.new(n); b.head, b.tail, b.use_deform = h, t, deform
+    if p: b.parent = eb[p]
+bone('root', (0, 0, 0), (0, 1.5, 0), deform=False)
+bone('hips', (0, 0, HIP_Z), (0, 0, 14), 'root'); bone('chest', (0, 0, 14), (0, 0, 22.4), 'hips')
+bone('neck', (0, 0, 22.4), (0, 0, 24.8), 'chest'); bone('head', (0, 0, 24.8), (0, 0, 43), 'neck')
+for s, side in ((-1, 'R'), (1, 'L')):
+    bone(f'upperarm.{side}', (s * SH_X, 0, SH_Z), (s * 9.3, -.2, 16.6), 'chest')
+    bone(f'forearm.{side}', (s * 9.3, -.2, 16.6), (s * 10.4, -.6, 13.4), f'upperarm.{side}')
+    bone(f'hand.{side}', (s * 10.4, -.6, 13.4), (s * 10.6, -.8, 9.8), f'forearm.{side}')
+    bone(f'thigh.{side}', (s * 2.6, 0, HIP_Z - .4), (s * 2.6, 0, 4.8), 'hips')
+    bone(f'shin.{side}', (s * 2.6, 0, 4.8), (s * 2.6, 0, 1.4), f'thigh.{side}')
+    bone(f'foot.{side}', (s * 2.6, 0, 1.4), (s * 2.6, -3.6, .6), f'shin.{side}')
+bpy.ops.object.mode_set(mode='OBJECT')
+B = {b.name: (b.head_local.copy(), b.tail_local.copy()) for b in arm.data.bones}
+
+# ---------------------------------------------------------------- weights from the shape: legs below the hem, arms out from the body, a smooth neck
+def seg(p, n):
+    a, b = B[n]; ab = b - a; t = max(0, min(1, (p - a).dot(ab) / ab.length_squared)); return (p - (a + ab * t)).length, t
+sm = lambda e0, e1, x: max(0, min(1, (x - e0) / (e1 - e0)))
+def rule(p):
+    x, y, z = p; side = 'L' if x > 0 else 'R'; ax = abs(x)
+    out = {}
+    def add(n, w):
+        if w > 1e-3: out[n] = out.get(n, 0) + w
+    # arm or body: whichever surface the point is nearer to (the arm a tube of radius 2.6 round its bones, the body a column of radius 5.6)
+    d1, t1 = seg(p, f'upperarm.{side}'); d2, t2 = seg(p, f'forearm.{side}'); d3, t3 = seg(p, f'hand.{side}')
+    da = min(d1, d2, d3) - 2.6; dt = max(0, math.sqrt(x * x + (y / .8) ** 2) - 5.6)
+    a = sm(-.8, .8, dt - da) if 9.6 < z < 22 else 0
+    if a > 0:
+        if d3 < min(d1, d2): add(f'hand.{side}', a)
+        elif d2 < d1: add(f'forearm.{side}', a * (1 - .3 * sm(.25, 0, t2))); add(f'upperarm.{side}', a * .3 * sm(.25, 0, t2))
+        else: k = sm(.0, .35, t1); add(f'upperarm.{side}', a * (.4 + .6 * k)); add('chest', a * .6 * (1 - k))
+    if a >= 1: return out
+    b = 1 - a
+    if z < 7.6:   # below the hem: trousers and boots
+        if z < 2.0 or (z < 3.0 and y < -2.2): add(f'foot.{side}', b)
+        elif z < 4.2: add(f'shin.{side}', b)
+        elif z < 5.6: k = sm(4.2, 5.6, z); add(f'shin.{side}', b * (1 - k)); add(f'thigh.{side}', b * k)
+        else: k = sm(5.6, 7.6, z); add(f'thigh.{side}', b * (1 - .3 * k)); add('hips', b * .3 * k)
+        return out
+    if z < 11:    # the tunic's skirt: follows the hips, a little of the thigh on each side
+        k = sm(11, 7.6, z) * min(1, ax / 4); add('hips', b * (1 - .45 * k)); add(f'thigh.{side}', b * .45 * k); return out
+    if z < 22.4: k = sm(12.5, 16, z); add('hips', b * (1 - k)); add('chest', b * k); return out
+    if z < 25.4: k = sm(22.4, 25.4, z); add('neck', b * (1 - k * .5)); add('chest' if z < 23.6 else 'head', b * (.3 + k * .2)); return out
+    add('head', b); return out
+groups = {n: ob.vertex_groups.new(name=n) for n in B if n != 'root'}
+for v in ob.data.vertices:
+    w = sorted(((w, n) for n, w in rule(v.co).items()), reverse=True)[:4]; t = sum(a for a, n in w) or 1
+    for a, n in w: groups[n].add([v.index], a / t, 'REPLACE')
+# the hands were made fused to the sides of the tunic: cut the faces that join a hand or forearm to the body, or a raised arm drags a sheet with it
+gi = {g.index: g.name for g in ob.vertex_groups}
+def top(v): return max(v.groups, key=lambda e: e.weight, default=None)
+dom = {v.index: gi[top(v).group] if top(v) else '' for v in ob.data.vertices}
+ARM = lambda n: n.startswith(('hand', 'forearm')); BODY = lambda n: n in ('hips', 'chest') or n.startswith('thigh')
+bm = bmesh.new(); bm.from_mesh(ob.data); bm.faces.ensure_lookup_table()
+cut = [f for f in bm.faces if any(ARM(dom[v.index]) for v in f.verts) and any(BODY(dom[v.index]) for v in f.verts)]
+bmesh.ops.delete(bm, geom=cut, context='FACES_ONLY'); bm.to_mesh(ob.data); bm.free(); print('CUT', len(cut))
+ob.parent = arm; m = ob.modifiers.new('rig', 'ARMATURE'); m.object = arm
+
+# ---------------------------------------------------------------- idle and walk, the same clips as the built hero
+arm.animation_data_create(); pb = arm.pose.bones
+for b in pb: b.rotation_mode = 'XYZ'
+def key(name, frames, fn):
+    act = bpy.data.actions.new(name); arm.animation_data.action = act
+    for f in frames:
+        for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0)
+        fn(f)
+        for b in pb: b.keyframe_insert('location', frame=f); b.keyframe_insert('rotation_euler', frame=f)
+    act.use_fake_user = True; return act
+def idle(f):
+    k = math.sin(f / 48 * 2 * math.pi)
+    pb['chest'].rotation_euler.x = R(1.2) * k; pb['hips'].location.y = .12 * k
+    pb['head'].rotation_euler.x = R(-1.5) * k; pb['head'].rotation_euler.z = R(2.5) * math.sin(f / 48 * 2 * math.pi + 1)
+    for side, s in (('L', 1), ('R', -1)): pb[f'upperarm.{side}'].rotation_euler.y = R(2) * k * s
+def walk(f):
+    p = f / 24 * 2 * math.pi; sw = math.sin(p)
+    pb['hips'].location.y = abs(math.sin(p)) * .8; pb['hips'].rotation_euler.y = R(5) * sw
+    pb['chest'].rotation_euler.y = -R(7) * sw; pb['chest'].rotation_euler.x = R(4); pb['head'].rotation_euler.y = R(4) * sw
+    for side, s in (('L', 1), ('R', -1)):
+        ph = sw * s
+        pb[f'thigh.{side}'].rotation_euler.x = R(28) * ph; pb[f'shin.{side}'].rotation_euler.x = -R(32) * max(0, math.cos(p) * s)
+        pb[f'upperarm.{side}'].rotation_euler.x = -R(24) * ph; pb[f'forearm.{side}'].rotation_euler.x = -R(12) - R(10) * max(0, -ph)
+acts = [key('idle', range(0, 49, 6), idle), key('walk', range(0, 25, 2), walk)]
+for act in acts:
+    tr = arm.animation_data.nla_tracks.new(); tr.name = act.name; tr.strips.new(act.name, 0, act)
+arm.animation_data.action = None
+for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0)
+
+# ---------------------------------------------------------------- export
+for o in bpy.data.objects: o.select_set(o in (arm, ob))
+bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='NLA_TRACKS',
+    export_skins=True, export_yup=True, export_materials='EXPORT', export_image_format='JPEG', export_image_quality=85)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import glb_pack; glb_pack.pack(os.path.abspath(OUT))
+stats = {'ok': True, 'out': OUT, 'bytes': os.path.getsize(OUT), 'tris': sum(len(p.vertices) - 2 for p in ob.data.polygons), 'height': round(max(v.co.z for v in ob.data.vertices), 2), 'lowest': round(min(v.co.z for v in ob.data.vertices), 2)}
+if PREVIEW:
+    for tr in arm.animation_data.nla_tracks: tr.mute = True
+    os.makedirs(PREVIEW, exist_ok=True)
+    scn.render.engine = 'CYCLES'; scn.cycles.device = 'CPU'; scn.cycles.samples = 24
+    scn.render.resolution_x, scn.render.resolution_y = 360, 460; scn.view_settings.view_transform = 'Standard'
+    w = bpy.data.worlds.new('w'); scn.world = w; w.node_tree.nodes['Background'].inputs['Color'].default_value = (.7, .72, .78, 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = 1.4
+    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); scn.collection.objects.link(cam); scn.camera = cam; cam.data.type = 'ORTHO'; cam.data.ortho_scale = 50
+    # a pose test too: an arm raised and a step, to check the weights
+    for name, a, pose in (('front', 0, None), ('three', -35, None), ('side', -90, None), ('pose', -25, 1)):
+        for b in pb: b.rotation_euler = (0, 0, 0)
+        if pose: pb['upperarm.R'].rotation_euler.x = R(-110); pb['thigh.L'].rotation_euler.x = R(-35); pb['shin.L'].rotation_euler.x = R(40); pb['head'].rotation_euler.z = R(25)
+        bpy.context.view_layer.update()
+        r = R(a); cam.location = (math.sin(r) * 120, -math.cos(r) * 120, 21.5); cam.rotation_euler = (R(90), 0, r)
+        scn.render.filepath = os.path.join(PREVIEW, f'imp_{name}.png'); bpy.ops.render.render(write_still=True)
+print('@@JSON@@' + json.dumps(stats))

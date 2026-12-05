@@ -11141,6 +11141,10 @@ function rigMake(key,look){
     const tg=(m.name.match(/T_([a-z0-9_]+)/)||[])[1],tint=tg&&look?rigTint(look,tg):null;
     if(tg&&look&&!rigPartShown(look,tg)){m.setEnabled(false);continue;}
     if(/Skin$/.test(m.name)&&key==='nasser_tunic'){m.__noAO=true;rigNoAO();}   // the face sits on it
+    const tex=m.material&&(m.material.albedoTexture||m.material.diffuseTexture);
+    if(tex&&!tint){RIG.texMats=RIG.texMats||{};let tm=RIG.texMats[key];if(!tm||tm.getScene()!==GL.scene){tm=new BABYLON.StandardMaterial('rigtex',GL.scene);tm.diffuseTexture=tex;tm.emissiveTexture=tex;tm.emissiveColor=new BABYLON.Color3(.42,.42,.42);tm.diffuseColor=new BABYLON.Color3(.72,.72,.72);tm.specularColor=new BABYLON.Color3(.06,.05,.04);tm.specularPower=16;tm.maxSimultaneousLights=6;
+      if(typeof glToonPlugin==='function')glToonPlugin(tm,{toon:.3,rim:.35,floor:.55,warm:1});RIG.texMats[key]=tm;}
+      m.material=tm;m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;continue;}
     m.material=tint?rigTintMat(tint):key==='nasser_tunic'&&/Hair$/.test(m.name)?RIG.hairMat:key==='nasser_tunic'&&/Skin$/.test(m.name)?RIG.skinMat:/Buckle$/.test(m.name)?RIG.buckleMat:RIG.mat;m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;}
   const anim={};for(const g of r.animationGroups){const k=g.name.replace(/^nasser_/,'');anim[k]=g;g.start(true,1);g.setWeightForAllAnimatables(k==='idle'?1:0);}
   // the bones the game bends: the springy cloth, and the limbs posed on top of the animations (head looks, battle moves),

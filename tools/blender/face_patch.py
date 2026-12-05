@@ -35,7 +35,9 @@ def fill_skin(box, pad=8, both=False):
     layer = Image.new('RGB', (W, H), (0, 0, 0)); lp = layer.load()
     for x in range(int(cx - rx) - 6, int(cx + rx) + 7):
         below = avg((max(0, x - 3), int(cy + ry) + 2, min(W, x + 4), min(H, int(cy + ry) + 12)))
-        if both:   # the mouth: the skin just above and just below it, mixed, so the patch matches both
+        if both == 'above':   # a mouth under a moustache: close it with the moustache's own colour
+            below = avg((max(0, x - 3), max(0, int(cy - ry) - 12), min(W, x + 4), int(cy - ry) - 2))
+        elif both:   # the mouth: the skin just above and just below it, mixed, so the patch matches both
             above = avg((max(0, x - 3), max(0, int(cy - ry) - 12), min(W, x + 4), int(cy - ry) - 2)); below = tuple((a + b) // 2 for a, b in zip(above, below))
         for y in range(int(cy - ry) - 6, int(cy + ry) + 7):
             k = max(0, min(1, (cy + ry - y) / (2 * ry))); sh = 1 - .08 * k
@@ -57,7 +59,7 @@ for (x0, y0, x1, y1), side in zip(EYES, (-1, 1)):
                 t = j / 8; dr.line([(ox + out_ * L * t, oy + dy * t * t), (ox + out_ * L * (t + .125), oy + dy * (t + .125) ** 2)], fill=lid + (255,), width=max(1, int(5 - 4 * t)))
     else:
         for k in range(3): dr.line([outer, (outer[0] + side * -1 * (-8 - k * 4), outer[1] - 6 - k * 5)], fill=lid + (255,), width=3)
-fill_skin(MOUTH, 12, both=True)
+fill_skin(MOUTH, int(arg('--mouth-pad', 12)), both=arg('--mouth-from', 'both') == 'above' and 'above' or True)   # --mouth-from above: an old man's moustache
 x0, y0, x1, y1 = MOUTH; lip = darkest(MOUTH); cx = (x0 + x1) / 2; yb = y0 + (y1 - y0) * .42; w = (x1 - x0) * .36
 pts = [(cx + w * t, yb + (1 - t * t) * 7) for t in [i / 20 * 2 - 1 for i in range(21)]]
 lc = (200, 90, 100) if GIRL else tuple(int(c * .75) for c in lip)

@@ -67,7 +67,7 @@ def rule(p):
     # arm or body: whichever surface the point is nearer to (the arm a tube of radius 2.6 round its bones, the body a column of radius 5.6)
     d1, t1 = seg(p, f'upperarm.{side}'); d2, t2 = seg(p, f'forearm.{side}'); d3, t3 = seg(p, f'hand.{side}')
     da = min(d1, d2, d3) - 2.6; dt = max(0, math.sqrt(x * x + (y / .8) ** 2) - (5.6 + FLARE * max(0, 17 - z)))   # --flare widens the body toward a long skirt's hem
-    a = sm(-.8, .8, dt - da) if 9.6 < z < 22 else 0
+    a = sm(-.8, .8, dt - da) if 9.6 < z < 22 and not arg('--rigid-arms') else 0   # --rigid-arms: hands that hold something (a cane) move with the body
     if a > 0:
         if d3 < min(d1, d2): add(f'hand.{side}', a)
         elif d2 < d1: add(f'forearm.{side}', a * (1 - .3 * sm(.25, 0, t2))); add(f'upperarm.{side}', a * .3 * sm(.25, 0, t2))
@@ -99,6 +99,27 @@ bm = bmesh.new(); bm.from_mesh(ob.data); bm.faces.ensure_lookup_table()
 cut = [f for f in bm.faces if any(ARM(dom[v.index]) for v in f.verts) and any(BODY(dom[v.index]) for v in f.verts)] if not arg('--no-cut') else []
 bmesh.ops.delete(bm, geom=cut, context='FACES_ONLY'); bm.to_mesh(ob.data); bm.free(); print('CUT', len(cut))
 ob.parent = arm; m = ob.modifiers.new('rig', 'ARMATURE'); m.object = arm
+# --cane x0,x1,y0,y1,ztop: the stick becomes its own mesh 'Cane' (the game shows it only for those who walk with one), planted with the hips
+# --hat ztop: the headwear above that height becomes 'Hat', which the game recolours per character
+SPLIT = []
+def split(name, test, bone_):
+    global ob
+    bm = bmesh.new(); bm.from_mesh(ob.data); bm.faces.ensure_lookup_table()
+    sel = [f.index for f in bm.faces if test(f.calc_center_median())]; bm.free()
+    if not sel: return
+    part = ob.copy(); part.data = ob.data.copy(); scn.collection.objects.link(part); part.name = part.data.name = name
+    for o_, keep in ((part, True), (ob, False)):
+        b2 = bmesh.new(); b2.from_mesh(o_.data); b2.faces.ensure_lookup_table(); S = set(sel)
+        bmesh.ops.delete(b2, geom=[f for f in b2.faces if (f.index in S) != keep], context='FACES'); b2.to_mesh(o_.data); b2.free()
+    if bone_:
+        for g_ in list(part.vertex_groups): part.vertex_groups.remove(g_)
+        part.vertex_groups.new(name=bone_).add([v.index for v in part.data.vertices], 1.0, 'REPLACE')
+    part.parent = arm; SPLIT.append(part); print('SPLIT', name, len(part.data.polygons))
+if arg('--cane'):
+    cx0, cx1, cy0, cy1, cz = map(float, arg('--cane').split(',')); split('Cane', lambda c: cx0 <= c.x <= cx1 and cy0 <= c.y <= cy1 and c.z <= cz, 'hips')
+if arg('--hat'):
+    hv = [float(v) for v in arg('--hat').split(',')]; hz, slope = hv[0], (hv[1] if len(hv) > 1 else 0)   # z at the middle, and how much it drops toward the back (a hat sits tilted)
+    split('Hat', lambda c: c.z >= hz - slope * c.y, 'head')
 
 # ---------------------------------------------------------------- the face's moving parts: closed eyes (blink) and a closed mouth (talk)
 # two thin copies of the face just in front of it, painted with the patch image (tools/blender/face_patch.py) in a front projection
@@ -162,7 +183,7 @@ arm.animation_data.action = None
 for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0)
 
 # ---------------------------------------------------------------- export
-for o in bpy.data.objects: o.select_set(o in (arm, ob) or o in EXTRA)
+for o in bpy.data.objects: o.select_set(o in (arm, ob) or o in EXTRA or o in SPLIT)
 bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='NLA_TRACKS',
     export_skins=True, export_yup=True, export_materials='EXPORT', export_image_format='JPEG', export_image_quality=85)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import glb_pack

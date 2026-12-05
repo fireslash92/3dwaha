@@ -159,7 +159,7 @@ areaNpc('khalfan','المعلّم خلفان','manjam',500,360,LK('m',{robe:'#8a
     ['أهلًا بالضيوف. أنا خلفان، معلّم هذا المنجم من ثلاثين سنة.','قبل شهر حفرنا أعمق من العادة… فانفتح علينا دهليز قديم، جدرانه كلها نقوش.','من يومها والجن يخرجون في الليل، ويطفئون مصابيحنا، ويخطفون الأدوات.','يقولون إن الدهاليز تصل إلى المقبرة الكبرى في مدينة الأبراج. الحكيمة نصرة هناك تعرف أسرارها.'],
   onSaid:()=>{if(!P.flags.c7_khalfan){P.flags.c7_khalfan=1;SFX.play('quest');notify('فُتح طريق وادي الأبراج شرق المنجم<small>إلى مدينة الأبراج</small>',3.6);}
     else if(P.flags.c7boss&&!P.flags.c7_reward){P.flags.c7_reward=1;P.inv.copper=(P.inv.copper||0)+8;P.money+=1500;SFX.play('itemGet');notify('أعطاكم المعلّم خلفان ٨ قطع نحاس و١٥٠٠ بيسة',3.4);}}});
-areaNpc('nawal','نوال','manjam',225,372,LK('f',{dress:'#8a3a2a',dressSh:'#6a2a1e',scarf:'#2f5f8f',scarfSh:'#1f3f6a'}),{shop:'manjam_inn',lines:['ارتاحوا، الشواء جاهز في التنور.']});
+areaNpc('nawal','نوال','manjam',225,372,LK('f',{mdl:'woman_tripo',dress:'#1f7a7a',dressSh:'#165a5a',scarf:'#5a1f3a',scarfSh:'#3e1428',emb:'#e9c86a'}),{shop:'manjam_inn',lines:['ارتاحوا، الشواء جاهز في التنور.']});
 areaNpc('jaber','جابر الحداد','manjam',785,690,LK('m',{robe:'#5a4a3a',robeSh:'#3f3428',head:'kumma',hw:['#f7f3ea','#a8322a'],skin:'#7a4a2a'}),{shop:'manjam_smith',lines:['النار عندي ما تنطفي. أشتري مواد الوحوش والنحاس بسعر زين.']});
 areaNpc('sultan','سلطان الصغير','manjam',540,470,LK('m',{child:true,robe:'#f8f6f0',head:'kumma',hw:['#ffffff','#c9a046']}),{wander:{x0:420,x1:600,y0:380,y1:490,speed:30},
   linesFn:()=>P.flags.c7boss?['أبوي رجع يشتغل في المنجم! وما عاد أحد يخاف من الليل.']:['شفت جنّي غبار يدور مثل الزوبعة! أمي تقول اقرأ وما بيقرّب.']});
@@ -172,5 +172,5 @@ areaNpc('nasra','الحكيمة نصرة','abraj',420,320,LK('f',{age:'old',dres
 areaNpc('marhoon','الشيخ مرهون','abraj',840,330,LK('m',{age:'old',robe:'#f3ead8',hw:['#a8322a','#e9c86a','#f3ead8'],hair:'#efebe2',beard:'#f2eee6',skin:'#a8714a'}),{dir:'down',
   linesFn:()=>P.flags.c7_bronze?['أبطال الأبراج! الحلبة بيتكم. تبون مباراة جديدة؟']:['أنا مرهون، حَكَم هذه الحلبة من أربعين سنة.','من يفوز فيها يدخل التاريخ… ومن يفوز بالبرونزية آخذه بنفسي إلى باب الدهاليز.'],
   onSaid:()=>setTimeout(()=>{if(state==='play')openShop('arena');},150)});
-areaNpc('fatima','فاطمة','abraj',520,620,LK('f',{dress:'#2f6b4f',dressSh:'#235040',scarf:'#a8322a',scarfSh:'#7a2018'}),{shop:'abraj_inn',lines:['حيّاكم في دار فاطمة. نومة هنا تعادل نومة أسبوع.']});
+areaNpc('fatima','فاطمة','abraj',520,620,LK('f',{mdl:'woman_tripo',dress:'#6a3fa0',dressSh:'#4f2c7a',scarf:'#231c26',scarfSh:'#140f16',emb:'#e2b54a'}),{shop:'abraj_inn',lines:['حيّاكم في دار فاطمة. نومة هنا تعادل نومة أسبوع.']});
 areaNpc('hilal','هلال','abraj',970,760,LK('m',{robe:'#cdb08a',robeSh:'#a98c66',hw:['#2f6b4f','#e9c86a','#f3ead8']}),{dir:'up',shop:'abraj_smith',lines:['تحف ودروع وأسلحة من كنوز الأبراج. لكل مستوى عتاده.']});

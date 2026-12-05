@@ -54,7 +54,7 @@ for (x0, y0, x1, y1), side in zip(EYES, (-1, 1)):
     for i, (a, b) in enumerate(zip(pts, pts[1:])):
         th = 4 + 6 * math.sin(i / 30 * math.pi); dr.line([a, b], fill=lid + (255,), width=int(th))
     outer = pts[0] if side < 0 else pts[-1]
-    if GIRL:   # two long lashes flicking outward and a little down from the outer corner, thick at the root
+    if GIRL and '--no-lash' not in sys.argv:   # two long lashes (--no-lash: none, where the face curves away right at the eye's corner and they would smear) flicking outward and a little down from the outer corner, thick at the root
         ox, oy = pts[0] if side < 0 else pts[-1]; out_ = -1 if side < 0 else 1
         for k, (L, dy) in enumerate(((20, 6), (15, 13))):
             for j in range(8):

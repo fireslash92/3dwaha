@@ -123,25 +123,31 @@ if arg('--hat'):
     split('Hat', lambda c, *_: c.z >= hz - slope * c.y, 'head')
 # --hat-white zmin: a white cap fused to the head (a kumma): above zmin, the faces whose picture is white or grey are the cap.
 # --robe-white zmax: the same below zmax, for a white dishdasha the game redraws in each man's colour (its own skin weights kept)
-if arg('--hat-white') or arg('--robe-white') or arg('--hat-plane'):
+if arg('--hat-white') or arg('--robe-white') or arg('--hat-plane') or arg('--colour-parts') or arg('--robe-z'):
     import numpy as np
     img = next(n.image for m_ in ob.data.materials if m_ and m_.use_nodes for n in m_.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image)
     IW, IH = img.size; PX = np.empty(IW * IH * 4, dtype=np.float32); img.pixels.foreach_get(PX); PX = PX.reshape(IH, IW, 4)
     def isw(u, v):
         p = PX[min(IH - 1, max(0, int(v * IH))), min(IW - 1, max(0, int(u * IW)))]
         r, g, b = p[:3]; return max(r, g, b) > .35 and max(r, g, b) - min(r, g, b) < .12   # white or the grey of its embroidery (little colour, by chroma: HLS saturation runs high near white): not the orange skin, not the black hair
-    def votes(f, uvl):   # the corners and the middle: how many of them are white
-        uv = [l[uvl].uv for l in f.loops]; n = len(uv)
-        return sum(isw(*q) for q in uv) + isw(sum(q[0] for q in uv) / n, sum(q[1] for q in uv) / n), n + 1
-    def white_split(name, z0, z1, bone_):
+    import colorsys
+    def pix(u, v): return PX[min(IH - 1, max(0, int(v * IH))), min(IW - 1, max(0, int(u * IW)))][:3]
+    def isdark(u, v): return max(pix(u, v)) < .3
+    def isgold(u, v):
+        r, g, b = pix(u, v); h = colorsys.rgb_to_hsv(r, g, b)[0] * 360; return 30 <= h <= 62 and max(r, g, b) - min(r, g, b) > .38 and max(r, g, b) > .45
+    CLS = {'white': isw, 'dark': isdark, 'gold': isgold, 'cloth': lambda u, v: isw(u, v) or isgold(u, v)}   # cloth: a white dress with its gold embroidery, one piece (the game tells the two apart per pixel)
+    def votes(f, uvl, pred=None):   # the corners and the middle: how many of them are of the colour
+        pred = pred or isw; uv = [l[uvl].uv for l in f.loops]; n = len(uv)
+        return sum(pred(*q) for q in uv) + pred(sum(q[0] for q in uv) / n, sum(q[1] for q in uv) / n), n + 1
+    def white_split(name, z0, z1, bone_, pred=None, keep=lambda c: True, passes=2, need=None):
         # the triangles on the white part's edge are half skin, half white: cut them small first, so the split follows the picture's edge
-        for _ in range(2):
+        for _ in range(passes):
             bm = bmesh.new(); bm.from_mesh(ob.data); uvl = bm.loops.layers.uv.active
-            mixed = [f for f in bm.faces if z0 - 1 <= f.calc_center_median().z <= z1 + 1 and 0 < votes(f, uvl)[0] < votes(f, uvl)[1]]
+            mixed = [f for f in bm.faces if z0 - 1 <= f.calc_center_median().z <= z1 + 1 and keep(f.calc_center_median()) and 0 < votes(f, uvl, pred)[0] < votes(f, uvl, pred)[1]]
             edges = list({e for f in mixed for e in f.edges})
             if edges: bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, use_grid_fill=True)
             bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.to_mesh(ob.data); bm.free(); print('EDGE', name, len(mixed))
-        split(name, lambda c, f, uvl: z0 <= c.z <= z1 and votes(f, uvl)[0] * 2 > votes(f, uvl)[1], bone_)
+        split(name, lambda c, f, uvl: z0 <= c.z <= z1 and keep(c) and (votes(f, uvl, pred)[0] >= need if need else votes(f, uvl, pred)[0] * 2 > votes(f, uvl, pred)[1]), bone_)
     # --hat-plane z,slope: a coloured turban (a massar) the colour of the skin: cut exactly along a tilted plane (z at the middle, rising toward the face),
     # and keep the black hair below it at the back out of the cap
     if arg('--hat-plane'):
@@ -153,6 +159,19 @@ if arg('--hat-white') or arg('--robe-white') or arg('--hat-plane'):
             uv = [l[uvl].uv for l in f.loops]; n = len(uv); u, v = sum(q[0] for q in uv) / n, sum(q[1] for q in uv) / n
             p = PX[min(IH - 1, max(0, int(v * IH))), min(IW - 1, max(0, int(u * IW)))]; return max(p[:3]) < .28
         split('Hat', lambda c, f, uvl: c.z >= hz_ - sl_ * c.y - 1e-4 and not dark(f, uvl), 'head')
+    # --colour-parts "Scarf:dark:8:99": clothes told apart by their colour in the picture, each recoloured in the game.
+    # --face-oval "cz,rx,rz": the face, kept out of them (its brows, lashes and amber eyes are dark and gold too)
+    if arg('--colour-parts'):
+        fo = [float(v) for v in arg('--face-oval', '0,0,0').split(',')]
+        keep = lambda c: not (fo[1] and c.y < 0 and (c.x / fo[1]) ** 2 + ((c.z - fo[0]) / fo[2]) ** 2 < 1)
+        for spec in arg('--colour-parts').split(';'):
+            # optional 5th field: how many times the edge is cut finer; 6th: how many of a face's samples must be of the colour (else most of them);
+            # 1 takes every face that touches the colour, for a part the game recolours per pixel (it keeps the skin and gold within)
+            nm, cl, a_, b_, *ps = spec.split(':'); white_split(nm, float(a_), float(b_), None, CLS[cl], keep, int(ps[0]) if ps else 2, int(ps[1]) if len(ps) > 1 else None)
+    # --robe-z z0,z1: a dress whose picture has its shading baked in (white in shadow reads brown): everything between the feet and the head,
+    # hands and all; the game recolours it per pixel and leaves the skin as it is
+    if arg('--robe-z'):
+        rz0, rz1 = map(float, arg('--robe-z').split(',')); split('Robe', lambda c, *_: rz0 <= c.z <= rz1, None)
     if arg('--hat-white'): white_split('Hat', float(arg('--hat-white')), 1e9, 'head')
     if arg('--robe-white'): white_split('Robe', -1e9, float(arg('--robe-white')), None)
 
@@ -166,7 +185,8 @@ if PATCH:
     try: pm.surface_render_method = 'BLENDED'
     except Exception: pass
     FZ = float(arg('--face-z', 30.5))   # centre of the face window, as given to face_front.py
-    toW = lambda px, py: ((px / 512) * 14 - 7, FZ + 7 - (py / 512) * 14)
+    FW = float(arg('--face-w', 14)); FH = FW / 2   # the window's width, as given to face_front.py (a chibi's big head needs more)
+    toW = lambda px, py: ((px / 512) * FW - FH, FZ + FH - (py / 512) * FW)
     def boxes(spec): return [tuple(map(float, b.split(','))) for b in spec.split(';')]
     for name, spec in (('Blink', arg('--eyes', '40,200,198,345;312,195,472,340')), ('Mouth', arg('--mouth', '205,378,305,435'))):
         wb = [(toW(b[0] - 14, b[3] + 14), toW(b[2] + 14, b[1] - 14)) for b in boxes(spec)]   # (xmin, zmin), (xmax, zmax), with a margin
@@ -180,7 +200,7 @@ if PATCH:
         for v in bm.verts: v.co.y -= float(arg('--patch-lift', .06))   # straight toward the viewer: split vertices at texture seams stay together, so no cracks open
         uvl = bm.loops.layers.uv.active
         for f in bm.faces:
-            for l in f.loops: l[uvl].uv = (min(1, max(0, (l.vert.co.x + 7) / 14)), min(1, max(0, (l.vert.co.z - (FZ - 7)) / 14)))   # inside 0..1, so the packer quantizes them like the body's
+            for l in f.loops: l[uvl].uv = (min(1, max(0, (l.vert.co.x + FH) / FW)), min(1, max(0, (l.vert.co.z - (FZ - FH)) / FW)))   # inside 0..1, so the packer quantizes them like the body's
         me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); po = bpy.data.objects.new(name, me); scn.collection.objects.link(po)
         me.materials.clear(); me.materials.append(pm)
         for g in list(po.vertex_groups): po.vertex_groups.remove(g)

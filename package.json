@@ -8,9 +8,19 @@
     "build": "node tools/build.mjs",
     "serve": "python3 -m http.server 8080",
     "test": "node tools/build.mjs && node tests/smoke.mjs",
-    "test:artifact": "node tools/build.mjs && node tests/smoke.mjs artifact"
+    "test:artifact": "node tools/build.mjs && node tests/smoke.mjs artifact",
+    "pack-models": "node tools/pack-models.mjs",
+    "babylon": "esbuild tools/babylon-entry.mjs --bundle --minify --format=iife --target=es2019 --legal-comments=none --outfile=vendor/babylon.min.js"
   },
   "devDependencies": {
-    "playwright": "^1.47.0"
+    "@babylonjs/core": "^7.54.3",
+    "@babylonjs/loaders": "^7.54.3",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "esbuild": "^0.24.2",
+    "meshoptimizer": "^0.21.0",
+    "playwright": "^1.47.0",
+    "sharp": "^0.33.5"
   }
 }

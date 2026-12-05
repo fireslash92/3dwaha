@@ -13,7 +13,9 @@ const rigHas=key=>OPT.heroModel!=='old'&&!!rigSrc(key)&&!!(BABYLON.SceneLoader&&
 const rigWanted=()=>rigHas(rigKey());
 // true once that model is loaded (and starts loading it the first time it is asked for)
 function rigReady(key){if(!GL.ok||!rigHas(key))return false;if(!RIG.st[key])rigLoad(key);return RIG.st[key]==='ready';}
-async function rigLoad(key){
+// the models' meshes are meshopt-compressed: the decoder comes with the game (vendor/meshopt_decoder.js), not from Babylon's CDN
+function rigMeshopt(){try{if(BABYLON.MeshoptCompression)BABYLON.MeshoptCompression.Configuration.decoder.url='vendor/meshopt_decoder.js';}catch(_){}}
+async function rigLoad(key){rigMeshopt();
   if(RIG.st[key]||!GL.ok)return;RIG.st[key]='loading';
   try{
     const c=await BABYLON.SceneLoader.LoadAssetContainerAsync('',rigSrc(key),GL.scene,null,'.glb');

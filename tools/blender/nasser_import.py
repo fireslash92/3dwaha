@@ -10,7 +10,7 @@ argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 arg = lambda k, d=None: argv[argv.index(k) + 1] if k in argv else d
 INP, OUT, PREVIEW = arg("--in", "assets/source/nasser_tripo.glb"), arg("--out", "nasser_tunic.glb"), arg("--preview")
 # --hem: where the skirt ends (7.6 for Nasser's tunic; a long dress like Aisha's comes down to about 3.5); --face +x|-x|+y|-y: where the model looks
-R = math.radians; H = float(arg('--height', 43.54))
+R = math.radians; H = float(arg('--height', 43.54)); FLARE = float(arg('--flare', 0))
 bpy.ops.wm.read_factory_settings(use_empty=True); scn = bpy.context.scene
 bpy.ops.import_scene.gltf(filepath=os.path.abspath(INP))
 ob = [o for o in scn.objects if o.type == 'MESH'][0]
@@ -66,7 +66,7 @@ def rule(p):
         if w > 1e-3: out[n] = out.get(n, 0) + w
     # arm or body: whichever surface the point is nearer to (the arm a tube of radius 2.6 round its bones, the body a column of radius 5.6)
     d1, t1 = seg(p, f'upperarm.{side}'); d2, t2 = seg(p, f'forearm.{side}'); d3, t3 = seg(p, f'hand.{side}')
-    da = min(d1, d2, d3) - 2.6; dt = max(0, math.sqrt(x * x + (y / .8) ** 2) - 5.6)
+    da = min(d1, d2, d3) - 2.6; dt = max(0, math.sqrt(x * x + (y / .8) ** 2) - (5.6 + FLARE * max(0, 17 - z)))   # --flare widens the body toward a long skirt's hem
     a = sm(-.8, .8, dt - da) if 9.6 < z < 22 else 0
     if a > 0:
         if d3 < min(d1, d2): add(f'hand.{side}', a)
@@ -96,7 +96,7 @@ def top(v): return max(v.groups, key=lambda e: e.weight, default=None)
 dom = {v.index: gi[top(v).group] if top(v) else '' for v in ob.data.vertices}
 ARM = lambda n: n.startswith(('hand', 'forearm')); BODY = lambda n: n in ('hips', 'chest') or n.startswith('thigh')
 bm = bmesh.new(); bm.from_mesh(ob.data); bm.faces.ensure_lookup_table()
-cut = [f for f in bm.faces if any(ARM(dom[v.index]) for v in f.verts) and any(BODY(dom[v.index]) for v in f.verts)]
+cut = [f for f in bm.faces if any(ARM(dom[v.index]) for v in f.verts) and any(BODY(dom[v.index]) for v in f.verts)] if not arg('--no-cut') else []
 bmesh.ops.delete(bm, geom=cut, context='FACES_ONLY'); bm.to_mesh(ob.data); bm.free(); print('CUT', len(cut))
 ob.parent = arm; m = ob.modifiers.new('rig', 'ARMATURE'); m.object = arm
 
@@ -114,12 +114,12 @@ if PATCH:
     for name, spec in (('Blink', arg('--eyes', '40,200,198,345;312,195,472,340')), ('Mouth', arg('--mouth', '205,378,305,435'))):
         wb = [(toW(b[0] - 14, b[3] + 14), toW(b[2] + 14, b[1] - 14)) for b in boxes(spec)]   # (xmin, zmin), (xmax, zmax), with a margin
         bm = bmesh.new(); bm.from_mesh(ob.data); bm.faces.ensure_lookup_table()
-        keep = set(f.index for f in bm.faces if f.normal.y < -.3 and any(a[0] <= f.calc_center_median().x <= b[0] and a[1] <= f.calc_center_median().z <= b[1] for a, b in wb))
+        keep = set(f.index for f in bm.faces if f.calc_center_median().y < -2 and any(a[0] <= f.calc_center_median().x <= b[0] and a[1] <= f.calc_center_median().z <= b[1] for a, b in wb))
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in keep], context='FACES')
-        for v in bm.verts: v.co += v.normal * .06
+        for v in bm.verts: v.co.y -= float(arg('--patch-lift', .06))   # straight toward the viewer: split vertices at texture seams stay together, so no cracks open
         uvl = bm.loops.layers.uv.active
         for f in bm.faces:
-            for l in f.loops: l[uvl].uv = ((l.vert.co.x + 7) / 14, (l.vert.co.z - 23.5) / 14)
+            for l in f.loops: l[uvl].uv = (min(1, max(0, (l.vert.co.x + 7) / 14)), min(1, max(0, (l.vert.co.z - 23.5) / 14)))   # inside 0..1, so the packer quantizes them like the body's
         me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); po = bpy.data.objects.new(name, me); scn.collection.objects.link(po)
         me.materials.clear(); me.materials.append(pm)
         for g in list(po.vertex_groups): po.vertex_groups.remove(g)
@@ -160,7 +160,8 @@ for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0)
 for o in bpy.data.objects: o.select_set(o in (arm, ob) or o in EXTRA)
 bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='NLA_TRACKS',
     export_skins=True, export_yup=True, export_materials='EXPORT', export_image_format='JPEG', export_image_quality=85)
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import glb_pack; glb_pack.pack(os.path.abspath(OUT))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import glb_pack
+if not arg("--no-pack"): glb_pack.pack(os.path.abspath(OUT))
 stats = {'ok': True, 'out': OUT, 'bytes': os.path.getsize(OUT), 'tris': sum(len(p.vertices) - 2 for p in ob.data.polygons), 'height': round(max(v.co.z for v in ob.data.vertices), 2), 'lowest': round(min(v.co.z for v in ob.data.vertices), 2)}
 if PREVIEW:
     for tr in arm.animation_data.nla_tracks: tr.mute = True

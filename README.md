@@ -172,6 +172,19 @@ src/gl/tila3d.js    دائرة الكون والتيل الزجاجي بالـ 3
 - **النماذج:** `tools/pack-models.mjs` (بالأمر `npm run pack-models`) يضغط كل نموذج في `assets/models` إلى `assets/models-packed`: الشبكات بـ meshopt مع التكميم، والخامات WebP بحد أقصى 1024. ويقرأ `tools/build.mjs` النسخ المضغوطة إن كانت أحدث من الأصل، وإلا نبّه. وفاكّ الضغط `vendor/meshopt_decoder.js` (رخصة MIT) يأتي مع اللعبة، ولا يُجلب من موقع Babylon.
 - **التحقق:** نجحت الاختبارات الآلية على النسختين. وفي جولة على القرية نهارًا وليلًا وعند المغرب، والبحر، والوادي، والمعركة وتأثيراتها، والغوص، والسباق، والصقارة، والمريحانة، لم يظهر أي خطأ من المحرك.
 
+## الأمهات من Tripo
+نموذج الحرمة الأكبر (`assets/source/woman_mom_tripo.glb`) صار نموذج تسع حريم: أم خالد، وحليمة، والمربّية جواهر، والحكيمة نصرة، والراوية نجمة، والحاكمة عُليا، ورضيّة، وشيخة، ومريم. كل وحدة تختاره بـ `mdl:'woman_mom'` في شكلها، وبألوانها نفسها اللي كانت لها من قبل. يمر بنفس خطوات البنات، بس وجهه لقدّام من الأصل (`--face -y`):
+
+```
+python3 tools/blender/face_patch.py front.png assets/source/woman_mom_face_patch.png --eyes "100,156,208,238;282,152,394,234" --mouth "194,274,310,326" --style girl --no-lash --eye-pad 6 --mouth-pad 6
+blender -b -P tools/blender/nasser_import.py -- --in assets/source/woman_mom_tripo.glb --out assets/models/woman_mom.glb --face -y --hem 3 --flare .4 --no-cut 1 --rigid-arms 1 \
+  --colour-parts "Scarf:dark:8:99:0:1" --face-oval "32,6.6,5.6" --robe-z "2.6,24.5" --face-patch assets/source/woman_mom_face_patch.png \
+  --eyes "100,156,208,238;282,152,394,234" --mouth "194,274,310,326" --face-z 31 --face-w 20 --patch-lift .45
+```
+![](docs/women-mom-tripo.jpg)
+
+![](docs/woman-mom-face.jpg)
+
 ## البنات من Tripo
 نموذج البنت باللحاف (`assets/source/woman_tripo.glb`) صار نموذج ثمان بنات: ريم، وسلمى، وفاطمة، ووضحى، وزهرة، ونوال، وسلامة، ونجمة (نجمة طفلة، فتصغر مثل باقي العيال). كل وحدة تختاره بـ `mdl:'woman_tripo'` في شكلها، ولكل وحدة ألوانها الخاصة للدشداشة واللحاف والتطريز. قبل كانت سلمى وفاطمة بنفس الألوان، ووضحى وزهرة بنفس الألوان.
 - النموذج جاء FBX، فيحوّله `tools/blender/fbx_to_glb.py` إلى GLB ويصغّر خامته من 4096 إلى 1024، وبعدين يخففه `glb_simplify.mjs` إلى ١١ ألف مثلث.

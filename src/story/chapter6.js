@@ -125,7 +125,7 @@ areaNpc('jasim','الريّس جاسم','qurm',500,352,LK('m',{age:'old',robe:'#
     ['يا هلا! الحمد لله على سلامتكم. ما عاد أحد يزورنا من يوم نزل الضباب الأسود.','الضباب يخرج من وسط الخور، من المعبد الغارق اللي يظهر وقت الجزر.','والوحوش صارت تهاجم القوارب، والقراصنة استغلوا الضباب.','اعبروا الخور شرقًا إلى مرسى اللؤلؤ. النوخذة مسعود يعرف الطريق إلى المعبد.'],
   onSaid:()=>{if(!P.flags.c6_jasim){P.flags.c6_jasim=1;SFX.play('quest');notify('فُتح طريق خور القرم شرق القرية<small>إلى مرسى اللؤلؤ</small>',3.6);}
     else if(P.flags.c6boss&&!P.flags.c6_reward){P.flags.c6_reward=1;P.inv.samak=(P.inv.samak||0)+5;P.money+=900;SFX.play('itemGet');notify('أعطاكم الريّس جاسم ٥ أسماك مشوية و٩٠٠ بيسة',3.4);}}});
-areaNpc('umkhalid','أم خالد','qurm',236,362,LK('f',{dress:'#2f5f8f',dressSh:'#244a70',scarf:'#e9c86a',scarfSh:'#c9a046'}),{shop:'qurm_inn',lines:['تعالوا ارتاحوا في العريش، الهوا هنا بارد وطيب.']});
+areaNpc('umkhalid','أم خالد','qurm',236,362,LK('f',{mdl:'woman_mom',dress:'#2f5f8f',dressSh:'#244a70',scarf:'#e9c86a',scarfSh:'#c9a046'}),{shop:'qurm_inn',lines:['تعالوا ارتاحوا في العريش، الهوا هنا بارد وطيب.']});
 areaNpc('hammoud','حمّود','qurm',775,362,LK('m',{robe:'#6b5a3e',robeSh:'#4f4230',head:'kumma',hw:['#f7f3ea','#a8322a']}),{shop:'qurm_smith',lines:['الرطوبة تأكل الحديد، لكن عتادي ما يصدأ. اختر ما يناسبك.']});
 areaNpc('subaih','صبيح','qurm',540,450,LK('m',{child:true,robe:'#f8f6f0',head:'kumma',hw:['#ffffff','#2f6b4f']}),{wander:{x0:430,x1:600,y0:370,y1:480,speed:30},
   linesFn:()=>P.flags.c6boss?['أبوي بياخذني للصيد بكرة! أول مرة من سنة.']:['شفت نار خضرا تطير فوق الماء بالليل! أمي تقول لا تلحقها.']});
@@ -135,7 +135,7 @@ const MASOUD=areaNpc('masoud','النوخذة مسعود','lulu',600,262,LK('m',
   linesFn:()=>P.flags.c6boss?['ما شاء الله عليكم! المعبد هدأ والبحر صفى. المرسى مرساكم متى ما بغيتوا.']:P.flags.c6_boat?['السنبوق عند رأس الرصيف. توكلوا على الله، وانتبهوا من الغرقى.']:P.flags.c6_dive?['ما شاء الله! غوص يشرّف.','خذوا السنبوق عند رأس الرصيف، يوديكم المعبد الغارق.']:
     ['أنا مسعود، نوخذة هذا المرسى. المعبد الغارق؟ ما يوصله إلا قارب.','وقاربي ما أعطيه إلا لغوّاص يعرف البحر.','شاركوا في مهرجان الغوص عند الخيمة، واطلعوا بلؤلؤتين على الأقل في جولة وحدة.'],
   onSaid:()=>{if(P.flags.c6_dive&&!P.flags.c6_boat){P.flags.c6_boat=1;SFX.play('quest');notify('صار السنبوق تحت أمركم<small>عند رأس الرصيف شمال المرسى</small>',3.6);}}});
-areaNpc('shaikha','شيخة','lulu',236,420,LK('f',{dress:'#a8322a',dressSh:'#7a2018',scarf:'#2f6b4f',scarfSh:'#235040'}),{shop:'lulu_inn',lines:['حيّاكم في المرسى! غرفنا تطل على البحر.']});
+areaNpc('shaikha','شيخة','lulu',236,420,LK('f',{mdl:'woman_mom',dress:'#a8322a',dressSh:'#7a2018',scarf:'#2f6b4f',scarfSh:'#235040'}),{shop:'lulu_inn',lines:['حيّاكم في المرسى! غرفنا تطل على البحر.']});
 areaNpc('yaqoub','يعقوب','lulu',905,420,LK('m',{robe:'#cdb08a',robeSh:'#a98c66',hw:['#a8322a','#e9c86a','#f3ead8']}),{shop:'lulu_smith',lines:['لؤلؤ؟ أشتريه بأحسن سعر في الساحل. وعندي عتاد من المرجان والعقيق.']});
 areaNpc('ghawas','الغواص سعيّد','lulu',380,540,LK('m',{robe:'#f3ead8',robeSh:'#d6cbb3',head:'kumma',hw:['#f7f3ea','#2f5f8f'],skin:'#8a5a3a'}),{
   linesFn:()=>['سر الغوص في النفَس. لا تطمع، اطلع قبل ما يخلص نفسك.','المحار اللي في القاع أغنى باللؤلؤ، والدانة ما تطلع إلا من العمق.']});

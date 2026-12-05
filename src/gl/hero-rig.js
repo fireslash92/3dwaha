@@ -31,9 +31,9 @@ async function rigLoad(key){rigMeshopt();
 }
 // one instance in the current scene: the meshes take the game's own lit, painted material
 // how much the light's warm push a painted model takes: the old man's picture is warm already, and with it his skin turns orange
-const RIG_WARM={oldman:0,man_kumma:0,man_massar:0,woman_tripo:0};
+const RIG_WARM={oldman:0,man_kumma:0,man_massar:0,woman_tripo:0,woman_mom:0};
 // and how much of its picture's colour is kept: the game's grading adds colour, and the old man's painted skin is strong already
-const RIG_SAT={oldman:.6,man_kumma:.6,man_massar:.6,woman_tripo:.6};
+const RIG_SAT={oldman:.6,man_kumma:.6,man_massar:.6,woman_tripo:.6,woman_mom:.6};
 function rigDesat(mat,tx,k){
   if(!tx||!tx.readPixels||typeof rgb2hsl!=='function')return;
   const go=px=>{if(!px)return;const sz=tx.getSize(),W=sz.width,H=sz.height,out=new Uint8ClampedArray(px.length);

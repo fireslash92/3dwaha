@@ -817,7 +817,7 @@ const LOOKS={
   saeed:{g:'m',robe:'#cdb08a',robeSh:'#a98c66',tassel:'#7d6243',head:'kumma',hw:['#f7f3ea','#2f7a6d'],hair:'#241a14',beard:'#241a14',skin:'#c88d62'},
   rashid:{g:'m',robe:'#eef1f3',robeSh:'#cbd2d7',tassel:'#9aa6ae',head:'massar',hw:['#2f5f8f','#e9c86a','#f3ead8'],hair:'#2d241e',beard:'#3a2f28',skin:'#c48a5e'},
   hamad:{g:'m',child:true,robe:'#f8f6f0',robeSh:'#dcd8ce',tassel:'#d9534f',head:'kumma',hw:['#ffffff','#c0392b'],hair:'#1f1712',skin:'#d8a274'},
-  mariam:{g:'f',dress:'#2f7d55',dressSh:'#235f40',emb:'#d8443a',emb2:'#f6d36b',scarf:'#e0582f',scarfSh:'#b4401c',scarfDot:'#ffd27a',sirwal:'#d8443a',skin:'#d9a67c'},
+  mariam:{mdl:'woman_mom',g:'f',dress:'#2f7d55',dressSh:'#235f40',emb:'#d8443a',emb2:'#f6d36b',scarf:'#e0582f',scarfSh:'#b4401c',scarfDot:'#ffd27a',sirwal:'#d8443a',skin:'#d9a67c'},
   shamsa:{g:'f',child:true,dress:'#e86a8a',dressSh:'#c24f6e',emb:'#f6c84a',emb2:'#ffffff',scarf:'#f3a83b',scarfSh:'#cf8424',scarfDot:'#fff2c9',sirwal:'#6a3fa0',skin:'#dcaa80'},
   ummsaeed:{g:'f',age:'old',dress:'#5b2f6e',dressSh:'#43215a',emb:'#e2b54a',emb2:'#f7e3a6',scarf:'#231c26',scarfSh:'#140f16',scarfTrim:'#e2b54a',sirwal:'#e2b54a',skin:'#c99068'},
   aisha:{g:'f',dress:'#2f6fa8',dressSh:'#245886',emb:'#f0a33a',emb2:'#ffffff',scarf:'#c43c6a',scarfSh:'#992c51',scarfDot:'#ffd1e0',sirwal:'#f0a33a',skin:'#d9a67c'},
@@ -6637,7 +6637,7 @@ areaNpc('jasim','الريّس جاسم','qurm',500,352,LK('m',{age:'old',robe:'#
     ['يا هلا! الحمد لله على سلامتكم. ما عاد أحد يزورنا من يوم نزل الضباب الأسود.','الضباب يخرج من وسط الخور، من المعبد الغارق اللي يظهر وقت الجزر.','والوحوش صارت تهاجم القوارب، والقراصنة استغلوا الضباب.','اعبروا الخور شرقًا إلى مرسى اللؤلؤ. النوخذة مسعود يعرف الطريق إلى المعبد.'],
   onSaid:()=>{if(!P.flags.c6_jasim){P.flags.c6_jasim=1;SFX.play('quest');notify('فُتح طريق خور القرم شرق القرية<small>إلى مرسى اللؤلؤ</small>',3.6);}
     else if(P.flags.c6boss&&!P.flags.c6_reward){P.flags.c6_reward=1;P.inv.samak=(P.inv.samak||0)+5;P.money+=900;SFX.play('itemGet');notify('أعطاكم الريّس جاسم ٥ أسماك مشوية و٩٠٠ بيسة',3.4);}}});
-areaNpc('umkhalid','أم خالد','qurm',236,362,LK('f',{dress:'#2f5f8f',dressSh:'#244a70',scarf:'#e9c86a',scarfSh:'#c9a046'}),{shop:'qurm_inn',lines:['تعالوا ارتاحوا في العريش، الهوا هنا بارد وطيب.']});
+areaNpc('umkhalid','أم خالد','qurm',236,362,LK('f',{mdl:'woman_mom',dress:'#2f5f8f',dressSh:'#244a70',scarf:'#e9c86a',scarfSh:'#c9a046'}),{shop:'qurm_inn',lines:['تعالوا ارتاحوا في العريش، الهوا هنا بارد وطيب.']});
 areaNpc('hammoud','حمّود','qurm',775,362,LK('m',{robe:'#6b5a3e',robeSh:'#4f4230',head:'kumma',hw:['#f7f3ea','#a8322a']}),{shop:'qurm_smith',lines:['الرطوبة تأكل الحديد، لكن عتادي ما يصدأ. اختر ما يناسبك.']});
 areaNpc('subaih','صبيح','qurm',540,450,LK('m',{child:true,robe:'#f8f6f0',head:'kumma',hw:['#ffffff','#2f6b4f']}),{wander:{x0:430,x1:600,y0:370,y1:480,speed:30},
   linesFn:()=>P.flags.c6boss?['أبوي بياخذني للصيد بكرة! أول مرة من سنة.']:['شفت نار خضرا تطير فوق الماء بالليل! أمي تقول لا تلحقها.']});
@@ -6647,7 +6647,7 @@ const MASOUD=areaNpc('masoud','النوخذة مسعود','lulu',600,262,LK('m',
   linesFn:()=>P.flags.c6boss?['ما شاء الله عليكم! المعبد هدأ والبحر صفى. المرسى مرساكم متى ما بغيتوا.']:P.flags.c6_boat?['السنبوق عند رأس الرصيف. توكلوا على الله، وانتبهوا من الغرقى.']:P.flags.c6_dive?['ما شاء الله! غوص يشرّف.','خذوا السنبوق عند رأس الرصيف، يوديكم المعبد الغارق.']:
     ['أنا مسعود، نوخذة هذا المرسى. المعبد الغارق؟ ما يوصله إلا قارب.','وقاربي ما أعطيه إلا لغوّاص يعرف البحر.','شاركوا في مهرجان الغوص عند الخيمة، واطلعوا بلؤلؤتين على الأقل في جولة وحدة.'],
   onSaid:()=>{if(P.flags.c6_dive&&!P.flags.c6_boat){P.flags.c6_boat=1;SFX.play('quest');notify('صار السنبوق تحت أمركم<small>عند رأس الرصيف شمال المرسى</small>',3.6);}}});
-areaNpc('shaikha','شيخة','lulu',236,420,LK('f',{dress:'#a8322a',dressSh:'#7a2018',scarf:'#2f6b4f',scarfSh:'#235040'}),{shop:'lulu_inn',lines:['حيّاكم في المرسى! غرفنا تطل على البحر.']});
+areaNpc('shaikha','شيخة','lulu',236,420,LK('f',{mdl:'woman_mom',dress:'#a8322a',dressSh:'#7a2018',scarf:'#2f6b4f',scarfSh:'#235040'}),{shop:'lulu_inn',lines:['حيّاكم في المرسى! غرفنا تطل على البحر.']});
 areaNpc('yaqoub','يعقوب','lulu',905,420,LK('m',{robe:'#cdb08a',robeSh:'#a98c66',hw:['#a8322a','#e9c86a','#f3ead8']}),{shop:'lulu_smith',lines:['لؤلؤ؟ أشتريه بأحسن سعر في الساحل. وعندي عتاد من المرجان والعقيق.']});
 areaNpc('ghawas','الغواص سعيّد','lulu',380,540,LK('m',{robe:'#f3ead8',robeSh:'#d6cbb3',head:'kumma',hw:['#f7f3ea','#2f5f8f'],skin:'#8a5a3a'}),{
   linesFn:()=>['سر الغوص في النفَس. لا تطمع، اطلع قبل ما يخلص نفسك.','المحار اللي في القاع أغنى باللؤلؤ، والدانة ما تطلع إلا من العمق.']});
@@ -6819,7 +6819,7 @@ areaNpc('sultan','سلطان الصغير','manjam',540,470,LK('m',{child:true,r
   linesFn:()=>P.flags.c7boss?['أبوي رجع يشتغل في المنجم! وما عاد أحد يخاف من الليل.']:['شفت جنّي غبار يدور مثل الزوبعة! أمي تقول اقرأ وما بيقرّب.']});
 areaNpc('bilal','بلال العامل','manjam',720,300,LK('m',{robe:'#a8916a',robeSh:'#8a7a5a',head:'kumma',hw:['#f7f3ea','#5a4a3a'],skin:'#6a4a32'}),{
   linesFn:()=>['الوحوش في الوادي صارت أقوى من أول. العقارب تلدغ وتسمّم، لا تنسوا العسل.','وعملاق الصخر ما يأثر فيه الضرب، استعملوا سحر الرمل.']});
-areaNpc('nasra','الحكيمة نصرة','abraj',420,320,LK('f',{age:'old',dress:'#2f4f7a',dressSh:'#243c5e',scarf:'#1f1a1e',scarfSh:'#120e12',scarfTrim:'#e9c86a',cane:true}),{
+areaNpc('nasra','الحكيمة نصرة','abraj',420,320,LK('f',{mdl:'woman_mom',age:'old',dress:'#2f4f7a',dressSh:'#243c5e',scarf:'#1f1a1e',scarfSh:'#120e12',scarfTrim:'#e9c86a',cane:true}),{
   linesFn:()=>P.flags.c7boss?['الختم عاد! أشعر به يضيء تحت المدينة.','لكن النجوم تقول إن الغابات في الجنوب الغربي حزينة. للحكاية بقية.']:P.flags.c7_nasra?['باب الدهاليز في المقبرة الكبرى. المفتاح مع الشيخ مرهون عند الحلبة.']:
     ['هذه الأبراج مقابر أجدادنا، بناها أهل هذه الأرض قبل آلاف السنين.','تحت المقبرة الكبرى دهاليز حبس فيها حكماء الأبراج عفريتًا، وختموه بختم من نحاس ونجوم.','حين حفر العمّال في الجبل، انكسر طرف الختم، وخرج الجن.','باب الدهاليز مقفل، ومفتاحه مع الشيخ مرهون. وهو لا يعطيه إلا لمن يفوز في الحلبة.'],
   onSaid:()=>{if(!P.flags.c7_nasra){P.flags.c7_nasra=1;SFX.play('quest');notify('اذهبا إلى الحلبة شمال شرق الساحة<small>الفوز بالحلبة البرونزية يفتح باب الدهاليز</small>',3.8);}}});
@@ -7212,18 +7212,18 @@ areaNpc('musallam','القائد مسلّم','rih',520,372,LK('m',{robe:'#4a5a6a
   linesFn:()=>P.flags.c9boss?['السلام عاد بين المدينتين، ولن ننسى أنكما من أعاده.','مفاتيح الحصن لكما متى أردتما.']:P.flags.c9_war1&&!P.flags.c9_keys?['ما الذي فعلناه؟ كدنا نقتل إخوتنا…','اذهبا إلى المدينة البيضاء. إن قبلت الحاكمة عُليا الصلح، أعطيتكما مفتاح الريح.']:P.flags.c9_musallam?['المعسكر في وسط سهل الرياح شرق الحصن. أوقفا الحرب إن استطعتما.']:
     ['أنا مسلّم، قائد حصن الريح. جيش المدينة البيضاء خرج إلى السهل، وجيشنا خرج لملاقاته.','لا أدري كيف بدأ كل هذا… كأن في صدري غضبًا ليس مني.','إن كنتما حقًّا من أعاد الربيع والبحر والغابة، فاذهبا إلى المعسكر في سهل الرياح، وأوقفا المعركة.'],
   onSaid:()=>{if(!P.flags.c9_musallam){P.flags.c9_musallam=1;SFX.play('quest');notify('فُتح طريق سهل الرياح شرق الحصن<small>المعسكر في وسط السهل</small>',3.6);}}});
-areaNpc('halima','حليمة','rih',236,380,LK('f',{dress:'#4a5a6a',dressSh:'#34404c',scarf:'#a8322a',scarfSh:'#7a2018'}),{shop:'rih_inn',lines:['ادخلوا عن الريح! هنا الدفء والطعام.']});
+areaNpc('halima','حليمة','rih',236,380,LK('f',{mdl:'woman_mom',dress:'#4a5a6a',dressSh:'#34404c',scarf:'#a8322a',scarfSh:'#7a2018'}),{shop:'rih_inn',lines:['ادخلوا عن الريح! هنا الدفء والطعام.']});
 areaNpc('qassab','قصّاب الحصن','rih',805,380,LK('m',{robe:'#5a5a5a',robeSh:'#3f3f3f',head:'kumma',hw:['#f7f3ea','#4a5a6a']}),{shop:'rih_smith',lines:['هذا عتاد الجنود. خذوا منه ما يحميكم.']});
-const ULYA=areaNpc('ulya','الحاكمة عُليا','bayda',600,412,LK('f',{dress:'#efe7d6',dressSh:'#d6cbb3',emb:'#c9a046',emb2:'#ffffff',scarf:'#ffffff',scarfSh:'#e6e0d4',scarfTrim:'#c9a046',sirwal:'#c9a046'}),{
+const ULYA=areaNpc('ulya','الحاكمة عُليا','bayda',600,412,LK('f',{mdl:'woman_mom',dress:'#efe7d6',dressSh:'#d6cbb3',emb:'#c9a046',emb2:'#ffffff',scarf:'#ffffff',scarfSh:'#e6e0d4',scarfTrim:'#c9a046',sirwal:'#c9a046'}),{
   linesFn:()=>P.flags.c9boss?['المدن العشر كلها تتحدث عنكما. هذا تاج صنعه أهلها معًا… هو لكما.','عين الوادي صغيرة، لكنها أنجبت أعظم من رأينا.']:P.flags.c9_keys?['المفتاحان معكما. بوابة القلعة شمال الساحة. ليكن الله معكما.']:P.flags.c9_war2?['مسلّم أرسل مفتاح الريح! وهذا مفتاح البياض.','قلعة الكسوف ظهرت شمال المدينة منذ الحصار. ادخلاها بالمفتاحين، وأنهيا هذا الظلام.']:P.flags.c9_ulya?['الأسوار شمال الساحة. ساعدونا في صد جيش الظلال!']:
     ['أنتما من أوقف المعركة في السهل؟ عيوننا رأتكم.','الحقيقة أن جيشنا لم يكن يريد الحرب. كان هناك من يهمس في آذاننا… سلطان الكسوف.','والآن أرسل جيشًا من الظلال ليحاصر المدينة. إن صمدنا معًا، ربما يصدّق مسلّم أننا لسنا أعداءه.'],
   onSaid:()=>{if(!P.flags.c9_ulya){P.flags.c9_ulya=1;SFX.play('bossIntro');setTimeout(()=>startWar('siege'),300);}
     else if(!P.flags.c9_war2){setTimeout(()=>startWar('siege'),300);}
     else if(!P.flags.c9_keys){P.flags.c9_keys=1;P.inv.windkey=1;P.inv.whitekey=1;SFX.play('itemGet');notify('حصلتم على مفتاح الريح ومفتاح البياض<small>بوابة قلعة الكسوف شمال الساحة</small>',4);$('menuDot').hidden=false;}
     else if(P.flags.c9boss&&!P.flags.c9_reward){P.flags.c9_reward=1;P.money+=20000;SFX.play('fanfare');notify('أهدتكم المدن العشر ٢٠٠٠٠ بيسة<small>والتاج في حقيبتكم</small>',4);}}});
-areaNpc('radiya','رضيّة','bayda',220,390,LK('f',{dress:'#2f5f8f',dressSh:'#244a70',scarf:'#ffffff',scarfSh:'#e6e0d4'}),{shop:'bayda_inn',lines:['حيّاكم في المدينة البيضاء. البيت بيتكم.']});
+areaNpc('radiya','رضيّة','bayda',220,390,LK('f',{mdl:'woman_mom',dress:'#2f5f8f',dressSh:'#244a70',scarf:'#ffffff',scarfSh:'#e6e0d4'}),{shop:'bayda_inn',lines:['حيّاكم في المدينة البيضاء. البيت بيتكم.']});
 areaNpc('sagha','كبير الصاغة','bayda',970,390,LK('m',{robe:'#efe7d6',hw:['#c9a046','#ffffff','#2f5f8f']}),{shop:'bayda_smith',lines:['أرفع عتاد في المدن العشر. من النجوم والشمس والقمر.']});
-areaNpc('jawaher','المربّية جواهر','bayda',440,610,LK('f',{dress:'#5f8a44',dressSh:'#46703a',scarf:'#c9a046',scarfSh:'#a8862e'}),{
+areaNpc('jawaher','المربّية جواهر','bayda',440,610,LK('f',{mdl:'woman_mom',dress:'#5f8a44',dressSh:'#46703a',scarf:'#c9a046',scarfSh:'#a8862e'}),{
   linesFn:()=>['أربّي الوحوش من عشرين سنة. اختاروا اثنين من وحوشكم، وأعطيكم بيضة منهما.','الصغير يأتي أقوى من والديه. وبعض الأزواج المختلفة… تأتي بالعجائب.'],
   onSaid:()=>setTimeout(()=>{if(state==='play')openShop('breed');},150)});
 
@@ -8033,7 +8033,7 @@ LEGENDS.forEach(L=>{
   };}
 
 /* ---------- the storyteller who knows the old seals ---------- */
-areaNpc('rawiya','الراوية نجمة','bayda',770,600,LK('f',{dress:'#2a3266',dressSh:'#1f2550',emb:'#ffe36a',emb2:'#ffffff',scarf:'#141a3a',scarfSh:'#0a0e22',scarfTrim:'#ffe36a',sirwal:'#ffe36a',skin:'#b98a62'}),{
+areaNpc('rawiya','الراوية نجمة','bayda',770,600,LK('f',{mdl:'woman_mom',dress:'#2a3266',dressSh:'#1f2550',emb:'#ffe36a',emb2:'#ffffff',scarf:'#141a3a',scarfSh:'#0a0e22',scarfTrim:'#ffe36a',sirwal:'#ffe36a',skin:'#b98a62'}),{
   linesFn:()=>{
     if(!P.flags.c9boss)return ['أنا نجمة، أروي الحكايات للأطفال في الساحة.','حكايتكما لم تكتمل بعد. عودا إليّ حين ينتهي الكسوف.'];
     if(P.flags.leg_star)return ['صارت حكايتكما أطول حكاية أرويها.','الأطفال يطلبونها كل ليلة: الغول، والتنين، والمارد، والوعل، والظل… وأنتما.'];
@@ -11116,9 +11116,9 @@ async function rigLoad(key){rigMeshopt();
 }
 // one instance in the current scene: the meshes take the game's own lit, painted material
 // how much the light's warm push a painted model takes: the old man's picture is warm already, and with it his skin turns orange
-const RIG_WARM={oldman:0,man_kumma:0,man_massar:0,woman_tripo:0};
+const RIG_WARM={oldman:0,man_kumma:0,man_massar:0,woman_tripo:0,woman_mom:0};
 // and how much of its picture's colour is kept: the game's grading adds colour, and the old man's painted skin is strong already
-const RIG_SAT={oldman:.6,man_kumma:.6,man_massar:.6,woman_tripo:.6};
+const RIG_SAT={oldman:.6,man_kumma:.6,man_massar:.6,woman_tripo:.6,woman_mom:.6};
 function rigDesat(mat,tx,k){
   if(!tx||!tx.readPixels||typeof rgb2hsl!=='function')return;
   const go=px=>{if(!px)return;const sz=tx.getSize(),W=sz.width,H=sz.height,out=new Uint8ClampedArray(px.length);

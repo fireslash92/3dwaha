@@ -11,7 +11,7 @@ const LOOKS={
   saeed:{g:'m',robe:'#cdb08a',robeSh:'#a98c66',tassel:'#7d6243',head:'kumma',hw:['#f7f3ea','#2f7a6d'],hair:'#241a14',beard:'#241a14',skin:'#c88d62'},
   rashid:{g:'m',robe:'#eef1f3',robeSh:'#cbd2d7',tassel:'#9aa6ae',head:'massar',hw:['#2f5f8f','#e9c86a','#f3ead8'],hair:'#2d241e',beard:'#3a2f28',skin:'#c48a5e'},
   hamad:{g:'m',child:true,robe:'#f8f6f0',robeSh:'#dcd8ce',tassel:'#d9534f',head:'kumma',hw:['#ffffff','#c0392b'],hair:'#1f1712',skin:'#d8a274'},
-  mariam:{g:'f',dress:'#2f7d55',dressSh:'#235f40',emb:'#d8443a',emb2:'#f6d36b',scarf:'#e0582f',scarfSh:'#b4401c',scarfDot:'#ffd27a',sirwal:'#d8443a',skin:'#d9a67c'},
+  mariam:{mdl:'woman_mom',g:'f',dress:'#2f7d55',dressSh:'#235f40',emb:'#d8443a',emb2:'#f6d36b',scarf:'#e0582f',scarfSh:'#b4401c',scarfDot:'#ffd27a',sirwal:'#d8443a',skin:'#d9a67c'},
   shamsa:{g:'f',child:true,dress:'#e86a8a',dressSh:'#c24f6e',emb:'#f6c84a',emb2:'#ffffff',scarf:'#f3a83b',scarfSh:'#cf8424',scarfDot:'#fff2c9',sirwal:'#6a3fa0',skin:'#dcaa80'},
   ummsaeed:{g:'f',age:'old',dress:'#5b2f6e',dressSh:'#43215a',emb:'#e2b54a',emb2:'#f7e3a6',scarf:'#231c26',scarfSh:'#140f16',scarfTrim:'#e2b54a',sirwal:'#e2b54a',skin:'#c99068'},
   aisha:{g:'f',dress:'#2f6fa8',dressSh:'#245886',emb:'#f0a33a',emb2:'#ffffff',scarf:'#c43c6a',scarfSh:'#992c51',scarfDot:'#ffd1e0',sirwal:'#f0a33a',skin:'#d9a67c'},

@@ -171,17 +171,17 @@ areaNpc('musallam','القائد مسلّم','rih',520,372,LK('m',{robe:'#4a5a6a
   linesFn:()=>P.flags.c9boss?['السلام عاد بين المدينتين، ولن ننسى أنكما من أعاده.','مفاتيح الحصن لكما متى أردتما.']:P.flags.c9_war1&&!P.flags.c9_keys?['ما الذي فعلناه؟ كدنا نقتل إخوتنا…','اذهبا إلى المدينة البيضاء. إن قبلت الحاكمة عُليا الصلح، أعطيتكما مفتاح الريح.']:P.flags.c9_musallam?['المعسكر في وسط سهل الرياح شرق الحصن. أوقفا الحرب إن استطعتما.']:
     ['أنا مسلّم، قائد حصن الريح. جيش المدينة البيضاء خرج إلى السهل، وجيشنا خرج لملاقاته.','لا أدري كيف بدأ كل هذا… كأن في صدري غضبًا ليس مني.','إن كنتما حقًّا من أعاد الربيع والبحر والغابة، فاذهبا إلى المعسكر في سهل الرياح، وأوقفا المعركة.'],
   onSaid:()=>{if(!P.flags.c9_musallam){P.flags.c9_musallam=1;SFX.play('quest');notify('فُتح طريق سهل الرياح شرق الحصن<small>المعسكر في وسط السهل</small>',3.6);}}});
-areaNpc('halima','حليمة','rih',236,380,LK('f',{dress:'#4a5a6a',dressSh:'#34404c',scarf:'#a8322a',scarfSh:'#7a2018'}),{shop:'rih_inn',lines:['ادخلوا عن الريح! هنا الدفء والطعام.']});
+areaNpc('halima','حليمة','rih',236,380,LK('f',{mdl:'woman_mom',dress:'#4a5a6a',dressSh:'#34404c',scarf:'#a8322a',scarfSh:'#7a2018'}),{shop:'rih_inn',lines:['ادخلوا عن الريح! هنا الدفء والطعام.']});
 areaNpc('qassab','قصّاب الحصن','rih',805,380,LK('m',{robe:'#5a5a5a',robeSh:'#3f3f3f',head:'kumma',hw:['#f7f3ea','#4a5a6a']}),{shop:'rih_smith',lines:['هذا عتاد الجنود. خذوا منه ما يحميكم.']});
-const ULYA=areaNpc('ulya','الحاكمة عُليا','bayda',600,412,LK('f',{dress:'#efe7d6',dressSh:'#d6cbb3',emb:'#c9a046',emb2:'#ffffff',scarf:'#ffffff',scarfSh:'#e6e0d4',scarfTrim:'#c9a046',sirwal:'#c9a046'}),{
+const ULYA=areaNpc('ulya','الحاكمة عُليا','bayda',600,412,LK('f',{mdl:'woman_mom',dress:'#efe7d6',dressSh:'#d6cbb3',emb:'#c9a046',emb2:'#ffffff',scarf:'#ffffff',scarfSh:'#e6e0d4',scarfTrim:'#c9a046',sirwal:'#c9a046'}),{
   linesFn:()=>P.flags.c9boss?['المدن العشر كلها تتحدث عنكما. هذا تاج صنعه أهلها معًا… هو لكما.','عين الوادي صغيرة، لكنها أنجبت أعظم من رأينا.']:P.flags.c9_keys?['المفتاحان معكما. بوابة القلعة شمال الساحة. ليكن الله معكما.']:P.flags.c9_war2?['مسلّم أرسل مفتاح الريح! وهذا مفتاح البياض.','قلعة الكسوف ظهرت شمال المدينة منذ الحصار. ادخلاها بالمفتاحين، وأنهيا هذا الظلام.']:P.flags.c9_ulya?['الأسوار شمال الساحة. ساعدونا في صد جيش الظلال!']:
     ['أنتما من أوقف المعركة في السهل؟ عيوننا رأتكم.','الحقيقة أن جيشنا لم يكن يريد الحرب. كان هناك من يهمس في آذاننا… سلطان الكسوف.','والآن أرسل جيشًا من الظلال ليحاصر المدينة. إن صمدنا معًا، ربما يصدّق مسلّم أننا لسنا أعداءه.'],
   onSaid:()=>{if(!P.flags.c9_ulya){P.flags.c9_ulya=1;SFX.play('bossIntro');setTimeout(()=>startWar('siege'),300);}
     else if(!P.flags.c9_war2){setTimeout(()=>startWar('siege'),300);}
     else if(!P.flags.c9_keys){P.flags.c9_keys=1;P.inv.windkey=1;P.inv.whitekey=1;SFX.play('itemGet');notify('حصلتم على مفتاح الريح ومفتاح البياض<small>بوابة قلعة الكسوف شمال الساحة</small>',4);$('menuDot').hidden=false;}
     else if(P.flags.c9boss&&!P.flags.c9_reward){P.flags.c9_reward=1;P.money+=20000;SFX.play('fanfare');notify('أهدتكم المدن العشر ٢٠٠٠٠ بيسة<small>والتاج في حقيبتكم</small>',4);}}});
-areaNpc('radiya','رضيّة','bayda',220,390,LK('f',{dress:'#2f5f8f',dressSh:'#244a70',scarf:'#ffffff',scarfSh:'#e6e0d4'}),{shop:'bayda_inn',lines:['حيّاكم في المدينة البيضاء. البيت بيتكم.']});
+areaNpc('radiya','رضيّة','bayda',220,390,LK('f',{mdl:'woman_mom',dress:'#2f5f8f',dressSh:'#244a70',scarf:'#ffffff',scarfSh:'#e6e0d4'}),{shop:'bayda_inn',lines:['حيّاكم في المدينة البيضاء. البيت بيتكم.']});
 areaNpc('sagha','كبير الصاغة','bayda',970,390,LK('m',{robe:'#efe7d6',hw:['#c9a046','#ffffff','#2f5f8f']}),{shop:'bayda_smith',lines:['أرفع عتاد في المدن العشر. من النجوم والشمس والقمر.']});
-areaNpc('jawaher','المربّية جواهر','bayda',440,610,LK('f',{dress:'#5f8a44',dressSh:'#46703a',scarf:'#c9a046',scarfSh:'#a8862e'}),{
+areaNpc('jawaher','المربّية جواهر','bayda',440,610,LK('f',{mdl:'woman_mom',dress:'#5f8a44',dressSh:'#46703a',scarf:'#c9a046',scarfSh:'#a8862e'}),{
   linesFn:()=>['أربّي الوحوش من عشرين سنة. اختاروا اثنين من وحوشكم، وأعطيكم بيضة منهما.','الصغير يأتي أقوى من والديه. وبعض الأزواج المختلفة… تأتي بالعجائب.'],
   onSaid:()=>setTimeout(()=>{if(state==='play')openShop('breed');},150)});

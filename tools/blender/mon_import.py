@@ -96,7 +96,30 @@ for f in range(0, 25, 2):
         b.keyframe_insert('location', frame=f); b.keyframe_insert('rotation_euler', frame=f); b.keyframe_insert('scale', frame=f)
 tr = arm.animation_data.nla_tracks.new(); tr.name = 'idle'; tr.strips.new('idle', 0, act); arm.animation_data.action = None
 for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0); b.scale = (1, 1, 1)
-for o in bpy.data.objects: o.select_set(o in (arm, ob))
+# --zone NAME,h0,h1,smin,lmin,x0,x1,z0,z1,ymax (repeatable): faces painted in that hue range and lying in that box become their own mesh T_tex_NAME,
+# which the game recolours from the monster's own NAME colour (the golem's crystals and glowing eyes)
+zparts = []
+for zi, a in enumerate(argv):
+    if a != '--zone': continue
+    f = argv[zi + 1].split(','); nm = f[0]; h0, h1, smin, lmin, x0, x1, z0, z1, ym = map(float, f[1:])
+    import colorsys
+    img = next(n.image for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image); px = img.pixels[:]; IW, IH = img.size; uvd = ob.data.uv_layers[0].data
+    def hls(p):
+        r = g_ = b = 0
+        for l in p.loop_indices:
+            u, v = uvd[l].uv; x = min(IW - 1, max(0, int(u * IW))); y = min(IH - 1, max(0, int(v * IH))); i = (y * IW + x) * 4; r += px[i]; g_ += px[i + 1]; b += px[i + 2]
+        n = len(p.loop_indices); return colorsys.rgb_to_hls(r / n, g_ / n, b / n)
+    sel = set(); acc = [0, 0, 0]
+    for p in ob.data.polygons:
+        h, l, sa = hls(p); c = p.center
+        if h0 <= h <= h1 and sa >= smin and l >= lmin and x0 <= c.x <= x1 and z0 <= c.z <= z1 and abs(c.y) <= ym:
+            sel.add(p.index); acc[0] += h; acc[1] += sa; acc[2] += l
+    if not sel: continue
+    zo = ob.copy(); zo.data = ob.data.copy(); scn.collection.objects.link(zo); zo.name = zo.data.name = 'T_tex_' + nm
+    bm = bmesh.new(); bm.from_mesh(zo.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in sel], context='FACES'); bm.to_mesh(zo.data); bm.free()
+    bm = bmesh.new(); bm.from_mesh(ob.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index in sel], context='FACES'); bm.to_mesh(ob.data); bm.free()
+    zparts.append(zo); print('ZONE', nm, len(sel), [round(v / len(sel), 3) for v in acc])
+for o in bpy.data.objects: o.select_set(o in (arm, ob) or o in zparts)
 bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='NLA_TRACKS',
     export_skins=True, export_yup=True, export_materials='EXPORT', export_image_format='JPEG', export_image_quality=85)
 stats = {'ok': True, 'out': OUT, 'bytes': os.path.getsize(OUT), 'tris': sum(len(p.vertices) - 2 for p in ob.data.polygons), 'span': round(2 * W, 1), 'z': [round(Z0, 1), round(Z1, 1)], 'x': [round(X0, 1), round(X1, 1)]}

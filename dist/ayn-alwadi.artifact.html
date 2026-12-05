@@ -12699,7 +12699,7 @@ const MON_GLB={wolf:'mon_wolf',lizard:'mon_lizard',bat:'mon_bat',scorpion:'mon_s
 // the regional monsters by their body plan: every frog, crab, hornet, glowing mushroom, slime and heron, tinted by its own palette
 const MON_GLB_KIND={frog:'mon_frog',crab:'mon_crab',insect:'mon_hornet',mushroom:'mon_mushroom',blob:'mon_blob',heron:'mon_heron',
   lizard:'mon_lizard',snake:'mon_viper',scorp:'mon_scorpion',spider:'mon_spider',
-  spirit:'mon_spirit',warrior:'mon_warrior',elemental:'mon_golem',
+  spirit:'mon_spirit',warrior:'mon_warrior',elemental:'mon_golem',golem:'mon_golem',   // the fort's boss too
   beast:(o,e)=>/oryx|curl|antler/.test(o.horns||'')||e.type==='gazelle'?null:'mon_wolf',   // every wolf, hound and big cat; the horned ones keep their own build
   flyer:(o,e)=>o.bat||/bat/.test(e.type)?'mon_bat':'mon_bird'};   // hawks, vultures and owls: the painted eagle   // the wolf without horns or frost spikes; bats, and the other flyers as birds
 const MON_GLOW=new Set(['glow','core']);   // parts that give their own light (the spirits)
@@ -12715,11 +12715,14 @@ function monGlowMat(hex){RIG.glows=RIG.glows||{};let m=RIG.glows[hex];if(m&&m.ge
 // so every shade and its contrasts (cream belly on grey fur, dark claws) survive in the new colour
 const MON_TEX_BASE={mon_bird:[.07,.33,.30,[[.09,.18]]],mon_wolf:['rel',.04,.25,.53,[[.10,.18]]],mon_lizard:['rel',.095,.74,.55,[]],mon_scorpion:['rel',.065,.82,.37,[]],
   mon_spider:['rel',.89,.27,.25,[[.96,1],[0,.03]]],mon_viper:['rel',.096,.77,.57,[]],mon_bat:['rel',.854,.45,.34,[[.10,.18]]],
-  mon_spirit:['rel',.11,.85,.58,[],.2]};   // the wisp: its dark eyes (below .2) keep their own darkness in every colour
+  mon_spirit:['rel',.11,.85,.58,[],.2],   // the wisp: its dark eyes (below .2) keep their own darkness in every colour
+  // the golem: brown stone takes the body colour; its crystals and glowing eyes are their own meshes (T_tex_crystal, T_tex_eye), in the crystal and eye-glow colours
+  mon_golem:['rel',.052,.52,.40,[]],mon_golem_crystal:['rel',.499,.517,.588,[]],mon_golem_eye:['rel',.10,.9,.72,[]]};
 // each kind's own build, on top of its colour: [length, height, width]; a family shares one model and differs in proportion
 const MON_SHAPE={snowwolf:[1.04,1,1.12],mistwolf:[1.1,.95,.98],shadowwolf:[1.1,1.06,1.06],warhound:[1.08,.94,1.18],hyena:[.94,.9,1.08],
   leopard:[1.22,.86,.9],frostleopard:[1.22,.86,.9],caracal:[1.02,.94,.9],wildcat:[.92,.86,.9],cavelynx:[1.06,.9,.9],arenalion:[1.12,1.02,1.16],starbeast:[1.06,1.06,1.06],
-  icebat:[1,1,1.12],fallbat:[.96,1.04,1],rockscorp:[1.08,.9,1.18]};
+  icebat:[1,1,1.12],fallbat:[.96,1.04,1],rockscorp:[1.08,.9,1.18],
+  iceguard:[1,1.08,.96],siegegolem:[1.14,.94,1.2],obsidiangiant:[1.06,1.06,1.12],mossgolem:[1.08,.96,1.1],stargolem:[.96,1.08,.96]};
 function rgb2hsl(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;if(mx===mn)return [0,0,l];const d=mx-mn,s=l>.5?d/(2-mx-mn):d/(mx+mn);
   const h=mx===r?((g-b)/d+(g<b?6:0))/6:mx===g?((b-r)/d+2)/6:((r-g)/d+4)/6;return [h,s,l];}
 function hsl2rgb(h,s,l){if(!s)return [l,l,l];const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q,f=t=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p;};return [f(h+1/3),f(h),f(h-1/3)];}
@@ -12742,10 +12745,10 @@ function monTexMat(key,src,p){
   const tx=src&&(src.albedoTexture||src.diffuseTexture),hex=hx(p.body,null)||hx(p.wing,null)||hx(p.glow,'#6b4a34'),id=key+hex;
   RIG.monTex=RIG.monTex||{};let m=RIG.monTex[id];if(m&&m.getScene()===GL.scene)return m;
   m=new BABYLON.StandardMaterial('montex',GL.scene);m.diffuseTexture=tx;m.emissiveTexture=tx;m.diffuseColor=new BABYLON.Color3(.78,.74,.74);m.emissiveColor=new BABYLON.Color3(.22,.21,.22);
-  if(key==='mon_spirit')m.emissiveColor=new BABYLON.Color3(.5,.5,.5);   // a spirit gives its own light
+  if(key==='mon_spirit'||/_eye$/.test(key))m.emissiveColor=new BABYLON.Color3(.5,.5,.5);   // a spirit gives its own light
   m.specularColor=new BABYLON.Color3(.05,.05,.05);m.maxSimultaneousLights=6;if(typeof glToonPlugin==='function')glToonPlugin(m,{toon:.3,rim:.3,floor:.4});   // no warm push: the picture's browns are warm already
   const base=MON_TEX_BASE[key],c=BABYLON.Color3.FromHexString(hex),[h,sat,l]=rgb2hsl(c.r,c.g,c.b);
-  if(base)monRecolor(m,tx,hex,base);   // every region's kind is redrawn in its own colour (this also tames the picture's reds under the game's grading)
+  if(base&&(hx(p.body,null)||hx(p.wing,null)||hx(p.glow,null)||!/^mon_golem_/.test(key)))monRecolor(m,tx,hex,base);   // a golem zone with no colour of its own keeps the picture as painted   // every region's kind is redrawn in its own colour (this also tames the picture's reds under the game's grading)
   return RIG.monTex[id]=m;
 }
 function monFromGlb(e,sp){
@@ -12754,7 +12757,8 @@ function monFromGlb(e,sp){
   // the glTF root's handedness flip turns +X (where the model looks) round; a half turn brings it back to face the party
   const flip=new BABYLON.TransformNode('mflip',sc);flip.parent=lift;flip.rotation.y=Math.PI;const g0=r.rootNodes[0];g0.parent=flip;
   const meshes=g0.getChildMeshes(false);
-  for(const me of meshes){if(/T_tex/.test(me.name)){me.material=monTexMat(key,me.material,sp.p);me.hasVertexAlpha=false;me.receiveShadows=false;glCast(me);me.alwaysSelectAsActiveMesh=true;continue;}
+  for(const me of meshes){if(/T_tex/.test(me.name)){const z=(me.name.match(/T_tex_([a-z]+)/)||[])[1];   // a zone (the golem's crystals, its eyes) in the monster's own colour for it
+      me.material=z?monTexMat(key+'_'+z,me.material,{body:sp.p[{eye:'eyeGlow'}[z]||z]}):monTexMat(key,me.material,sp.p);me.hasVertexAlpha=false;me.receiveShadows=false;glCast(me);me.alwaysSelectAsActiveMesh=true;continue;}
     const g=(me.name.match(/T_([a-z]+)/)||[])[1],col=g&&g!=='fixed'?hx(sp.p[g],null)||MON_TINT_DEFAULT[g]||hx(sp.p.body,null)||hx(sp.p.glow,'#888888'):null;
     me.material=col?(MON_GLOW.has(g)?monGlowMat(col):rigTintMat(col)):(RIG.mat&&RIG.mat.getScene()===sc?RIG.mat:GL.mats.people);me.hasVertexAlpha=false;me.receiveShadows=false;glCast(me);me.alwaysSelectAsActiveMesh=true;}
   for(const g of r.animationGroups){g.start(true,1);g.speedRatio=.9+Math.random()*.2;}
@@ -12767,7 +12771,7 @@ function monFromGlb(e,sp){
   if(sp.kind==='spirit'){const gc=hx(sp.p.glow,'#ffc85a');gm=new BABYLON.StandardMaterial('mglow',sc);gm.emissiveColor=col3(gc);gm.opacityTexture=GL.glowTex;gm.disableLighting=true;gm.alphaMode=BABYLON.Engine.ALPHA_ADD;gm.disableDepthWrite=true;gm.backFaceCulling=false;gm.fogEnabled=false;
     halo=MB().CreatePlane('halo',{size:1},sc);halo.material=gm;halo.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;halo.parent=lift;halo.position.y=42;}
   const anim=halo?(m,t)=>{const pu=.75+.25*Math.sin(t*9);m.halo.scaling.setAll(64*pu);m.halo.visibility=.7*pu;}:null;
-  return {root,lift,anim,halo,gm,faceCam:false,scale:(sp.o.scale||1)*1.1,limbs:[],meshes,glb:r,flip};
+  return {root,lift,anim,halo,gm,faceCam:false,scale:(sp.kind==='golem'?2.7:sp.o.scale||1)*1.1,limbs:[],meshes,glb:r,flip};
 }
 function makeMonster3D(e){
   const sp=monsterSpec(e);if(!sp)return null;
@@ -12806,7 +12810,7 @@ if(m.gm)m.gm.dispose();for(const k of ['eyeMat','sunMat','bladeMat'])if(m[k])m[k
    Same format as the monster plans (facing +X, toward the party). Eyes and inner fire are built as a
    separate glowing part whose colour changes when the boss is enraged.
    ========================================================= */
-Object.assign(CLASSIC,{guardian:['owl',{},{}],serpent:['serpent',{},{}],golem:['golem',{},{}]});
+Object.assign(CLASSIC,{guardian:['owl',{},{}],serpent:['serpent',{},{}],golem:['golem',{body:'#c49a5c'},{}]});   // the golem boss: the painted stone model (made big in monFromGlb), in the fort's sandstone
 const BOSS_HOT={};
 Object.assign(MON3D,{
   owl(p,o,e){

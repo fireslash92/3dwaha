@@ -7,7 +7,7 @@
    Same format as the monster plans (facing +X, toward the party). Eyes and inner fire are built as a
    separate glowing part whose colour changes when the boss is enraged.
    ========================================================= */
-Object.assign(CLASSIC,{guardian:['owl',{},{}],serpent:['serpent',{},{}],golem:['golem',{},{}]});
+Object.assign(CLASSIC,{guardian:['owl',{},{}],serpent:['serpent',{},{}],golem:['golem',{body:'#c49a5c'},{}]});   // the golem boss: the painted stone model (made big in monFromGlb), in the fort's sandstone
 const BOSS_HOT={};
 Object.assign(MON3D,{
   owl(p,o,e){

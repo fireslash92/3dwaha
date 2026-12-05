@@ -109,17 +109,22 @@ if PATCH:
     pn.links.new(pt.outputs['Color'], pb_.inputs['Base Color']); pn.links.new(pt.outputs['Alpha'], pb_.inputs['Alpha']); pb_.inputs['Roughness'].default_value = .8
     try: pm.surface_render_method = 'BLENDED'
     except Exception: pass
-    toW = lambda px, py: ((px / 512) * 14 - 7, 37.5 - (py / 512) * 14)
+    FZ = float(arg('--face-z', 30.5))   # centre of the face window, as given to face_front.py
+    toW = lambda px, py: ((px / 512) * 14 - 7, FZ + 7 - (py / 512) * 14)
     def boxes(spec): return [tuple(map(float, b.split(','))) for b in spec.split(';')]
     for name, spec in (('Blink', arg('--eyes', '40,200,198,345;312,195,472,340')), ('Mouth', arg('--mouth', '205,378,305,435'))):
         wb = [(toW(b[0] - 14, b[3] + 14), toW(b[2] + 14, b[1] - 14)) for b in boxes(spec)]   # (xmin, zmin), (xmax, zmax), with a margin
         bm = bmesh.new(); bm.from_mesh(ob.data); bm.faces.ensure_lookup_table()
-        keep = set(f.index for f in bm.faces if f.calc_center_median().y < -2 and any(a[0] <= f.calc_center_median().x <= b[0] and a[1] <= f.calc_center_median().z <= b[1] for a, b in wb))
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in keep], context='FACES')
+        inbox = lambda p, m=0: any(a[0] - m <= p.x <= b[0] + m and a[1] - m <= p.z <= b[1] + m for a, b in wb)
+        # rough cut (any corner near the box), then split the faces finely and keep those whose centre is inside: coarse meshes have big faces
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not (f.calc_center_median().y < -2 and any(inbox(v.co, 1.5) for v in f.verts))], context='FACES')
+        avg = sum(e.calc_length() for e in bm.edges) / max(1, len(bm.edges)); cuts = max(0, min(3, int(avg / .35)))   # only as fine as needed (~.35 units)
+        if cuts: bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not inbox(f.calc_center_median())], context='FACES')
         for v in bm.verts: v.co.y -= float(arg('--patch-lift', .06))   # straight toward the viewer: split vertices at texture seams stay together, so no cracks open
         uvl = bm.loops.layers.uv.active
         for f in bm.faces:
-            for l in f.loops: l[uvl].uv = (min(1, max(0, (l.vert.co.x + 7) / 14)), min(1, max(0, (l.vert.co.z - 23.5) / 14)))   # inside 0..1, so the packer quantizes them like the body's
+            for l in f.loops: l[uvl].uv = (min(1, max(0, (l.vert.co.x + 7) / 14)), min(1, max(0, (l.vert.co.z - (FZ - 7)) / 14)))   # inside 0..1, so the packer quantizes them like the body's
         me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); po = bpy.data.objects.new(name, me); scn.collection.objects.link(po)
         me.materials.clear(); me.materials.append(pm)
         for g in list(po.vertex_groups): po.vertex_groups.remove(g)

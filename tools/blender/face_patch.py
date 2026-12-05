@@ -43,7 +43,7 @@ def fill_skin(box, pad=8, both=False):
     layer = layer.convert('RGBA'); layer.putalpha(mask); out = Image.alpha_composite(out, layer); dr = ImageDraw.Draw(out)
 for (x0, y0, x1, y1), side in zip(EYES, (-1, 1)):
     lid = tuple(min(255, int(c * 1.0 + 18)) for c in darkest((x0, y0, x1, y0 + (y1 - y0) // 3)))   # a dark brown, not black
-    fill_skin((x0, y0, x1, y1), 16)
+    fill_skin((x0, y0, x1, y1), int(arg('--eye-pad', 16)))
     # the closed lid: a soft curve sagging a little, thick in the middle, with a flick of lashes at the outer corner
     cx = (x0 + x1) / 2; yb = y0 + (y1 - y0) * .58; w = (x1 - x0) * .46
     pts = [(cx + w * t, yb + (1 - t * t) * (y1 - y0) * .1) for t in [i / 30 * 2 - 1 for i in range(31)]]

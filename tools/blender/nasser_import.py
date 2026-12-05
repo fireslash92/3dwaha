@@ -100,6 +100,33 @@ cut = [f for f in bm.faces if any(ARM(dom[v.index]) for v in f.verts) and any(BO
 bmesh.ops.delete(bm, geom=cut, context='FACES_ONLY'); bm.to_mesh(ob.data); bm.free(); print('CUT', len(cut))
 ob.parent = arm; m = ob.modifiers.new('rig', 'ARMATURE'); m.object = arm
 
+# ---------------------------------------------------------------- the face's moving parts: closed eyes (blink) and a closed mouth (talk)
+# two thin copies of the face just in front of it, painted with the patch image (tools/blender/face_patch.py) in a front projection
+PATCH = arg('--face-patch'); EXTRA = []
+if PATCH:
+    pimg = bpy.data.images.load(os.path.abspath(PATCH)); pimg.pack()
+    pm = bpy.data.materials.new('FacePatch'); pn = pm.node_tree; pb_ = pn.nodes['Principled BSDF']; pt = pn.nodes.new('ShaderNodeTexImage'); pt.image = pimg
+    pn.links.new(pt.outputs['Color'], pb_.inputs['Base Color']); pn.links.new(pt.outputs['Alpha'], pb_.inputs['Alpha']); pb_.inputs['Roughness'].default_value = .8
+    try: pm.surface_render_method = 'BLENDED'
+    except Exception: pass
+    toW = lambda px, py: ((px / 512) * 14 - 7, 37.5 - (py / 512) * 14)
+    def boxes(spec): return [tuple(map(float, b.split(','))) for b in spec.split(';')]
+    for name, spec in (('Blink', arg('--eyes', '40,200,198,345;312,195,472,340')), ('Mouth', arg('--mouth', '205,378,305,435'))):
+        wb = [(toW(b[0] - 14, b[3] + 14), toW(b[2] + 14, b[1] - 14)) for b in boxes(spec)]   # (xmin, zmin), (xmax, zmax), with a margin
+        bm = bmesh.new(); bm.from_mesh(ob.data); bm.faces.ensure_lookup_table()
+        keep = set(f.index for f in bm.faces if f.normal.y < -.3 and any(a[0] <= f.calc_center_median().x <= b[0] and a[1] <= f.calc_center_median().z <= b[1] for a, b in wb))
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in keep], context='FACES')
+        for v in bm.verts: v.co += v.normal * .06
+        uvl = bm.loops.layers.uv.active
+        for f in bm.faces:
+            for l in f.loops: l[uvl].uv = ((l.vert.co.x + 7) / 14, (l.vert.co.z - 23.5) / 14)
+        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); po = bpy.data.objects.new(name, me); scn.collection.objects.link(po)
+        me.materials.clear(); me.materials.append(pm)
+        for g in list(po.vertex_groups): po.vertex_groups.remove(g)
+        po.vertex_groups.new(name='head').add([v.index for v in me.vertices], 1.0, 'REPLACE')
+        po.parent = arm; mm = po.modifiers.new('rig', 'ARMATURE'); mm.object = arm; EXTRA.append(po)
+    print('PATCH', [(o.name, len(o.data.polygons)) for o in EXTRA])
+
 # ---------------------------------------------------------------- idle and walk, the same clips as the built hero
 arm.animation_data_create(); pb = arm.pose.bones
 for b in pb: b.rotation_mode = 'XYZ'
@@ -130,7 +157,7 @@ arm.animation_data.action = None
 for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0)
 
 # ---------------------------------------------------------------- export
-for o in bpy.data.objects: o.select_set(o in (arm, ob))
+for o in bpy.data.objects: o.select_set(o in (arm, ob) or o in EXTRA)
 bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='NLA_TRACKS',
     export_skins=True, export_yup=True, export_materials='EXPORT', export_image_format='JPEG', export_image_quality=85)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import glb_pack; glb_pack.pack(os.path.abspath(OUT))

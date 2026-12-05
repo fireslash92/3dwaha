@@ -44,7 +44,13 @@ function rigMake(key,look){
     const k=new BABYLON.StandardMaterial('nasserskin',GL.scene);k.specularColor=new BABYLON.Color3(.04,.035,.03);k.specularPower=10;k.maxSimultaneousLights=6;k.emissiveColor=new BABYLON.Color3(.16,.12,.1);   // light peach skin, as in the reference
     if(typeof glToonPlugin==='function')glToonPlugin(k,{toon:.15,rim:.4,floor:.76,warm:1});RIG.skinMat=k;}
   let face=null,faceTex=null;
+  let blinkM=null,mouthM=null;
   for(const m of meshes){
+    // the moving parts of a textured face: closed eyes and a closed mouth, shown over the face picture
+    if(/(Blink|Mouth)$/.test(m.name)){const src=m.material,tx=src&&(src.albedoTexture||src.diffuseTexture);const fm=new BABYLON.StandardMaterial('rigpatch',GL.scene);
+      fm.diffuseTexture=tx;fm.emissiveTexture=tx;if(tx)tx.hasAlpha=true;fm.useAlphaFromDiffuseTexture=true;fm.emissiveColor=new BABYLON.Color3(.42,.42,.42);fm.diffuseColor=new BABYLON.Color3(.72,.72,.72);fm.specularColor=BABYLON.Color3.Black();
+      fm.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;fm.zOffset=-2;if(typeof glToonPlugin==='function')glToonPlugin(fm,{toon:.3,rim:.35,floor:.55,warm:1});
+      m.material=fm;m.hasVertexAlpha=false;m.__noAO=true;rigNoAO();m.isVisible=false;if(/Blink$/.test(m.name))blinkM=m;else mouthM=m;continue;}
     if(/Face/.test(m.name)){
       // the painted face: its own material over the head, with the picture's transparency; four frames in a 2x2 sheet
       const src=m.material,tx=src&&(src.albedoTexture||src.diffuseTexture);faceTex=tx;
@@ -72,7 +78,7 @@ function rigMake(key,look){
     rest[n]={q:(t.rotationQuaternion||BABYLON.Quaternion.FromEulerVector(t.rotation)).clone(),X:ax(V3(1,0,0)),Y:ax(V3(0,1,0)),Z:ax(V3(0,0,1))};}
   // which bones the clips move: those get the bend on top of this frame's animated pose, the rest on top of their rest pose
   const animated=new Set();for(const g of r.animationGroups)for(const ta of g.targetedAnimations)if(ta.target&&ta.target.name)animated.add(ta.target.name.replace(/^nasser_/,''));
-  const I={root,meshes,nodes,anim,face,faceTex,rest,animated,bend:{},cl:{f:{hem:{rotation:{x:0,y:0,z:0}},hem2:{rotation:{x:0,y:0,z:0}},tassel:{rotation:{x:0,y:0,z:0}},yaw:0}},walkW:0,blinkAt:2,talk:0,yaw:0,scene:GL.scene,key};
+  const I={root,meshes,nodes,anim,face,faceTex,blinkM,mouthM,rest,animated,bend:{},cl:{f:{hem:{rotation:{x:0,y:0,z:0}},hem2:{rotation:{x:0,y:0,z:0}},tassel:{rotation:{x:0,y:0,z:0}},yaw:0}},walkW:0,blinkAt:2,talk:0,yaw:0,scene:GL.scene,key};
   I.obs=GL.scene.onAfterAnimationsObservable.add(()=>rigApply(I));
   return I;
 }
@@ -103,6 +109,8 @@ function rigDrive(I,o){
   for(const k of ['F','B','L','R']){rigBend(I,'skirt'+k+'1',hx*1.2*c,0,hz*1.2*c);rigBend(I,'skirt'+k+'2',(lx-hx)*1.3*c,0,(lz-hz)*1.3*c);}
   rigBend(I,'furakha',f.tassel.rotation.x*1.4,0,0);
   const t=o.t;
+  if(I.blinkM||I.mouthM){if(t>I.blinkAt+.14)I.blinkAt=t+2+Math.random()*3.5;const blink=o.shut||t>I.blinkAt,open=o.mouth||(o.talking&&Math.sin(t*15)*Math.sin(t*6.1)>.2);
+    if(I.blinkM)I.blinkM.isVisible=RIG.frame?!!RIG.frame[0]:blink;if(I.mouthM)I.mouthM.isVisible=RIG.frame?!!RIG.frame[1]:(o.talking&&!open);}
   if(I.faceTex){if(t>I.blinkAt+.14)I.blinkAt=t+2+Math.random()*3.5;const blink=o.shut||t>I.blinkAt,open=o.mouth||(o.talking&&Math.sin(t*15)*Math.sin(t*6.1)>.2);
     I.faceTex.uOffset=blink?.5:0;I.faceTex.vOffset=open?(RIG.talkV??-.5):0;
     if(RIG.frame)[I.faceTex.uOffset,I.faceTex.vOffset]=RIG.frame;}

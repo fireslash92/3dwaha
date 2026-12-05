@@ -105,7 +105,8 @@ SPLIT = []
 def split(name, test, bone_):
     global ob
     bm = bmesh.new(); bm.from_mesh(ob.data); bm.faces.ensure_lookup_table()
-    sel = [f.index for f in bm.faces if test(f.calc_center_median())]; bm.free()
+    uvl = bm.loops.layers.uv.active
+    sel = [f.index for f in bm.faces if test(f.calc_center_median(), f, uvl)]; bm.free()
     if not sel: return
     part = ob.copy(); part.data = ob.data.copy(); scn.collection.objects.link(part); part.name = part.data.name = name
     for o_, keep in ((part, True), (ob, False)):
@@ -116,10 +117,33 @@ def split(name, test, bone_):
         part.vertex_groups.new(name=bone_).add([v.index for v in part.data.vertices], 1.0, 'REPLACE')
     part.parent = arm; SPLIT.append(part); print('SPLIT', name, len(part.data.polygons))
 if arg('--cane'):
-    cx0, cx1, cy0, cy1, cz = map(float, arg('--cane').split(',')); split('Cane', lambda c: cx0 <= c.x <= cx1 and cy0 <= c.y <= cy1 and c.z <= cz, 'hips')
+    cx0, cx1, cy0, cy1, cz = map(float, arg('--cane').split(',')); split('Cane', lambda c, *_: cx0 <= c.x <= cx1 and cy0 <= c.y <= cy1 and c.z <= cz, 'hips')
 if arg('--hat'):
     hv = [float(v) for v in arg('--hat').split(',')]; hz, slope = hv[0], (hv[1] if len(hv) > 1 else 0)   # z at the middle, and how much it drops toward the back (a hat sits tilted)
-    split('Hat', lambda c: c.z >= hz - slope * c.y, 'head')
+    split('Hat', lambda c, *_: c.z >= hz - slope * c.y, 'head')
+# --hat-white zmin: a white cap fused to the head (a kumma): above zmin, the faces whose picture is white or grey are the cap.
+# --robe-white zmax: the same below zmax, for a white dishdasha the game redraws in each man's colour (its own skin weights kept)
+if arg('--hat-white') or arg('--robe-white'):
+    import numpy as np
+    img = next(n.image for m_ in ob.data.materials if m_ and m_.use_nodes for n in m_.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image)
+    IW, IH = img.size; PX = np.empty(IW * IH * 4, dtype=np.float32); img.pixels.foreach_get(PX); PX = PX.reshape(IH, IW, 4)
+    def isw(u, v):
+        p = PX[min(IH - 1, max(0, int(v * IH))), min(IW - 1, max(0, int(u * IW)))]
+        r, g, b = p[:3]; return max(r, g, b) > .35 and max(r, g, b) - min(r, g, b) < .12   # white or the grey of its embroidery (little colour, by chroma: HLS saturation runs high near white): not the orange skin, not the black hair
+    def votes(f, uvl):   # the corners and the middle: how many of them are white
+        uv = [l[uvl].uv for l in f.loops]; n = len(uv)
+        return sum(isw(*q) for q in uv) + isw(sum(q[0] for q in uv) / n, sum(q[1] for q in uv) / n), n + 1
+    def white_split(name, z0, z1, bone_):
+        # the triangles on the white part's edge are half skin, half white: cut them small first, so the split follows the picture's edge
+        for _ in range(2):
+            bm = bmesh.new(); bm.from_mesh(ob.data); uvl = bm.loops.layers.uv.active
+            mixed = [f for f in bm.faces if z0 - 1 <= f.calc_center_median().z <= z1 + 1 and 0 < votes(f, uvl)[0] < votes(f, uvl)[1]]
+            edges = list({e for f in mixed for e in f.edges})
+            if edges: bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, use_grid_fill=True)
+            bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.to_mesh(ob.data); bm.free(); print('EDGE', name, len(mixed))
+        split(name, lambda c, f, uvl: z0 <= c.z <= z1 and votes(f, uvl)[0] * 2 > votes(f, uvl)[1], bone_)
+    if arg('--hat-white'): white_split('Hat', float(arg('--hat-white')), 1e9, 'head')
+    if arg('--robe-white'): white_split('Robe', -1e9, float(arg('--robe-white')), None)
 
 # ---------------------------------------------------------------- the face's moving parts: closed eyes (blink) and a closed mouth (talk)
 # two thin copies of the face just in front of it, painted with the patch image (tools/blender/face_patch.py) in a front projection

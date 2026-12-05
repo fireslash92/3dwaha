@@ -173,14 +173,19 @@ function winged(p,o,beak){
 // the six most common monsters made in Blender (tools/blender/monsters.py): one smooth body with a skeleton and an idle clip,
 // its parts named T_<group> and tinted from the monster's own colours; the shape-built version stays as the fallback
 const MON_GLB={wolf:'mon_wolf',lizard:'mon_lizard',bat:'mon_bat',scorpion:'mon_scorpion',viper:'mon_viper',spider:'mon_spider'};
-function monPreload(){if(MON_GLB.done||typeof rigReady!=='function'||!GL.ok)return;MON_GLB.done=1;for(const k in MON_GLB)if(typeof MON_GLB[k]==='string')rigReady(MON_GLB[k]);}
+// the regional monsters by their body plan: every frog, crab, hornet, glowing mushroom, slime and heron, tinted by its own palette
+const MON_GLB_KIND={frog:'mon_frog',crab:'mon_crab',insect:'mon_hornet',mushroom:'mon_mushroom',blob:'mon_blob',heron:'mon_heron',
+  lizard:'mon_lizard',snake:'mon_viper',scorp:'mon_scorpion',spider:'mon_spider',
+  beast:o=>!o.horns&&!o.frost?'mon_wolf':null,flyer:o=>o.bat?'mon_bat':null};   // the wolf without horns or frost spikes, the bat but not the birds
+const MON_TINT_DEFAULT={eye:'#e0a830',stalk:'#e6f0e8'};
+function monPreload(){if(MON_GLB.done||typeof rigReady!=='function'||!GL.ok)return;MON_GLB.done=1;for(const k in MON_GLB)if(typeof MON_GLB[k]==='string')rigReady(MON_GLB[k]);for(const k in MON_GLB_KIND)if(typeof MON_GLB_KIND[k]==='string')rigReady(MON_GLB_KIND[k]);}
 function monFromGlb(e,sp){
-  const key=MON_GLB[e.type];if(!key||!sp||sp.key!==e.type||typeof rigReady!=='function'||!rigReady(key))return null;
+  const kk=sp&&MON_GLB_KIND[sp.kind],key=sp&&(sp.key===e.type&&MON_GLB[e.type]?MON_GLB[e.type]:typeof kk==='function'?kk(sp.o||{}):kk);if(!key||typeof rigReady!=='function'||!rigReady(key))return null;
   const sc=GL.scene,r=RIG.cs[key].instantiateModelsToScene(n=>'mon_'+n,false),root=new BABYLON.TransformNode('mon',sc),lift=new BABYLON.TransformNode('ml',sc);lift.parent=root;
   // the glTF root's handedness flip turns +X (where the model looks) round; a half turn brings it back to face the party
   const flip=new BABYLON.TransformNode('mflip',sc);flip.parent=lift;flip.rotation.y=Math.PI;const g0=r.rootNodes[0];g0.parent=flip;
   const meshes=g0.getChildMeshes(false);
-  for(const me of meshes){const g=(me.name.match(/T_([a-z]+)/)||[])[1],col=g&&g!=='fixed'?hx(sp.p[g],null)||hx(sp.p.body,'#888888'):null;
+  for(const me of meshes){const g=(me.name.match(/T_([a-z]+)/)||[])[1],col=g&&g!=='fixed'?hx(sp.p[g],null)||MON_TINT_DEFAULT[g]||hx(sp.p.body,null)||hx(sp.p.glow,'#888888'):null;
     me.material=col?rigTintMat(col):(RIG.mat&&RIG.mat.getScene()===sc?RIG.mat:GL.mats.people);me.hasVertexAlpha=false;me.receiveShadows=false;glCast(me);me.alwaysSelectAsActiveMesh=true;}
   for(const g of r.animationGroups){g.start(true,1);g.speedRatio=.9+Math.random()*.2;}
   return {root,lift,anim:null,faceCam:false,scale:(sp.o.scale||1)*1.1,limbs:[],meshes,glb:r,flip};

@@ -1,6 +1,6 @@
 # الوحوش الستة الأكثر ظهورًا، مبنية بالكود في Blender 5.3 بجسم واحد ناعم وهيكل عظمي وحركة وقوف:
 #   blender -b --factory-startup --python-exit-code 1 -P tools/blender/monsters.py -- --who wolf --out assets/models/mon_wolf.glb [--preview DIR]
-#   --who: wolf, lizard, bat, scorpion, viper, spider
+#   --who: wolf, lizard, bat, scorpion, viper, spider, frog, crab, hornet, mushroom, blob, heron
 # الجسم كتل بيضاوية متداخلة تُدمج بإعادة شبكة الفوكسل (voxel remesh) ثم تُنعَّم وتُخفَّف، فيصير جلدًا واحدًا بلا فواصل.
 # كل جزء شبكة لحاله اسمها T_<المجموعة> (body, dark, belly, light, eye, wing, sting)، بظل رمادي فقط، واللعبة تلوّنه من ألوان
 # الوحش في منطقته؛ وما لونه ثابت (بياض العين، البؤبؤ، اللمعة، اللسان) اسمه T_fixed.
@@ -26,7 +26,13 @@ SAMPLE = {'wolf': {'body': '#8a817a', 'dark': '#5e5752', 'belly': '#b8b0a6', 'ey
           'bat': {'body': '#4a2f5a', 'wing': '#5d3c6e', 'belly': '#5d3c6e', 'eye': '#ffd04a', 'dark': '#2f1e3a'},
           'scorpion': {'body': '#a8703a', 'dark': '#6b4420', 'light': '#c9955a', 'sting': '#3a2410'},
           'viper': {'body': '#c9a86a', 'dark': '#8a6a3a', 'belly': '#e6d2a4'},
-          'spider': {'body': '#3a2e3a', 'dark': '#221a24', 'light': '#5a465c', 'eye': '#e0483a'}}[WHO]
+          'spider': {'body': '#3a2e3a', 'dark': '#221a24', 'light': '#5a465c', 'eye': '#e0483a'},
+          'frog': {'body': '#4f8a3a', 'light': '#8ac46a', 'dark': '#2f5a26', 'eye': '#e0a830'},
+          'crab': {'body': '#c9694a', 'dark': '#8a3f2a', 'light': '#e69a7a'},
+          'hornet': {'body': '#e9b33c', 'dark': '#2a2018'},
+          'mushroom': {'glow': '#5adca0', 'core': '#c8ffe6', 'eye': '#0a2a1a'},
+          'blob': {'body': '#6aa870', 'light': '#b8e0b0', 'dark': '#4a7a50', 'eye': '#e0a830'},
+          'heron': {'body': '#c9d1d6', 'wing': '#8a9aa6', 'dark': '#4a5a66', 'beak': '#e9a23a', 'eye': '#ffcc33'}}[WHO]
 
 # ---------------------------------------------------------------- the toolkit
 BLOBS = []        # (centre, radii, group, rotation matrix): the soft body
@@ -71,6 +77,10 @@ def paint(ob, col):
     c = lin(col) if col else (1, 1, 1, 1)
     for v in ob.data.vertices: a.data[v.index].color = c
 def part(bm, g, color=None): ob = mesh_obj('p', bm); paint(ob, color); PARTS.append((ob, g, color)); return ob
+def mouth_on(c, r, a0, a1, z, col, rad=.5, n=9):
+    """a mouth line lying on an ellipsoid's surface: from angle a0 to a1 round the front, at height offset z (in the ellipsoid's own units)"""
+    pts = [ell_point(c, r, (math.cos(R(a)), math.sin(R(a)), z)) for a in [a0 + (a1 - a0) * i / (n - 1) for i in range(n)]]
+    part(tubepath(pts, [rad * .8] + [rad] * (n - 2) + [rad * .8], 8), 'fixed', col)
 def eye(c, r, iris_g='eye', white=True, look=(1, 0, 0)):
     """an anime eye: white, coloured iris, dark pupil and a white glint, facing `look`"""
     c, L = Vector(c), Vector(look).normalized()
@@ -184,6 +194,86 @@ if WHO == 'viper':
     def IDLE(pb, f):
         k = math.sin(f / 48 * 2 * math.pi); pb['neck1'].rotation_euler.x = R(6) * math.sin(f / 48 * 2 * math.pi + .5); pb['neck2'].rotation_euler.x = R(-8) * k
         pb['neck2'].rotation_euler.y = R(4) * k; pb['head'].rotation_euler.z = R(8) * math.sin(f / 24 * 2 * math.pi)
+if WHO == 'frog':
+    blob((0, 0, 13), (17, 15, 11)); blob((7, 0, 9), (12, 12, 6.5), 'light'); blob((10, 0, 19), (11, 13, 8))
+    for s in (-1, 1):
+        blob((11, s * 7, 26), (6.5, 6, 6))                                                   # the eye bumps on top of the head
+        eye((14.6, s * 7.4, 27.6), 4.0, white=True, look=(.75, s * .35, .3))
+        chain([(-6, s * 10, 9), (-12, s * 15, 6), (-4, s * 15, 2.4)], 5.5, 3.6)              # the big folded back legs
+        blob((2, s * 15, 1.3), (6.5, 3.6, 1.3), 'dark')
+        chain([(10, s * 8, 8), (14, s * 10, 3)], 2.8, 2.2); blob((16, s * 10.5, 1.2), (4, 3.2, 1.2), 'dark')
+    for i in range(6): blob((-8 + i * 4.4, (-1) ** i * 5.5, 22 - (i % 3)), (2.6, 2.6, 1.6), 'dark')   # spots on the back
+    mouth_on((10, 0, 19), (11.3, 13.3, 8.3), -55, 55, -.45, '#3a1a14', .55)   # the wide mouth, round the front of the head
+    bone('root', (0, 0, 0), (0, 0, 4)); bone('body', (-10, 0, 12), (12, 0, 14), 'root'); bone('head', (6, 0, 18), (20, 0, 22), 'body')
+    bone('legL', (-6, 10, 9), (-4, 15, 2), 'body'); bone('legR', (-6, -10, 9), (-4, -15, 2), 'body')
+    def IDLE(pb, f):
+        k = math.sin(f / 48 * 2 * math.pi); pb['body'].scale = (1, 1 + .04 * k, 1 + .07 * max(0, math.sin(f / 12 * 2 * math.pi)))   # breathing, the throat pulsing
+        pb['head'].rotation_euler.y = R(-3) * k
+if WHO == 'crab':
+    blob((0, 0, 15), (17, 21, 9)); blob((-2, 0, 21), (11, 13, 3.5), 'light')
+    for s in (-1, 1):
+        chain([(12, s * 4, 22), (14, s * 5, 28)], 1.1, 1.0, 'dark'); eye((14, s * 5, 30.5), 2.4, white=False, look=(1, s * .3, .2))   # eyes on stalks
+        chain([(10, s * 14, 15), (16, s * 20, 20), (24, s * 22, 22)], 3.2, 3.4)
+        blob((30, s * 22, 22), (8.5, 6, 6.5))                                                 # the big claw
+        part(cone((34, s * 22, 25), (42, s * 21, 25.5), 3.0, .2, 10), 'dark'); part(cone((34, s * 22, 19.5), (41, s * 21, 18.5), 2.6, .2, 10), 'dark')
+        for i in range(3):
+            x = -8 + i * 7; part(tubepath([(x, s * 18, 12), (x - 2, s * 27, 14), (x - 4, s * 31, 1)], [1.8, 1.4, .5], 8), 'dark')
+    bone('root', (0, 0, 0), (0, 0, 4)); bone('body', (-12, 0, 15), (12, 0, 15), 'root')
+    bone('claw.L', (10, 14, 15), (40, 22, 22), 'body'); bone('claw.R', (10, -14, 15), (40, -22, 22), 'body')
+    def IDLE(pb, f):
+        c = math.sin(f / 16 * 2 * math.pi); pb['claw.L'].rotation_euler.y = R(10) * c; pb['claw.R'].rotation_euler.y = R(10) * -c
+        pb['body'].location.z = .5 * abs(math.sin(f / 24 * 2 * math.pi))
+if WHO == 'hornet':
+    Z = 42
+    blob((-12, 0, Z), (13, 9, 9)); blob((4, 0, Z + 2), (7, 6.2, 6.2), 'dark'); blob((13, 0, Z + 4), (6.5, 6, 6.2))   # abdomen, thorax, head
+    for i, x in enumerate((-7, -13, -19)): blob((x, 0, Z), (2.2, 9.3, 9.3), 'dark')                                  # the stripes
+    part(cone((-24, 0, Z - 1), (-31, 0, Z - 3), 2.6, .1, 10), 'dark')                                                 # the sting
+    for s in (-1, 1):
+        eye((16.4, s * 3.6, Z + 6), 2.6, white=False, look=(.8, s * .5, .2))
+        part(tubepath([(15, s * 2, Z + 9), (17, s * 4, Z + 14), (20, s * 6, Z + 15)], [.45, .4, .3], 6), 'dark')           # antennae
+        for i in range(3): part(tubepath([(2 + i * 3, s * 4, Z - 2), (3 + i * 3, s * 8, Z - 8), (1 + i * 3, s * 9, Z - 14)], [.7, .6, .3], 6), 'dark')
+        bm = sphere((-2, s * 13, Z + 7), 1, (11, 12, 1.2), 16, 8); w = mesh_obj('w', bm); paint(w, '#dfeaf2'); PARTS.append((w, 'fixed', '#dfeaf2'))   # wings
+    bone('root', (0, 0, 0), (0, 0, 4)); bone('body', (-20, 0, Z), (16, 0, Z + 4), 'root')
+    bone('wing.L', (-2, 3, Z + 6), (-2, 24, Z + 8), 'body'); bone('wing.R', (-2, -3, Z + 6), (-2, -24, Z + 8), 'body')
+    def IDLE(pb, f):
+        w = math.sin(f / 3 * 2 * math.pi); pb['wing.L'].rotation_euler.x = R(30) * w; pb['wing.R'].rotation_euler.x = -R(30) * w
+        pb['body'].location.z = 2.5 * math.sin(f / 24 * 2 * math.pi)
+if WHO == 'mushroom':
+    blob((0, 0, 11), (10, 10, 11.5), 'stalk'); blob((0, 0, 2), (12.5, 12.5, 3), 'stalk')
+    blob((0, 0, 28), (23, 23, 10.5), 'glow'); blob((0, 0, 21.5), (19, 19, 3), 'core')       # the cap, and its pale gills
+    for (x, y, z, r) in ((-6, 9, 35, 3.6), (8, -7, 36, 3.2), (6, 11, 32.6, 2.8), (-10, -6, 34, 3.0), (2, 0, 38, 3.2), (14, 4, 31, 2.6), (-15, 3, 30.6, 2.6)):
+        part(sphere((x, y, z), r, (1, 1, .55), 14, 8), 'core')                                  # glowing spots
+    for s in (-1, 1): eye((8.2, s * 3.6, 13.4), 2.6, iris_g='eye', look=(1, s * .2, .1))
+    part(tubepath([(9.4, -2.2, 9), (10.3, 0, 8.4), (9.4, 2.2, 9)], [.4, .45, .4], 8), 'fixed', '#2a4a3a')                   # a small smile
+    for (x, y, sc) in ((-17, 10, .55), (16, -12, .45)):                                       # two small ones at its feet
+        blob((x, y, 5 * sc), (5 * sc, 5 * sc, 6 * sc), 'stalk'); blob((x, y, 12 * sc), (12 * sc, 12 * sc, 6 * sc), 'glow')
+    bone('root', (0, 0, 0), (0, 0, 4)); bone('body', (0, 0, 2), (0, 0, 20), 'root'); bone('cap', (0, 0, 20), (0, 0, 38), 'body')
+    def IDLE(pb, f):
+        k = math.sin(f / 48 * 2 * math.pi); pb['cap'].rotation_euler.x = R(4) * k; pb['cap'].rotation_euler.y = R(3) * math.sin(f / 48 * 2 * math.pi + 1.2)
+        pb['body'].scale = (1 + .03 * k, 1 + .03 * k, 1 - .03 * k)
+if WHO == 'blob':
+    blob((0, 0, 17), (24, 22, 17)); blob((0, 0, 4), (27, 25, 5), 'dark'); blob((-6, -8, 29), (7, 5, 3.5), 'light')   # a soft dome, a wide wet base, a shine
+    for (x, y, z) in ((-14, 12, 18), (-4, 16, 9), (6, -14, 12)): blob((x, y, z), (2.4, 2.4, 2.4), 'light')          # bubbles inside
+    for s in (-1, 1): eye((19, s * 7.5, 21), 5.0, look=(1, s * .2, .05))
+    mouth_on((0, 0, 17), (24.3, 22.3, 17.3), -14, 14, -.3, '#2a3a24', .6)
+    bone('root', (0, 0, 0), (0, 0, 4)); bone('body', (0, 0, 2), (0, 0, 22), 'root'); bone('top', (0, 0, 22), (0, 0, 34), 'body')
+    def IDLE(pb, f):
+        k = math.sin(f / 24 * 2 * math.pi); pb['body'].scale = (1 + .05 * k, 1 + .05 * k, 1 - .06 * k); pb['top'].rotation_euler.x = R(4) * math.sin(f / 24 * 2 * math.pi + 1)
+if WHO == 'heron':
+    blob((-4, 0, 50), (16, 8.5, 9.5)); blob((-6, 0, 51), (13, 9.2, 7), 'wing'); blob((-20, 0, 49), (7, 4.5, 3), 'wing')   # body, folded wings, tail
+    chain([(8, 0, 56), (11, 0, 64), (10, 0, 72), (13, 0, 79)], 3.4, 2.6)                       # the S of the neck
+    blob((15, 0, 81), (6, 4.8, 4.8))
+    part(cone((20, 0, 80.5), (34, 0, 79), 2.4, .15, 12), 'beak')
+    part(tubepath([(13, 0, 85), (6, 0, 88), (1, 0, 87)], [1.0, .7, .2], 8), 'dark')            # the crest plume
+    for s in (-1, 1):
+        eye((17.4, s * 3.8, 82.4), 1.8, look=(.6, s * .8, .1))
+        part(tubepath([(-2, s * 3.2, 43), (-1, s * 3.6, 24), (-2, s * 3.6, 22), (-1, s * 3.6, 1)], [1.0, .9, 1.1, .8], 8), 'dark')   # long legs, a knee
+        for a in (-40, 0, 40): part(cone((-1, s * 3.6, .5), (-1 + 7 * math.cos(R(a)), s * 3.6 + 7 * math.sin(R(a)), .4), .5, .1, 6), 'dark')
+    bone('root', (0, 0, 0), (0, 0, 4)); bone('body', (-10, 0, 48), (6, 0, 52), 'root'); bone('neck', (8, 0, 56), (11, 0, 72), 'body'); bone('head', (11, 0, 72), (32, 0, 80), 'neck')
+    bone('legs', (0, 0, 44), (0, 0, 1), 'root')
+    def IDLE(pb, f):
+        k = math.sin(f / 48 * 2 * math.pi); pb['body'].location.z = .5 * k; pb['neck'].rotation_euler.y = R(4) * k
+        pb['head'].rotation_euler.z = R(10) * math.sin(f / 24 * 2 * math.pi) * (1 if (f // 24) % 2 else 0)
 if WHO == 'spider':
     blob((-12, 0, 19), (15, 14, 12.5)); blob((-14, 0, 25), (8, 7, 4), 'light'); blob((10, 0, 15.5), (10.5, 9, 7.5)); blob((-26, 0, 17), (4, 4, 4), 'dark')
     for s in (-1, 1):
@@ -210,7 +300,7 @@ size = max((max(r) for c, r, g, rot in BLOBS)) / 14
 body.data.remesh_voxel_size = max(.45, min(.85, size)); body.data.remesh_voxel_adaptivity = 0
 bpy.context.view_layer.objects.active = body; body.select_set(True); bpy.ops.object.voxel_remesh()
 sm = body.modifiers.new('sm', 'CORRECTIVE_SMOOTH'); sm.iterations = 6; sm.smooth_type = 'LENGTH_WEIGHTED'; sm.use_only_smooth = True; bpy.ops.object.modifier_apply(modifier='sm')
-TARGET = {'wolf': 3400, 'lizard': 2800, 'bat': 2200, 'scorpion': 2800, 'viper': 2600, 'spider': 2400}[WHO]
+TARGET = {'wolf': 3400, 'lizard': 2800, 'bat': 2200, 'scorpion': 2800, 'viper': 2600, 'spider': 2400, 'frog': 2600, 'crab': 2600, 'hornet': 2000, 'mushroom': 2400, 'blob': 2000, 'heron': 2200}[WHO]
 dec = body.modifiers.new('dec', 'DECIMATE'); dec.ratio = min(1, TARGET / max(1, len(body.data.polygons) * 2)); bpy.ops.object.modifier_apply(modifier='dec')
 for p in body.data.polygons: p.use_smooth = True
 # each face takes the group of the blob it lies most inside (by the blob's own scaled distance)
@@ -270,11 +360,11 @@ arm.animation_data_create(); pb = arm.pose.bones
 for b in pb: b.rotation_mode = 'XYZ'
 act = bpy.data.actions.new('idle'); arm.animation_data.action = act
 for f in range(0, 49, 3):
-    for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0)
+    for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0); b.scale = (1, 1, 1)
     IDLE(pb, f)
-    for b in pb: b.keyframe_insert('location', frame=f); b.keyframe_insert('rotation_euler', frame=f)
+    for b in pb: b.keyframe_insert('location', frame=f); b.keyframe_insert('rotation_euler', frame=f); b.keyframe_insert('scale', frame=f)
 act.use_fake_user = True; tr = arm.animation_data.nla_tracks.new(); tr.name = 'idle'; tr.strips.new('idle', 0, act); arm.animation_data.action = None
-for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0)
+for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0); b.scale = (1, 1, 1)
 
 # ---------------------------------------------------------------- export
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)

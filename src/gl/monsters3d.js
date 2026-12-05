@@ -177,19 +177,49 @@ const MON_GLB={wolf:'mon_wolf',lizard:'mon_lizard',bat:'mon_bat',scorpion:'mon_s
 const MON_GLB_KIND={frog:'mon_frog',crab:'mon_crab',insect:'mon_hornet',mushroom:'mon_mushroom',blob:'mon_blob',heron:'mon_heron',
   lizard:'mon_lizard',snake:'mon_viper',scorp:'mon_scorpion',spider:'mon_spider',
   spirit:'mon_spirit',warrior:'mon_warrior',elemental:'mon_golem',
-  beast:o=>!o.horns&&!o.frost?'mon_wolf':null,flyer:(o,e)=>o.bat||/bat/.test(e.type)?'mon_bat':'mon_bird'};   // the wolf without horns or frost spikes; bats, and the other flyers as birds
+  beast:o=>!o.horns&&!o.frost?'mon_wolf':null,flyer:(o,e)=>o.bat||/bat/.test(e.type)?'mon_bat':'mon_bird'};   // hawks, vultures and owls: the painted eagle   // the wolf without horns or frost spikes; bats, and the other flyers as birds
 const MON_GLOW=new Set(['glow','core']);   // parts that give their own light (the spirits)
 const MON_TINT_DEFAULT={eye:'#e0a830',stalk:'#e6f0e8'};
 function monPreload(){if(MON_GLB.done||typeof rigReady!=='function'||!GL.ok)return;MON_GLB.done=1;for(const k in MON_GLB)if(typeof MON_GLB[k]==='string')rigReady(MON_GLB[k]);for(const k in MON_GLB_KIND)if(typeof MON_GLB_KIND[k]==='string')rigReady(MON_GLB_KIND[k]);rigReady('mon_bird');}
 function monGlowMat(hex){RIG.glows=RIG.glows||{};let m=RIG.glows[hex];if(m&&m.getScene()===GL.scene)return m;const c=BABYLON.Color3.FromHexString(hex);m=new BABYLON.StandardMaterial('rigglow',GL.scene);m.diffuseColor=c;m.emissiveColor=c.scale(.6);m.specularColor=BABYLON.Color3.Black();m.maxSimultaneousLights=6;
   if(typeof glToonPlugin==='function')glToonPlugin(m,{toon:.3,rim:.6});return RIG.glows[hex]=m;}   // built fresh: a clone cannot carry the toon plugin
+// a painted model (from Tripo) keeps its picture, recoloured toward the monster's own colour: each pixel takes the palette's hue,
+// its lightness is moved toward the palette's (darks stay darker, so the feather detail survives), and the yellow of beak and eyes is kept.
+// MON_TEX_BASE: the picture's own average hue, saturation and lightness; a palette close to it leaves the picture as painted
+const MON_TEX_BASE={mon_bird:[.07,.33,.30]};
+function rgb2hsl(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;if(mx===mn)return [0,0,l];const d=mx-mn,s=l>.5?d/(2-mx-mn):d/(mx+mn);
+  const h=mx===r?((g-b)/d+(g<b?6:0))/6:mx===g?((b-r)/d+2)/6:((r-g)/d+4)/6;return [h,s,l];}
+function hsl2rgb(h,s,l){if(!s)return [l,l,l];const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q,f=t=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p;};return [f(h+1/3),f(h),f(h-1/3)];}
+function monRecolor(tm,tx,hex,base){
+  if(!tx||!tx.readPixels)return;const sz=tx.getSize(),W=sz.width,H=sz.height,c=BABYLON.Color3.FromHexString(hex),[ph,,pl]=rgb2hsl(c.r,c.g,c.b),[bh,bs,bl]=base;
+  const chroma=Math.max(c.r,c.g,c.b)-Math.min(c.r,c.g,c.b),cr=chroma/.2;   // how colourful the palette is, against the painted brown's ~.2 (a pale colour keeps the picture nearly grey)
+  const go=px=>{if(!px)return;const out=new Uint8ClampedArray(W*H*4);
+    for(let i=0;i<W*H*4;i+=4){const r=px[i]/255,g=px[i+1]/255,b=px[i+2]/255,[h,s,l]=rgb2hsl(r,g,b);out[i+3]=255;
+      if(h>.09&&h<.18&&s>.5&&l>.35){out[i]=px[i];out[i+1]=px[i+1];out[i+2]=px[i+2];continue;}   // the yellow beak, eyes and feet
+      const k=pl>bl?.72:.55,l2=l*(1-k)+(l*pl/bl)*k*(pl<bl?1:0)+(pl>=bl?(l+(pl-bl)*(.4+.6*l))*k:0),s2=Math.min(1,s*cr*.62);   // half way to the palette's lightness, the shading kept; less saturated, as the game's grading adds colour
+      const o=hsl2rgb(ph,s2,Math.max(0,Math.min(1,l2)));
+      out[i]=o[0]*255;out[i+1]=o[1]*255;out[i+2]=o[2]*255;}
+    const dt=new BABYLON.DynamicTexture('monrecol',{width:W,height:H},GL.scene,true);const ctx=dt.getContext(),id=ctx.createImageData(W,H);id.data.set(out);ctx.putImageData(id,0,0);dt.update(tx.invertY);
+    dt.wrapU=tx.wrapU;dt.wrapV=tx.wrapV;tm.diffuseTexture=dt;tm.emissiveTexture=dt;};
+  try{const r=tx.readPixels();if(r&&r.then)r.then(go);else go(r);}catch(err){console.warn('monster recolour',err);}
+}
+function monTexMat(key,src,p){
+  const tx=src&&(src.albedoTexture||src.diffuseTexture),hex=hx(p.body,null)||hx(p.wing,'#6b4a34'),id=key+hex;
+  RIG.monTex=RIG.monTex||{};let m=RIG.monTex[id];if(m&&m.getScene()===GL.scene)return m;
+  m=new BABYLON.StandardMaterial('montex',GL.scene);m.diffuseTexture=tx;m.emissiveTexture=tx;m.diffuseColor=new BABYLON.Color3(.78,.74,.74);m.emissiveColor=new BABYLON.Color3(.22,.21,.22);
+  m.specularColor=new BABYLON.Color3(.05,.05,.05);m.maxSimultaneousLights=6;if(typeof glToonPlugin==='function')glToonPlugin(m,{toon:.3,rim:.3,floor:.4});   // no warm push: the picture's browns are warm already
+  const base=MON_TEX_BASE[key],c=BABYLON.Color3.FromHexString(hex),[h,sat,l]=rgb2hsl(c.r,c.g,c.b);
+  if(base)monRecolor(m,tx,hex,base);   // every region's kind is redrawn in its own colour (this also tames the picture's reds under the game's grading)
+  return RIG.monTex[id]=m;
+}
 function monFromGlb(e,sp){
   const kk=sp&&MON_GLB_KIND[sp.kind],key=sp&&(sp.key===e.type&&MON_GLB[e.type]?MON_GLB[e.type]:typeof kk==='function'?kk(sp.o||{},e):kk);if(!key||typeof rigReady!=='function'||!rigReady(key))return null;
   const sc=GL.scene,r=RIG.cs[key].instantiateModelsToScene(n=>'mon_'+n,false),root=new BABYLON.TransformNode('mon',sc),lift=new BABYLON.TransformNode('ml',sc);lift.parent=root;
   // the glTF root's handedness flip turns +X (where the model looks) round; a half turn brings it back to face the party
   const flip=new BABYLON.TransformNode('mflip',sc);flip.parent=lift;flip.rotation.y=Math.PI;const g0=r.rootNodes[0];g0.parent=flip;
   const meshes=g0.getChildMeshes(false);
-  for(const me of meshes){const g=(me.name.match(/T_([a-z]+)/)||[])[1],col=g&&g!=='fixed'?hx(sp.p[g],null)||MON_TINT_DEFAULT[g]||hx(sp.p.body,null)||hx(sp.p.glow,'#888888'):null;
+  for(const me of meshes){if(/T_tex/.test(me.name)){me.material=monTexMat(key,me.material,sp.p);me.hasVertexAlpha=false;me.receiveShadows=false;glCast(me);me.alwaysSelectAsActiveMesh=true;continue;}
+    const g=(me.name.match(/T_([a-z]+)/)||[])[1],col=g&&g!=='fixed'?hx(sp.p[g],null)||MON_TINT_DEFAULT[g]||hx(sp.p.body,null)||hx(sp.p.glow,'#888888'):null;
     me.material=col?(MON_GLOW.has(g)?monGlowMat(col):rigTintMat(col)):(RIG.mat&&RIG.mat.getScene()===sc?RIG.mat:GL.mats.people);me.hasVertexAlpha=false;me.receiveShadows=false;glCast(me);me.alwaysSelectAsActiveMesh=true;}
   for(const g of r.animationGroups){g.start(true,1);g.speedRatio=.9+Math.random()*.2;}
   // a spirit shines: a soft halo round it, pulsing

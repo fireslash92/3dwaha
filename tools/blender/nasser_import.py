@@ -9,7 +9,8 @@ from mathutils import Vector, Matrix
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 arg = lambda k, d=None: argv[argv.index(k) + 1] if k in argv else d
 INP, OUT, PREVIEW = arg("--in", "assets/source/nasser_tripo.glb"), arg("--out", "nasser_tunic.glb"), arg("--preview")
-R = math.radians; H = 43.54
+# --hem: where the skirt ends (7.6 for Nasser's tunic; a long dress like Aisha's comes down to about 3.5); --face +x|-x|+y|-y: where the model looks
+R = math.radians; H = float(arg('--height', 43.54))
 bpy.ops.wm.read_factory_settings(use_empty=True); scn = bpy.context.scene
 bpy.ops.import_scene.gltf(filepath=os.path.abspath(INP))
 ob = [o for o in scn.objects if o.type == 'MESH'][0]
@@ -17,7 +18,8 @@ ob = [o for o in scn.objects if o.type == 'MESH'][0]
 ob.data.transform(ob.matrix_world); ob.matrix_world = Matrix.Identity(4); ob.parent = None
 for o in list(scn.objects):
     if o is not ob: bpy.data.objects.remove(o)
-ob.data.transform(Matrix.Rotation(R(-90), 4, 'Z'))
+FACE = arg('--face', '+x')
+ob.data.transform(Matrix.Rotation(R({'+x': -90, '-x': 90, '+y': 180, '-y': 0}[FACE]), 4, 'Z'))
 zs = [v.co.z for v in ob.data.vertices]; lo, hi = min(zs), max(zs); k = H / (hi - lo)
 ob.data.transform(Matrix.Scale(k, 4) @ Matrix.Translation((0, 0, -lo)))
 xs = [v.co.x for v in ob.data.vertices]; cx = (min(xs) + max(xs)) / 2; ob.data.transform(Matrix.Translation((-cx, 0, 0)))
@@ -72,14 +74,15 @@ def rule(p):
         else: k = sm(.0, .35, t1); add(f'upperarm.{side}', a * (.4 + .6 * k)); add('chest', a * .6 * (1 - k))
     if a >= 1: return out
     b = 1 - a
-    if z < 7.6:   # below the hem: trousers and boots
+    HEM = float(arg('--hem', 7.6))
+    if z < min(HEM, 7.6):   # below the hem: trousers and boots
         if z < 2.0 or (z < 3.0 and y < -2.2): add(f'foot.{side}', b)
         elif z < 4.2: add(f'shin.{side}', b)
         elif z < 5.6: k = sm(4.2, 5.6, z); add(f'shin.{side}', b * (1 - k)); add(f'thigh.{side}', b * k)
         else: k = sm(5.6, 7.6, z); add(f'thigh.{side}', b * (1 - .3 * k)); add('hips', b * .3 * k)
         return out
-    if z < 11:    # the tunic's skirt: follows the hips, a little of the thigh on each side
-        k = sm(11, 7.6, z) * min(1, ax / 4); add('hips', b * (1 - .45 * k)); add(f'thigh.{side}', b * .45 * k); return out
+    if z < 11:    # the skirt: follows the hips, a little of the thigh on each side, more toward the hem
+        k = sm(11, HEM, z) * min(1, ax / 4); add('hips', b * (1 - .45 * k)); add(f'thigh.{side}', b * .45 * k); return out
     if z < 22.4: k = sm(12.5, 16, z); add('hips', b * (1 - k)); add('chest', b * k); return out
     if z < 25.4: k = sm(22.4, 25.4, z); add('neck', b * (1 - k * .5)); add('chest' if z < 23.6 else 'head', b * (.3 + k * .2)); return out
     add('head', b); return out

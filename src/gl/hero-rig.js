@@ -31,9 +31,9 @@ async function rigLoad(key){rigMeshopt();
 }
 // one instance in the current scene: the meshes take the game's own lit, painted material
 // how much the light's warm push a painted model takes: the old man's picture is warm already, and with it his skin turns orange
-const RIG_WARM={oldman:0,man_kumma:0};
+const RIG_WARM={oldman:0,man_kumma:0,man_massar:0};
 // and how much of its picture's colour is kept: the game's grading adds colour, and the old man's painted skin is strong already
-const RIG_SAT={oldman:.6,man_kumma:.6};
+const RIG_SAT={oldman:.6,man_kumma:.6,man_massar:.6};
 function rigDesat(mat,tx,k){
   if(!tx||!tx.readPixels||typeof rgb2hsl!=='function')return;
   const go=px=>{if(!px)return;const sz=tx.getSize(),W=sz.width,H=sz.height,out=new Uint8ClampedArray(px.length);
@@ -64,7 +64,7 @@ function rigMake(key,look){
     // the moving parts of a textured face: closed eyes and a closed mouth, shown over the face picture
     if(/(Blink|Mouth)$/.test(m.name)){const src=m.material,tx=src&&(src.albedoTexture||src.diffuseTexture);const fm=new BABYLON.StandardMaterial('rigpatch',GL.scene);
       fm.diffuseTexture=tx;fm.emissiveTexture=tx;if(tx)tx.hasAlpha=true;fm.useAlphaFromDiffuseTexture=true;fm.emissiveColor=new BABYLON.Color3(.42,.42,.42);fm.diffuseColor=new BABYLON.Color3(.72,.72,.72);fm.specularColor=BABYLON.Color3.Black();
-      fm.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;fm.zOffset=-2;if(typeof glToonPlugin==='function')glToonPlugin(fm,{toon:.3,rim:.35,floor:.55,warm:RIG_WARM[key]??1});if(RIG_SAT[key])rigDesat(fm,tx,RIG_SAT[key]);
+      fm.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;fm.zOffset=-2;if(typeof glToonPlugin==='function')glToonPlugin(fm,{toon:0,rim:0,floor:.55,warm:RIG_WARM[key]??1});if(RIG_SAT[key])rigDesat(fm,tx,RIG_SAT[key]);
       m.material=fm;m.hasVertexAlpha=false;m.__noAO=true;rigNoAO();m.isVisible=false;if(/Blink$/.test(m.name))blinkM=m;else mouthM=m;continue;}
     if(/Face/.test(m.name)){
       // the painted face: its own material over the head, with the picture's transparency; four frames in a 2x2 sheet
@@ -183,7 +183,7 @@ function rigBattle(I,o){
 function rigSlot(slot,key,look){
   let I=RIG.slots[slot];
   if(I&&(I.key!==key||I.root.isDisposed()||I.scene!==GL.scene)){rigFree(I);I=null;}
-  if(!I){if(!rigReady(key))return null;I=RIG.slots[slot]=rigMake(key,look);I.look0=look;if(look&&look.child)I.scale=/boy|girl/.test(key)?.94:.84;if(key==='oldman')I.scale=1.08;if(key==='man_kumma')I.scale=1.12;}   // the old man's picture is bent over: a little taller, so he stands near the other men's height
+  if(!I){if(!rigReady(key))return null;I=RIG.slots[slot]=rigMake(key,look);I.look0=look;if(look&&look.child)I.scale=/boy|girl/.test(key)?.94:.84;if(key==='oldman')I.scale=1.08;if(/^man_/.test(key))I.scale=1.12;}   // the old man's picture is bent over: a little taller, so he stands near the other men's height
   I.root.setEnabled(true);return I;
 }
 function rigSlotOff(slot){const I=RIG.slots[slot];if(I&&!I.root.isDisposed()){I.root.setEnabled(false);if(I.propRoot)I.propRoot.setEnabled(false);}}
@@ -196,7 +196,7 @@ function rigPerson(I,x,y,dir,moving,phase,dt,t,o={}){
 }
 // villagers who stand in a Blender model, by their id: the model's name in MODEL_DATA
 // which model a look stands in: Aisha her own, other women the woman, men the man, and the children the boy and the girl (Nasser's short body)
-function rigModelFor(L){if(!L)return null;if(typeof LOOKS!=='undefined'&&L===LOOKS.aisha)return 'aisha';if(L.g==='f'&&L.dress)return L.child&&rigHas('girl')?'girl':'woman';if(L.g==='m'&&L.robe&&!L.child&&rigOld(L)&&rigHas('oldman'))return 'oldman';if(L.g==='m'&&L.robe&&!L.child&&L.head==='kumma'&&L.beard&&rigHas('man_kumma'))return 'man_kumma';if(L.g==='m'&&L.robe)return L.child&&rigHas('boy')?'boy':'man';return null;}
+function rigModelFor(L){if(!L)return null;if(typeof LOOKS!=='undefined'&&L===LOOKS.aisha)return 'aisha';if(L.g==='f'&&L.dress)return L.child&&rigHas('girl')?'girl':'woman';if(L.g==='m'&&L.robe&&!L.child&&rigOld(L)&&rigHas('oldman'))return 'oldman';if(L.g==='m'&&L.robe&&!L.child&&L.head==='kumma'&&L.beard&&rigHas('man_kumma'))return 'man_kumma';if(L.g==='m'&&L.robe&&!L.child&&L.head!=='kumma'&&L.beard&&rigHas('man_massar'))return 'man_massar';if(L.g==='m'&&L.robe)return L.child&&rigHas('boy')?'boy':'man';return null;}
 // the turban's picture redrawn toward one colour: only the part of the texture the turban's UVs use, its own shading and pattern kept
 function rigHatMat(key,tx,m,hex){
   RIG.hatMats=RIG.hatMats||{};const id=key+'/'+m.name.replace(/^.*?(Hat|Robe)$/,'$1')+hex;let hm=RIG.hatMats[id];if(hm&&hm.getScene()===GL.scene)return hm;
@@ -215,7 +215,9 @@ function rigHatMat(key,tx,m,hex){
     for(let i=0;i<px.length;i+=4){if(mask[i]<=127)continue;const [,s,l]=rgb2hsl(px[i]/255,px[i+1]/255,px[i+2]/255);
       const l2=Math.max(0,Math.min(1,pl+(l-bl)*.85)),s2=Math.min(1,ps*(.45+.5*s));   // the colour's own lightness, the picture's folds and pattern laid over it
       const o=hsl2rgb(ph,s2,l2);out[i]=o[0]*255;out[i+1]=o[1]*255;out[i+2]=o[2]*255;out[i+3]=255;}
-    const dt=new BABYLON.DynamicTexture('righat',{width:W,height:H},GL.scene,true);const ctx=dt.getContext(),im=ctx.createImageData(W,H);im.data.set(out);ctx.putImageData(im,0,0);dt.update(tx.invertY);
+    // kept at half size: every man in the village has his own, and a cloth's colour needs no fine detail
+    const full=document.createElement('canvas');full.width=W;full.height=H;const fc=full.getContext('2d'),im=fc.createImageData(W,H);im.data.set(out);fc.putImageData(im,0,0);
+    const dt=new BABYLON.DynamicTexture('righat',{width:W>>1,height:H>>1},GL.scene,true);const ctx=dt.getContext();ctx.imageSmoothingQuality='high';ctx.drawImage(full,0,0,W>>1,H>>1);dt.update(tx.invertY);
     dt.wrapU=tx.wrapU;dt.wrapV=tx.wrapV;hm.diffuseTexture=dt;hm.emissiveTexture=dt;};
   try{const r=tx.readPixels();if(r&&r.then)r.then(go);else go(r);}catch(err){console.warn('turban recolour',err);}
   return hm;

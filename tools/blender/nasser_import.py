@@ -123,7 +123,7 @@ if arg('--hat'):
     split('Hat', lambda c, *_: c.z >= hz - slope * c.y, 'head')
 # --hat-white zmin: a white cap fused to the head (a kumma): above zmin, the faces whose picture is white or grey are the cap.
 # --robe-white zmax: the same below zmax, for a white dishdasha the game redraws in each man's colour (its own skin weights kept)
-if arg('--hat-white') or arg('--robe-white'):
+if arg('--hat-white') or arg('--robe-white') or arg('--hat-plane'):
     import numpy as np
     img = next(n.image for m_ in ob.data.materials if m_ and m_.use_nodes for n in m_.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image)
     IW, IH = img.size; PX = np.empty(IW * IH * 4, dtype=np.float32); img.pixels.foreach_get(PX); PX = PX.reshape(IH, IW, 4)
@@ -142,6 +142,17 @@ if arg('--hat-white') or arg('--robe-white'):
             if edges: bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, use_grid_fill=True)
             bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.to_mesh(ob.data); bm.free(); print('EDGE', name, len(mixed))
         split(name, lambda c, f, uvl: z0 <= c.z <= z1 and votes(f, uvl)[0] * 2 > votes(f, uvl)[1], bone_)
+    # --hat-plane z,slope: a coloured turban (a massar) the colour of the skin: cut exactly along a tilted plane (z at the middle, rising toward the face),
+    # and keep the black hair below it at the back out of the cap
+    if arg('--hat-plane'):
+        hz_, sl_ = map(float, arg('--hat-plane').split(','))
+        bm = bmesh.new(); bm.from_mesh(ob.data)
+        geom = [f for f in bm.faces if f.calc_center_median().z > hz_ - 8]; geom = list({x for f in geom for x in list(f.verts) + list(f.edges)}) + geom
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, hz_), plane_no=(0, sl_, 1)); bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.to_mesh(ob.data); bm.free()
+        def dark(f, uvl):
+            uv = [l[uvl].uv for l in f.loops]; n = len(uv); u, v = sum(q[0] for q in uv) / n, sum(q[1] for q in uv) / n
+            p = PX[min(IH - 1, max(0, int(v * IH))), min(IW - 1, max(0, int(u * IW)))]; return max(p[:3]) < .28
+        split('Hat', lambda c, f, uvl: c.z >= hz_ - sl_ * c.y - 1e-4 and not dark(f, uvl), 'head')
     if arg('--hat-white'): white_split('Hat', float(arg('--hat-white')), 1e9, 'head')
     if arg('--robe-white'): white_split('Robe', -1e9, float(arg('--robe-white')), None)
 

@@ -172,6 +172,24 @@ src/gl/tila3d.js    دائرة الكون والتيل الزجاجي بالـ 3
 - **النماذج:** `tools/pack-models.mjs` (بالأمر `npm run pack-models`) يضغط كل نموذج في `assets/models` إلى `assets/models-packed`: الشبكات بـ meshopt مع التكميم، والخامات WebP بحد أقصى 1024. ويقرأ `tools/build.mjs` النسخ المضغوطة إن كانت أحدث من الأصل، وإلا نبّه. وفاكّ الضغط `vendor/meshopt_decoder.js` (رخصة MIT) يأتي مع اللعبة، ولا يُجلب من موقع Babylon.
 - **التحقق:** نجحت الاختبارات الآلية على النسختين. وفي جولة على القرية نهارًا وليلًا وعند المغرب، والبحر، والوادي، والمعركة وتأثيراتها، والغوص، والسباق، والصقارة، والمريحانة، لم يظهر أي خطأ من المحرك.
 
+## الوحوش الست من Tripo
+نماذج الذئب والضب والخفاش والعقرب والعنكبوت والثعبان (`assets/source/<name>_tripo.glb`) صارت مكان نماذج بليندر القديمة (`assets/models/mon_*.glb`)، وكل فصيلة تشترك في نموذج وتختلف في اللون والهيئة:
+- **الذئاب والكلاب والقطط الكبيرة:** ذئب الوادي، وذئب الثلج، وذئب الضباب، وذئب الظلال، وكلب الحرب، والضبع، والنمر، ونمر الصقيع، والوشق، والقط البري، ووشق الظلام، وأسد الحلبة، ووحش النجوم. ذوات القرون (الوعل، والمها، والغزال) باقية على هيئتها القديمة.
+- **الخفافيش:** خفاش الليل، وخفاش الجليد، وخفاش الشلال. **العقارب:** عقرب الوادي، وعقرب الصخر. **الضب، والعنكبوت، والأفعى:** واحد لكل نوع.
+- `mon_import.py --kind ground` يجهّز الحيوان الأرضي: يُحجَّم بطوله أو ارتفاعه (`--fit x:80`)، ويتنفس جسمه، ويهتز ذيله (`--tail X`) ويلتفت رأسه (`--head X`)، أو يتمايل عنق الأفعى وذيل العقرب (`--head-z Z`). الخفاش يمر بطريقة النسر (`--kind bird`) بجناحين يرفرفان.
+- **اللون:** الخامة تُدار نحو لون كل وحش بإزاحة اللون نفسه، ونسبة في التشبع، وخطوة في الإضاءة (`'rel'` في `MON_TEX_BASE`)، فيبقى التباين اللي في الرسم: صدر الذئب الكريمي، والمخالب الغامقة. وتبقى عيون الذئب والخفاش الصفراء، وعيون العنكبوت الحمراء، مثل ما هي.
+- **الهيئة:** `MON_SHAPE` يعطي كل نوع طوله وارتفاعه وعرضه، فالنمر أطول وأوطى، وكلب الحرب أعرض، والضبع أقصر. وذئاب الصقيع ونمر الصقيع لهم بلورات ثلج تلمع على الظهر.
+
+```
+blender -b -P tools/blender/mon_import.py -- --in assets/source/wolf_tripo.glb --out assets/models/mon_wolf.glb --kind ground --fit z:64 --tail -16 --head 14
+blender -b -P tools/blender/mon_import.py -- --in assets/source/lizard_tripo.glb --out assets/models/mon_lizard.glb --kind ground --fit x:78 --tail -14 --head 16
+blender -b -P tools/blender/mon_import.py -- --in assets/source/scorpion_tripo.glb --out assets/models/mon_scorpion.glb --kind ground --fit x:80 --head-z 28
+blender -b -P tools/blender/mon_import.py -- --in assets/source/spider_tripo.glb --out assets/models/mon_spider.glb --kind ground --fit x:58
+blender -b -P tools/blender/mon_import.py -- --in assets/source/viper_tripo.glb --out assets/models/mon_viper.glb --kind ground --fit z:50 --head-z 22
+blender -b -P tools/blender/mon_import.py -- --in assets/source/bat_tripo.glb --out assets/models/mon_bat.glb --kind bird --span 72 --lift 36 --shoulder 6
+```
+![](docs/monsters-tripo.jpg)
+
 ## الأمهات من Tripo
 نموذج الحرمة الأكبر (`assets/source/woman_mom_tripo.glb`) صار نموذج تسع حريم: أم خالد، وحليمة، والمربّية جواهر، والحكيمة نصرة، والراوية نجمة، والحاكمة عُليا، ورضيّة، وشيخة، ومريم. كل وحدة تختاره بـ `mdl:'woman_mom'` في شكلها، وبألوانها نفسها اللي كانت لها من قبل. يمر بنفس خطوات البنات، بس وجهه لقدّام من الأصل (`--face -y`):
 

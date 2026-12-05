@@ -17,9 +17,13 @@ for o in list(scn.objects):
 FACE = arg('--face', '-y')   # where the model looks; the game wants +X
 ob.data.transform(Matrix.Rotation(R({'-y': 90, '+y': -90, '+x': 0, '-x': 180}[FACE]), 4, 'Z'))
 vs = ob.data.vertices; span = max(v.co.y for v in vs) - min(v.co.y for v in vs)
-k = float(arg('--span', 74)) / span; ob.data.transform(Matrix.Scale(k, 4))
+# --fit x:100 / z:58: size by its length or height (a ground animal), instead of the wingspan (--span)
+if arg('--fit'):
+    ax, size = arg('--fit').split(':'); i = 'xyz'.index(ax); k = float(size) / (max(v.co[i] for v in vs) - min(v.co[i] for v in vs))
+else: k = float(arg('--span', 74)) / span
+ob.data.transform(Matrix.Scale(k, 4))
 lo = min(v.co.z for v in vs); cx = (max(v.co.x for v in vs) + min(v.co.x for v in vs)) / 2
-ob.data.transform(Matrix.Translation((-cx, 0, -lo + float(arg('--lift', 22)))))
+ob.data.transform(Matrix.Translation((-cx, 0, -lo + float(arg('--lift', 22 if KIND == 'bird' else 0)))))
 ob.name = ob.data.name = 'T_tex'
 for p in ob.data.polygons: p.use_smooth = True
 mat = ob.data.materials[0]; nt = mat.node_tree
@@ -47,36 +51,58 @@ def bone(n, h, t, p=None):
     if p: b.parent = eb[p]
 bone('root', (0, 0, 0), (0, 0, 4)); eb['root'].use_deform = False
 bone('body', (-8, 0, ZC), (10, 0, ZC), 'root')
-SH = float(arg('--shoulder', 7))   # where the wing leaves the body, from the middle
-bone('wing.L', (0, SH, ZC + 2), (0, W, ZC + 2), 'body'); bone('wing.R', (0, -SH, ZC + 2), (0, -W, ZC + 2), 'body')
-bpy.ops.object.mode_set(mode='OBJECT')
-g = {n: ob.vertex_groups.new(name=n) for n in ('body', 'wing.L', 'wing.R')}
 sm = lambda a, b, x: max(0, min(1, (x - a) / (b - a)))
+X0, X1 = min(v.co.x for v in vs), max(v.co.x for v in vs)
+if KIND == 'bird':
+    SH = float(arg('--shoulder', 7))   # where the wing leaves the body, from the middle
+    bone('wing.L', (0, SH, ZC + 2), (0, W, ZC + 2), 'body'); bone('wing.R', (0, -SH, ZC + 2), (0, -W, ZC + 2), 'body')
+    parts = {'wing.L': lambda v: sm(SH - 1.5, SH + 4, v.co.y), 'wing.R': lambda v: sm(SH - 1.5, SH + 4, -v.co.y)}
+else:
+    # a ground animal: the body breathes; --tail X: what lies behind X sways; --head X: what lies before X looks about;
+    # --head-z Z: a snake's raised neck and head, above Z, sways
+    parts = {}
+    if arg('--tail'):
+        TX = float(arg('--tail')); bone('tail', (TX, 0, ZC), (X0, 0, ZC), 'body'); parts['tail'] = lambda v: sm(TX + 3, TX - 4, v.co.x)
+    if arg('--head'):
+        HX = float(arg('--head')); bone('head', (HX, 0, ZC), (X1, 0, ZC), 'body'); parts['head'] = lambda v: sm(HX - 3, HX + 4, v.co.x)
+    if arg('--head-z'):
+        HZ = float(arg('--head-z')); bone('head', (0, 0, HZ), (0, 0, Z1), 'body'); parts['head'] = lambda v: sm(HZ - 4, HZ + 6, v.co.z)
+bpy.ops.object.mode_set(mode='OBJECT')
+g = {n: ob.vertex_groups.new(name=n) for n in ['body'] + list(parts)}
 for v in vs:
-    t = sm(SH - 1.5, SH + 4, abs(v.co.y)); side = 'wing.L' if v.co.y > 0 else 'wing.R'
-    if t > 0: g[side].add([v.index], t, 'REPLACE')
-    if t < 1: g['body'].add([v.index], 1 - t, 'REPLACE')
+    rest = 1
+    for n, f in parts.items():
+        t = min(rest, f(v))
+        if t > 0: g[n].add([v.index], t, 'REPLACE'); rest -= t
+    if rest > 0: g['body'].add([v.index], rest, 'REPLACE')
 ob.parent = arm; m = ob.modifiers.new('rig', 'ARMATURE'); m.object = arm
 arm.animation_data_create(); pb = arm.pose.bones
 for b in pb: b.rotation_mode = 'XYZ'
 act = bpy.data.actions.new('idle'); arm.animation_data.action = act
 for f in range(0, 25, 2):
     w = math.sin(f / 12 * 2 * math.pi)
-    for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0)
-    pb['wing.L'].rotation_euler.x = R(28) * w; pb['wing.R'].rotation_euler.x = -R(28) * w   # flapping
-    pb['body'].location.z = 2.2 * math.sin(f / 12 * 2 * math.pi + 1.6)
-    for b in pb: b.keyframe_insert('location', frame=f); b.keyframe_insert('rotation_euler', frame=f)
+    for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0); b.scale = (1, 1, 1)
+    if KIND == 'bird':
+        pb['wing.L'].rotation_euler.x = R(28) * w; pb['wing.R'].rotation_euler.x = -R(28) * w   # flapping
+        pb['body'].location.z = 2.2 * math.sin(f / 12 * 2 * math.pi + 1.6)
+    else:
+        pb['body'].scale = (1, 1 + .025 * w, 1)   # along the bone (the body's length): a breath
+        pb['body'].location.y = .5 * w
+        if 'tail' in pb: pb['tail'].rotation_euler.z = R(12) * math.sin(f / 12 * 2 * math.pi + .8)
+        if 'head' in pb: pb['head'].rotation_euler.z = R(5 if not arg('--head-z') else 9) * math.sin(f / 12 * 2 * math.pi + 2)
+    for b in pb:
+        b.keyframe_insert('location', frame=f); b.keyframe_insert('rotation_euler', frame=f); b.keyframe_insert('scale', frame=f)
 tr = arm.animation_data.nla_tracks.new(); tr.name = 'idle'; tr.strips.new('idle', 0, act); arm.animation_data.action = None
-for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0)
+for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0); b.scale = (1, 1, 1)
 for o in bpy.data.objects: o.select_set(o in (arm, ob))
 bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='NLA_TRACKS',
     export_skins=True, export_yup=True, export_materials='EXPORT', export_image_format='JPEG', export_image_quality=85)
-stats = {'ok': True, 'out': OUT, 'bytes': os.path.getsize(OUT), 'tris': sum(len(p.vertices) - 2 for p in ob.data.polygons), 'span': round(2 * W, 1), 'z': [round(Z0, 1), round(Z1, 1)]}
+stats = {'ok': True, 'out': OUT, 'bytes': os.path.getsize(OUT), 'tris': sum(len(p.vertices) - 2 for p in ob.data.polygons), 'span': round(2 * W, 1), 'z': [round(Z0, 1), round(Z1, 1)], 'x': [round(X0, 1), round(X1, 1)]}
 if PREVIEW:
     tr.mute = True; os.makedirs(PREVIEW, exist_ok=True)
     scn.render.engine = 'CYCLES'; scn.cycles.device = 'CPU'; scn.cycles.samples = 16; scn.render.resolution_x, scn.render.resolution_y = 420, 340; scn.view_settings.view_transform = 'Standard'
     w = bpy.data.worlds.new('w'); scn.world = w; w.node_tree.nodes['Background'].inputs['Strength'].default_value = 1.3
-    cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); scn.collection.objects.link(cam); scn.camera = cam; cam.data.type = 'ORTHO'; cam.data.ortho_scale = 2.4 * W
+    cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); scn.collection.objects.link(cam); scn.camera = cam; cam.data.type = 'ORTHO'; cam.data.ortho_scale = 2.4 * max(W, (X1 - X0) / 2, (Z1 - Z0) / 2)
     cam.location = (150, -110, ZC + 60); cam.rotation_euler = (Vector((0, 0, ZC)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
     scn.render.filepath = os.path.join(PREVIEW, 'mon.png'); bpy.ops.render.render(write_still=True)
 print('@@JSON@@' + json.dumps(stats))

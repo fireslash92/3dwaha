@@ -12641,19 +12641,28 @@ const MON_GLB={wolf:'mon_wolf',lizard:'mon_lizard',bat:'mon_bat',scorpion:'mon_s
 // the regional monsters by their body plan: every frog, crab, hornet, glowing mushroom, slime and heron, tinted by its own palette
 const MON_GLB_KIND={frog:'mon_frog',crab:'mon_crab',insect:'mon_hornet',mushroom:'mon_mushroom',blob:'mon_blob',heron:'mon_heron',
   lizard:'mon_lizard',snake:'mon_viper',scorp:'mon_scorpion',spider:'mon_spider',
-  beast:o=>!o.horns&&!o.frost?'mon_wolf':null,flyer:o=>o.bat?'mon_bat':null};   // the wolf without horns or frost spikes, the bat but not the birds
+  spirit:'mon_spirit',warrior:'mon_warrior',elemental:'mon_golem',
+  beast:o=>!o.horns&&!o.frost?'mon_wolf':null,flyer:(o,e)=>o.bat||/bat/.test(e.type)?'mon_bat':'mon_bird'};   // the wolf without horns or frost spikes; bats, and the other flyers as birds
+const MON_GLOW=new Set(['glow','core']);   // parts that give their own light (the spirits)
 const MON_TINT_DEFAULT={eye:'#e0a830',stalk:'#e6f0e8'};
-function monPreload(){if(MON_GLB.done||typeof rigReady!=='function'||!GL.ok)return;MON_GLB.done=1;for(const k in MON_GLB)if(typeof MON_GLB[k]==='string')rigReady(MON_GLB[k]);for(const k in MON_GLB_KIND)if(typeof MON_GLB_KIND[k]==='string')rigReady(MON_GLB_KIND[k]);}
+function monPreload(){if(MON_GLB.done||typeof rigReady!=='function'||!GL.ok)return;MON_GLB.done=1;for(const k in MON_GLB)if(typeof MON_GLB[k]==='string')rigReady(MON_GLB[k]);for(const k in MON_GLB_KIND)if(typeof MON_GLB_KIND[k]==='string')rigReady(MON_GLB_KIND[k]);rigReady('mon_bird');}
+function monGlowMat(hex){RIG.glows=RIG.glows||{};let m=RIG.glows[hex];if(m&&m.getScene()===GL.scene)return m;const c=BABYLON.Color3.FromHexString(hex);m=new BABYLON.StandardMaterial('rigglow',GL.scene);m.diffuseColor=c;m.emissiveColor=c.scale(.6);m.specularColor=BABYLON.Color3.Black();m.maxSimultaneousLights=6;
+  if(typeof glToonPlugin==='function')glToonPlugin(m,{toon:.3,rim:.6});return RIG.glows[hex]=m;}   // built fresh: a clone cannot carry the toon plugin
 function monFromGlb(e,sp){
-  const kk=sp&&MON_GLB_KIND[sp.kind],key=sp&&(sp.key===e.type&&MON_GLB[e.type]?MON_GLB[e.type]:typeof kk==='function'?kk(sp.o||{}):kk);if(!key||typeof rigReady!=='function'||!rigReady(key))return null;
+  const kk=sp&&MON_GLB_KIND[sp.kind],key=sp&&(sp.key===e.type&&MON_GLB[e.type]?MON_GLB[e.type]:typeof kk==='function'?kk(sp.o||{},e):kk);if(!key||typeof rigReady!=='function'||!rigReady(key))return null;
   const sc=GL.scene,r=RIG.cs[key].instantiateModelsToScene(n=>'mon_'+n,false),root=new BABYLON.TransformNode('mon',sc),lift=new BABYLON.TransformNode('ml',sc);lift.parent=root;
   // the glTF root's handedness flip turns +X (where the model looks) round; a half turn brings it back to face the party
   const flip=new BABYLON.TransformNode('mflip',sc);flip.parent=lift;flip.rotation.y=Math.PI;const g0=r.rootNodes[0];g0.parent=flip;
   const meshes=g0.getChildMeshes(false);
   for(const me of meshes){const g=(me.name.match(/T_([a-z]+)/)||[])[1],col=g&&g!=='fixed'?hx(sp.p[g],null)||MON_TINT_DEFAULT[g]||hx(sp.p.body,null)||hx(sp.p.glow,'#888888'):null;
-    me.material=col?rigTintMat(col):(RIG.mat&&RIG.mat.getScene()===sc?RIG.mat:GL.mats.people);me.hasVertexAlpha=false;me.receiveShadows=false;glCast(me);me.alwaysSelectAsActiveMesh=true;}
+    me.material=col?(MON_GLOW.has(g)?monGlowMat(col):rigTintMat(col)):(RIG.mat&&RIG.mat.getScene()===sc?RIG.mat:GL.mats.people);me.hasVertexAlpha=false;me.receiveShadows=false;glCast(me);me.alwaysSelectAsActiveMesh=true;}
   for(const g of r.animationGroups){g.start(true,1);g.speedRatio=.9+Math.random()*.2;}
-  return {root,lift,anim:null,faceCam:false,scale:(sp.o.scale||1)*1.1,limbs:[],meshes,glb:r,flip};
+  // a spirit shines: a soft halo round it, pulsing
+  let halo=null,gm=null;
+  if(sp.kind==='spirit'){const gc=hx(sp.p.glow,'#ffc85a');gm=new BABYLON.StandardMaterial('mglow',sc);gm.emissiveColor=col3(gc);gm.opacityTexture=GL.glowTex;gm.disableLighting=true;gm.alphaMode=BABYLON.Engine.ALPHA_ADD;gm.disableDepthWrite=true;gm.backFaceCulling=false;gm.fogEnabled=false;
+    halo=MB().CreatePlane('halo',{size:1},sc);halo.material=gm;halo.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;halo.parent=lift;halo.position.y=42;}
+  const anim=halo?(m,t)=>{const pu=.75+.25*Math.sin(t*9);m.halo.scaling.setAll(64*pu);m.halo.visibility=.7*pu;}:null;
+  return {root,lift,anim,halo,gm,faceCam:false,scale:(sp.o.scale||1)*1.1,limbs:[],meshes,glb:r,flip};
 }
 function makeMonster3D(e){
   const sp=monsterSpec(e);if(!sp)return null;

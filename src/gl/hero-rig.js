@@ -105,6 +105,7 @@ function rigDrive(I,o){
 }
 // called by glPeople each frame: true when the rig is standing in for the built hero
 function rigHero(dt,t,talking,lookAt){
+  if(typeof monPreload==='function')monPreload();   // the monsters' models load in the background while he walks about
   if(!rigWanted()){rigDispose();return false;}
   const key=rigKey();if(!RIG.st[key])rigLoad(key);
   if(RIG.st[key]!=='ready')return false;

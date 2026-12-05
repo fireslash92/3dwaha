@@ -11191,6 +11191,7 @@ function rigDrive(I,o){
 }
 // called by glPeople each frame: true when the rig is standing in for the built hero
 function rigHero(dt,t,talking,lookAt){
+  if(typeof monPreload==='function')monPreload();   // the monsters' models load in the background while he walks about
   if(!rigWanted()){rigDispose();return false;}
   const key=rigKey();if(!RIG.st[key])rigLoad(key);
   if(RIG.st[key]!=='ready')return false;
@@ -12621,8 +12622,24 @@ function winged(p,o,beak){
   return {body:a,limbs:[[-20,24,8,leg],[-12,24,-8,leg],[16,24,8,leg],[22,24,-8,leg],[0,44,8,wing(1)],[0,44,-8,wing(-1)]],
     anim(m,t){const r=Math.sin(t*5)*.14;for(let i=0;i<4;i++)m.limbs[i].rotation.z=i%2?r:-r;const w=Math.sin(t*3)*.4;m.limbs[4].rotation.x=-w-.35;m.limbs[5].rotation.x=w+.35;m.lift.position.y=Math.sin(t*3)*1.4;}};
 }
+// the six most common monsters made in Blender (tools/blender/monsters.py): one smooth body with a skeleton and an idle clip,
+// its parts named T_<group> and tinted from the monster's own colours; the shape-built version stays as the fallback
+const MON_GLB={wolf:'mon_wolf',lizard:'mon_lizard',bat:'mon_bat',scorpion:'mon_scorpion',viper:'mon_viper',spider:'mon_spider'};
+function monPreload(){if(MON_GLB.done||typeof rigReady!=='function'||!GL.ok)return;MON_GLB.done=1;for(const k in MON_GLB)if(typeof MON_GLB[k]==='string')rigReady(MON_GLB[k]);}
+function monFromGlb(e,sp){
+  const key=MON_GLB[e.type];if(!key||!sp||sp.key!==e.type||typeof rigReady!=='function'||!rigReady(key))return null;
+  const sc=GL.scene,r=RIG.cs[key].instantiateModelsToScene(n=>'mon_'+n,false),root=new BABYLON.TransformNode('mon',sc),lift=new BABYLON.TransformNode('ml',sc);lift.parent=root;
+  // the glTF root's handedness flip turns +X (where the model looks) round; a half turn brings it back to face the party
+  const flip=new BABYLON.TransformNode('mflip',sc);flip.parent=lift;flip.rotation.y=Math.PI;const g0=r.rootNodes[0];g0.parent=flip;
+  const meshes=g0.getChildMeshes(false);
+  for(const me of meshes){const g=(me.name.match(/T_([a-z]+)/)||[])[1],col=g&&g!=='fixed'?hx(sp.p[g],null)||hx(sp.p.body,'#888888'):null;
+    me.material=col?rigTintMat(col):(RIG.mat&&RIG.mat.getScene()===sc?RIG.mat:GL.mats.people);me.hasVertexAlpha=false;me.receiveShadows=false;glCast(me);me.alwaysSelectAsActiveMesh=true;}
+  for(const g of r.animationGroups){g.start(true,1);g.speedRatio=.9+Math.random()*.2;}
+  return {root,lift,anim:null,faceCam:false,scale:(sp.o.scale||1)*1.1,limbs:[],meshes,glb:r,flip};
+}
 function makeMonster3D(e){
   const sp=monsterSpec(e);if(!sp)return null;
+  {monPreload();const g=monFromGlb(e,sp);if(g)return g;}
   let def;GL.segK=1.7;   // rounder than the world's props: they are seen close up in battle
   try{def=MON3D[sp.kind](sp.p,sp.o,e);}catch(err){GL.segK=0;console.warn('monster model',sp.kind,err);return null;}
   monEyeGlints(def.body);
@@ -12645,7 +12662,8 @@ function monEyeGlints(items){
     const p=it.m.position;add.push(shp(sph(r*.75,6),'#ffffff',p.x+r*.55,p.y+r*.45,p.z+Math.sign(p.z||1)*r*.2));}
   items.push(...add);
 }
-function disposeMonster3D(m){if(m.gm)m.gm.dispose();for(const k of ['eyeMat','sunMat','bladeMat'])if(m[k])m[k].dispose();if(m.ps)m.ps.dispose();m.root.dispose(false,false);}
+function disposeMonster3D(m){if(m.glb){for(const g of m.glb.animationGroups)g.dispose();}
+if(m.gm)m.gm.dispose();for(const k of ['eyeMat','sunMat','bladeMat'])if(m[k])m[k].dispose();if(m.ps)m.ps.dispose();m.root.dispose(false,false);}
 
 // ---- src/gl/bosses3d.js ----
 // مجسّمات الزعماء: حارس النور، حيّة العين، عملاق الحصن، الغول الأبيض، تنّين المستنقع، العفريت، وسلطان الكسوف

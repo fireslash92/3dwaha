@@ -190,6 +190,14 @@ blender -b -P tools/blender/mon_import.py -- --in assets/source/bat_tripo.glb --
 ```
 ![](docs/monsters-tripo.jpg)
 
+## اليراعة والأرواح من Tripo
+نموذج اليراعة (`assets/source/wisp_tripo.glb`) صار نموذج كل فصيلة الأرواح، وعددها ١١: يراعة الوهج، وروح الجليد (فصيلة الثلج)، ونار المستنقع، وعين العمق، وجنّي الغبار، والجنّي الصغير، وظلّ الدهاليز، وجنّي الحلبة، وروح الخريف، وشرارة الكسوف، وروح الكسوف. يطير ويتمايل في الهوا (`--kind float`)، وذيله يتحرك، وحوله هالة تنبض. لونه يتبع لون `glow` لكل فصيلة بطريقة `'rel'`، والعيون الغامقة تبقى غامقة.
+
+```
+blender -b -P tools/blender/mon_import.py -- --in assets/source/wisp_tripo.glb --out assets/models/mon_spirit.glb --kind float --fit x:40 --lift 22 --tail -2
+```
+![](docs/spirits-tripo.jpg)
+
 ## الأمهات من Tripo
 نموذج الحرمة الأكبر (`assets/source/woman_mom_tripo.glb`) صار نموذج تسع حريم: أم خالد، وحليمة، والمربّية جواهر، والحكيمة نصرة، والراوية نجمة، والحاكمة عُليا، ورضيّة، وشيخة، ومريم. كل وحدة تختاره بـ `mdl:'woman_mom'` في شكلها، وبألوانها نفسها اللي كانت لها من قبل. يمر بنفس خطوات البنات، بس وجهه لقدّام من الأصل (`--face -y`):
 

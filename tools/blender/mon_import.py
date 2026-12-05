@@ -23,7 +23,7 @@ if arg('--fit'):
 else: k = float(arg('--span', 74)) / span
 ob.data.transform(Matrix.Scale(k, 4))
 lo = min(v.co.z for v in vs); cx = (max(v.co.x for v in vs) + min(v.co.x for v in vs)) / 2
-ob.data.transform(Matrix.Translation((-cx, 0, -lo + float(arg('--lift', 22 if KIND == 'bird' else 0)))))
+ob.data.transform(Matrix.Translation((-cx, 0, -lo + float(arg('--lift', 22 if KIND in ('bird', 'float') else 0)))))
 ob.name = ob.data.name = 'T_tex'
 for p in ob.data.polygons: p.use_smooth = True
 mat = ob.data.materials[0]; nt = mat.node_tree
@@ -88,6 +88,8 @@ for f in range(0, 25, 2):
     else:
         pb['body'].scale = (1, 1 + .025 * w, 1)   # along the bone (the body's length): a breath
         pb['body'].location.y = .5 * w
+        if KIND == 'float':   # a floating spirit (--kind float, with --lift): it bobs and rocks in the air
+            pb['body'].location.z = 3 * math.sin(f / 12 * 2 * math.pi + 1.6); pb['body'].rotation_euler.y = R(4) * w
         if 'tail' in pb: pb['tail'].rotation_euler.z = R(12) * math.sin(f / 12 * 2 * math.pi + .8)
         if 'head' in pb: pb['head'].rotation_euler.z = R(5 if not arg('--head-z') else 9) * math.sin(f / 12 * 2 * math.pi + 2)
     for b in pb:

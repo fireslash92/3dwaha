@@ -96,12 +96,12 @@ for f in range(0, 25, 2):
         b.keyframe_insert('location', frame=f); b.keyframe_insert('rotation_euler', frame=f); b.keyframe_insert('scale', frame=f)
 tr = arm.animation_data.nla_tracks.new(); tr.name = 'idle'; tr.strips.new('idle', 0, act); arm.animation_data.action = None
 for b in pb: b.location = (0, 0, 0); b.rotation_euler = (0, 0, 0); b.scale = (1, 1, 1)
-# --zone NAME,h0,h1,smin,lmin,x0,x1,z0,z1,ymax (repeatable): faces painted in that hue range and lying in that box become their own mesh T_tex_NAME,
+# --zone NAME,h0,h1,smin,lmin,x0,x1,z0,z1,ymax[,y0,y1] (repeatable; y0,y1: a signed side range instead of |y|<=ymax; the first zone to claim a face keeps it): faces painted in that hue range and lying in that box become their own mesh T_tex_NAME,
 # which the game recolours from the monster's own NAME colour (the golem's crystals and glowing eyes)
 zparts = []
 for zi, a in enumerate(argv):
     if a != '--zone': continue
-    f = argv[zi + 1].split(','); nm = f[0]; h0, h1, smin, lmin, x0, x1, z0, z1, ym = map(float, f[1:])
+    f = argv[zi + 1].split(','); nm = f[0]; h0, h1, smin, lmin, x0, x1, z0, z1, ym = map(float, f[1:10]); ys = tuple(map(float, f[10:12])) if len(f) > 10 else (-ym, ym)
     import colorsys
     img = next(n.image for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image); px = img.pixels[:]; IW, IH = img.size; uvd = ob.data.uv_layers[0].data
     def hls(p):
@@ -112,7 +112,7 @@ for zi, a in enumerate(argv):
     sel = set(); acc = [0, 0, 0]
     for p in ob.data.polygons:
         h, l, sa = hls(p); c = p.center
-        if h0 <= h <= h1 and sa >= smin and l >= lmin and x0 <= c.x <= x1 and z0 <= c.z <= z1 and abs(c.y) <= ym:
+        if h0 <= h <= h1 and sa >= smin and l >= lmin and x0 <= c.x <= x1 and z0 <= c.z <= z1 and ys[0] <= c.y <= ys[1]:
             sel.add(p.index); acc[0] += h; acc[1] += sa; acc[2] += l
     if not sel: continue
     zo = ob.copy(); zo.data = ob.data.copy(); scn.collection.objects.link(zo); zo.name = zo.data.name = 'T_tex_' + nm

@@ -194,7 +194,10 @@ const MON_TEX_BASE={mon_bird:[.07,.33,.30,[[.09,.18]]],mon_wolf:['rel',.04,.25,.
   mon_spider:['rel',.89,.27,.25,[[.96,1],[0,.03]]],mon_viper:['rel',.096,.77,.57,[]],mon_bat:['rel',.854,.45,.34,[[.10,.18]]],
   mon_spirit:['rel',.11,.85,.58,[],.2],   // the wisp: its dark eyes (below .2) keep their own darkness in every colour
   // the golem: brown stone takes the body colour; its crystals and glowing eyes are their own meshes (T_tex_crystal, T_tex_eye), in the crystal and eye-glow colours
-  mon_golem:['rel',.052,.52,.40,[]],mon_golem_crystal:['rel',.499,.517,.588,[]],mon_golem_eye:['rel',.10,.9,.72,[]]};
+  mon_golem:['rel',.052,.52,.40,[]],mon_golem_crystal:['rel',.499,.517,.588,[]],mon_golem_eye:['rel',.10,.9,.72,[]],
+  // the soldier (a knight in armour): armour, helmet, boots, gold trim, shield and spear are each their own mesh, in the soldier's body, head, dark, trim, shield and weapon colours; the eyes as painted
+  mon_warrior:[.77,.27,.35,[]],mon_warrior_head:[.73,.40,.72,[]],mon_warrior_dark:[.88,.22,.29,[]],mon_warrior_trim:[.095,.85,.49,[]],
+  mon_warrior_shield:[.01,.67,.52,[]],mon_warrior_weapon:[.86,.22,.45,[]]};   // one hue each (not 'rel'): the painted purples and pinks would turn every colour
 // each kind's own build, on top of its colour: [length, height, width]; a family shares one model and differs in proportion
 const MON_SHAPE={snowwolf:[1.04,1,1.12],mistwolf:[1.1,.95,.98],shadowwolf:[1.1,1.06,1.06],warhound:[1.08,.94,1.18],hyena:[.94,.9,1.08],
   leopard:[1.22,.86,.9],frostleopard:[1.22,.86,.9],caracal:[1.02,.94,.9],wildcat:[.92,.86,.9],cavelynx:[1.06,.9,.9],arenalion:[1.12,1.02,1.16],starbeast:[1.06,1.06,1.06],
@@ -225,7 +228,7 @@ function monTexMat(key,src,p){
   if(key==='mon_spirit'||/_eye$/.test(key))m.emissiveColor=new BABYLON.Color3(.5,.5,.5);   // a spirit gives its own light
   m.specularColor=new BABYLON.Color3(.05,.05,.05);m.maxSimultaneousLights=6;if(typeof glToonPlugin==='function')glToonPlugin(m,{toon:.3,rim:.3,floor:.4});   // no warm push: the picture's browns are warm already
   const base=MON_TEX_BASE[key],c=BABYLON.Color3.FromHexString(hex),[h,sat,l]=rgb2hsl(c.r,c.g,c.b);
-  if(base&&(hx(p.body,null)||hx(p.wing,null)||hx(p.glow,null)||!/^mon_golem_/.test(key)))monRecolor(m,tx,hex,base);   // a golem zone with no colour of its own keeps the picture as painted   // every region's kind is redrawn in its own colour (this also tames the picture's reds under the game's grading)
+  if(base&&(hx(p.body,null)||hx(p.wing,null)||hx(p.glow,null)||!/^mon_[a-z]+_/.test(key)))monRecolor(m,tx,hex,base);   // a zone (golem crystals, eyes) with no colour of its own keeps the picture as painted; every region's kind is redrawn in its own colour (this also tames the picture's reds under the game's grading)
   return RIG.monTex[id]=m;
 }
 function monFromGlb(e,sp){

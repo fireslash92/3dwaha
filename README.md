@@ -220,6 +220,15 @@ blender -b -P tools/blender/mon_import.py -- --in assets/source/knight_tripo.glb
 ```
 ![](docs/soldiers-tripo.jpg)
 
+## الوعل من Tripo
+نموذج الوعل (`assets/source/ibex_tripo.glb`) صار نموذج كل الوحوش أبو قرون، وعددهم ستة: وعل الجبل، وغزال الخريف، والمها المسحورة، والمها السوداء، ووحش العدم، والوعل الأول. قبل كانوا مبنيين من أشكال بسيطة.
+القرون قطعة لحالها (`T_tex_horn`)، وتاخذ لون `horn`، والفرو ياخذ لون `body` بطريقة `'rel'`. وفي `MON_SHAPE` الغزال أنحف، والمها أطول شوي.
+
+```
+blender -b -P tools/blender/mon_import.py -- --in assets/source/ibex_tripo.glb --out assets/models/mon_ibex.glb --kind ground --fit z:66 --tail -24 --zone "horn,0,1,0,-.38,-14,26,43,99,99"
+```
+![](docs/ibex-tripo.jpg)
+
 ## الأمهات من Tripo
 نموذج الحرمة الأكبر (`assets/source/woman_mom_tripo.glb`) صار نموذج تسع حريم: أم خالد، وحليمة، والمربّية جواهر، والحكيمة نصرة، والراوية نجمة، والحاكمة عُليا، ورضيّة، وشيخة، ومريم. كل وحدة تختاره بـ `mdl:'woman_mom'` في شكلها، وبألوانها نفسها اللي كانت لها من قبل. يمر بنفس خطوات البنات، بس وجهه لقدّام من الأصل (`--face -y`):
 

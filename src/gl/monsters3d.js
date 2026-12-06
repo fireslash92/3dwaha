@@ -250,9 +250,9 @@ function monFromGlb(e,sp){
   for(const g of r.animationGroups){g.start(true,1);g.speedRatio=.9+Math.random()*.2;}
   const sh=MON_SHAPE[e.type];if(sh)lift.scaling.set(sh[0],sh[1],sh[2]);
   // the frost kinds: a ridge of ice crystals along the back, glowing a little
-  const fr={mon_wolf:[-16,24,47],mon_leopard:[-9,18,39]}[key];   // [first x, length, height] of the ridge along each model's back
-  if(sp.o&&sp.o.frost&&fr){const im=monGlowMat('#cfe8ff');for(let i=0;i<5;i++){const c=MB().CreateCylinder('ice',{height:1,diameterTop:0,diameterBottom:1,tessellation:5},sc);c.material=im;c.parent=lift;
-    const k=i/4;c.position.set(fr[0]+k*fr[1],fr[2]-Math.abs(k-.45)*12,(i%2?1:-1)*2.5);c.scaling.set(4,11+6*Math.sin(k*Math.PI),4);c.rotation.z=.35-k*.5;c.rotation.x=(i%2?1:-1)*.2;glCast(c);meshes.push(c);}}
+  const fr={mon_wolf:[-16,24,47,1,'#cfe8ff'],mon_leopard:[-9,18,45,1.35,'#6fc4ff']}[key];   // [first x, length, height, size, colour] of the ridge along each model's back (the leopard's white fur needs a deeper blue)
+  if(sp.o&&sp.o.frost&&fr){const im=monGlowMat(fr[4]);for(let i=0;i<5;i++){const c=MB().CreateCylinder('ice',{height:1,diameterTop:0,diameterBottom:1,tessellation:5},sc);c.material=im;c.parent=lift;
+    const k=i/4;c.position.set(fr[0]+k*fr[1],fr[2]-Math.abs(k-.45)*12,(i%2?1:-1)*2.5);c.scaling.set(4*fr[3],(11+6*Math.sin(k*Math.PI))*fr[3],4*fr[3]);c.rotation.z=.35-k*.5;c.rotation.x=(i%2?1:-1)*.2;glCast(c);meshes.push(c);}}
   // a spirit shines: a soft halo round it, pulsing
   let halo=null,gm=null;
   if(sp.kind==='spirit'){const gc=hx(sp.p.glow,'#ffc85a');gm=new BABYLON.StandardMaterial('mglow',sc);gm.emissiveColor=col3(gc);gm.opacityTexture=GL.glowTex;gm.disableLighting=true;gm.alphaMode=BABYLON.Engine.ALPHA_ADD;gm.disableDepthWrite=true;gm.backFaceCulling=false;gm.fogEnabled=false;

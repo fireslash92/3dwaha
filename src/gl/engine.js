@@ -78,8 +78,17 @@ function glResize(){
 }
 // when the frame rate stays low, render fewer pixels instead of dropping frames
 function glAdapt(dt){
+  if(!Number.isFinite(dt)||dt<=0||dt>.25){GL.slowT=0;GL.fastT=0;return;}
   GL.fps+=(1/Math.max(dt,.001)-GL.fps)*.05;
-  if(GL.fps<27&&time>3){GL.slowT+=dt;if(GL.slowT>2.5&&(GL.auto||1)>.55){GL.auto=(GL.auto||1)*.82;GL.slowT=0;GL.fps=40;glResize();}}else GL.slowT=0;
+  const scale=GL.auto||1;
+  if(GL.fps<27&&time>3){
+    GL.fastT=0;GL.slowT+=dt;
+    if(GL.slowT>2.5&&scale>.55){GL.auto=Math.max(.55,scale*.82);GL.slowT=0;GL.fps=40;glResize();}
+  }else{
+    GL.slowT=0;
+    if(GL.fps>55&&scale<1){GL.fastT=(GL.fastT||0)+dt;if(GL.fastT>12){GL.auto=Math.min(1,scale*1.08);GL.fastT=0;glResize();}}
+    else GL.fastT=0;
+  }
 }
 
 /* ---------- geometry accumulator: many coloured shapes, one draw call ---------- */

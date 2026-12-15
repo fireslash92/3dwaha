@@ -15,6 +15,9 @@ try {
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url,{waitUntil:'load'});
     await page.locator('#title').waitFor({state:'visible'});
+    await page.locator('#startBtn').click();
+    await page.waitForFunction(()=>window.__game&&__game.state==='play');
+    await page.waitForTimeout(3000);
     const result=await page.evaluate(async()=>{
       const frames=[];let last=performance.now();
       await new Promise(resolve=>{function tick(now){frames.push(now-last);last=now;if(frames.length<120)requestAnimationFrame(tick);else resolve()}requestAnimationFrame(tick)});
@@ -23,6 +26,6 @@ try {
     });
     reports.push({viewport,...result,errors});await page.close();
   }
-  await writeFile('studio-benchmark.json',JSON.stringify({scope:'headless title screen only; not GPU gameplay benchmark',reports},null,2));
+  await writeFile('studio-benchmark.json',JSON.stringify({scope:'headless village gameplay; not physical GPU benchmark',reports},null,2));
   if(reports.some(r=>r.errors.length||!r.rtl||r.overflow))process.exitCode=1;
 }finally{await browser?.close();server.kill()}

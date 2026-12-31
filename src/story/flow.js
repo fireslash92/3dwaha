@@ -91,22 +91,24 @@ function linesFor(n){
 function openDialog(n){
   state='dialog';resetInput();talkNpc=n;lines=linesFor(n);
   hero.dir=face(hero,n);n.dir=face(n,hero);n.moving=false;
-  page=0;dlgName.textContent=n.name;
-  dotsEl.innerHTML=lines.map(()=>'<i></i>').join('');dotsEl.style.visibility=lines.length<2?'hidden':'visible';
-  drawPortrait(n);SFX.play(n.portrait?'mystic':'dlgOpen');renderPage(true);
+  page=0;speakerShown=null;stageTalk(n,lines);
+  dotsEl.innerHTML=talkShow.map(()=>'<i></i>').join('');dotsEl.style.visibility=talkShow.length<2?'hidden':'visible';
+  SFX.play(n.portrait?'mystic':'dlgOpen');renderPage(true);
   dlg.hidden=false;gameEl.classList.add('talking');actBtn.classList.remove('ready');
   if(toastKey)hideToast();
 }
 function renderPage(first){
-  dlgText.textContent=lines[page];
-  if(!first||talkNpc&&!talkNpc.portrait)setTimeout(()=>SFX.voice(talkNpc,lines[page]||''),first?120:40);
-  dlgNext.textContent=page===lines.length-1?'إغلاق':'التالي';
-  [...dotsEl.children].forEach((d,i)=>d.classList.toggle('on',i===page));
+  // the words arrive one after another, as they are spoken (the whole line is there at once for screen readers and quick thumbs)
+  const now=talkShow[page],who=now.n;showSpeaker(who);
+  dlgText.replaceChildren(...String(now.t||'').split(/(\s+)/).map((w,i)=>{if(!w.trim())return document.createTextNode(w);const s=document.createElement('span');s.textContent=w;s.style.animationDelay=(i*32)+'ms';return s;}));
+  if(!first||talkNpc&&!talkNpc.portrait)setTimeout(()=>SFX.voice(who,now.t||''),first?120:40);
+  dlgNext.textContent=page===talkShow.length-1?'إغلاق':'التالي';
+  [...dotsEl.children].forEach((d,i)=>d.classList.toggle('on',i===page));renderTopics();
 }
 function advance(){
   if(state!=='dialog')return;
   page++;
-  if(page>=lines.length){closeDialog();return;}
+  if(page>=talkShow.length){closeDialog();return;}
   SFX.play('dlgNext');renderPage();
 }
 function closeDialog(){

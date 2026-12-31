@@ -96,7 +96,8 @@ function startEncounter(opts){
       else await say(enemies.length===1?`ظهر ${enemies[0].name}!`:'ظهرت مجموعة من الأعداء!',1100);
       if(!P.flags.tut1){P.flags.tut1=1;B.tutor=true;
         await say('نصيحة: «هجوم» ضربة عادية، أما «مهارات» و«سحر» فتستهلك الطاقة الزرقاء.',3200);
-        await say('«دفاع» يقلل الضرر إلى النصف ويعيد قليلًا من الطاقة. و«هروب» يخرجك من المعركة.',3200);}
+        await say('«دفاع» يقلل الضرر إلى النصف ويعيد قليلًا من الطاقة. و«هروب» يخرجك من المعركة.',3200);
+        if(timingOn())await say('والتوقيت سرّ القتال: المس الشاشة لحظة تنغلق الحلقة على الهدف، فتشتد ضربتك أو تصدّ ضربة العدو.',3600);}
       if(P.flags.aisha&&!P.flags.tut3){P.flags.tut3=1;await say('تختار أمر ناصر ثم أمر عائشة، ثم تبدأ الجولة.',2600);}
       startTurn();
     })();
@@ -218,11 +219,11 @@ async function runRound(){
 function retarget(i){const e=B.enemies[i];if(e&&e.alive)return e;return aliveEnemies()[0];}
 async function strike(id,e,mult,label,critBonus=0){
   const hitChance=.95-Math.max(0,(e.d.agi-mStat(id,'agi'))*.015)-(e.d.evade||0);
-  anim(id,'lunge');SFX.play('swing');await wait(220);
+  lean((e.x+mPos(id).x)/2,eMid(e));const tq=await timedBlow('hit',e.x,eMid(e),220,()=>{anim(id,'lunge');SFX.play('swing');});if(!B)return;
   const who=label||`${NAMES[id]} ${id==='hero'?'يهاجم':'تهاجم'}`;
   if(Math.random()>hitChance){SFX.play('miss');popup(e.x,eTop(e),'خطأ','#e9dcc5');await say(`${who}… لكن الضربة أخطأت ${e.name}.`,700);return;}
   const crit=Math.random()<.05+mStat(id,'luk')*.006+critBonus;
-  const dmg=rollDmg((mStat(id,'atk')*2-eDef(e))*mult*(crit?1.6:1)*(e.veil>0?.5:1)*elemMult(e,'phys'));
+  const dmg=rollDmg((mStat(id,'atk')*2-eDef(e))*mult*HIT_K[tq]*(crit?1.6:1)*(e.veil>0?.5:1)*elemMult(e,'phys'));
   e.hp-=dmg;e.hitT=time;SFX.play(crit?'crit':'hit');fx('slash',e.x,eMid(e),{big:crit});popup(e.x,eTop(e),AR(dmg),crit?'#ffd36b':'#ffffff');
   if(crit){shake(7,.32);buzz(35);await hitStop(95);}else{shake(2.5,.14);await hitStop(55);}
   if(id==='hero')P.gauge=Math.min(100,(P.gauge||0)+6);
@@ -312,7 +313,9 @@ async function enemyAction(e){
   if(e.type==='golem')return golemAction(e);
   if(e.d.boss)return bossAction(e);
   const [mvName,mvChance,mvMult]=e.d.move,special=Math.random()<mvChance,tgt=pickTarget();if(!tgt)return;
-  e.actT=time;SFX.play({wolf:special?'growl':'swing',bat:special?'screech':'swing',lizard:special?'hiss':'swing',wisp:special?'eMagic':'swing',scorpion:special?'hiss':'swing',viper:special?'hiss':'swing',spider:special?'bite':'swing',soldier:'swing'}[e.type]||e.d.sfx&&special&&e.d.sfx||'swing');await wait(260);
+  const cry=()=>{e.actT=time;SFX.play({wolf:special?'growl':'swing',bat:special?'screech':'swing',lizard:special?'hiss':'swing',wisp:special?'eMagic':'swing',scorpion:special?'hiss':'swing',viper:special?'hiss':'swing',spider:special?'bite':'swing',soldier:'swing'}[e.type]||e.d.sfx&&special&&e.d.sfx||'swing');};
+  const physical=!((e.type==='viper'||e.d.ai==='sleep'||e.type==='wisp'||e.d.ai==='magic')&&special),bp=mPos(tgt);lean((e.x+bp.x)/2,bp.y-34);
+  const bq=physical?await timedBlow('block',bp.x,bp.y-36,260,cry):(cry(),await wait(260),0);if(!B)return;
   if(e.type==='wolf'&&special)SFX.play('bite');
   const tp=mPos(tgt);
   if((e.type==='viper'||e.d.ai==='sleep')&&special){
@@ -328,7 +331,7 @@ async function enemyAction(e){
   }
   const evade=clamp(.04+(mStat(tgt,'agi')-e.d.agi)*.008,.03,.15);
   if(Math.random()<evade){SFX.play('miss');popup(tp.x,tp.y-80,'تفادٍ','#e9dcc5');await say(`${NAMES[tgt]} ${tgt==='hero'?'يتفادى':'تتفادى'} هجمة ${e.name}.`,700);return;}
-  let dmg=rollDmg((e.d.atk*1.8-mDef(tgt))*(special?mvMult:1));if(B.m[tgt].guard)dmg=Math.max(1,Math.ceil(dmg/2));
+  let dmg=rollDmg((e.d.atk*1.8-mDef(tgt))*(special?mvMult:1));if(B.m[tgt].guard)dmg=Math.max(1,Math.ceil(dmg/2));dmg=Math.max(1,Math.round(dmg*BLOCK_K[bq]));
   hurt(tgt,dmg);
   if((e.type==='scorpion'||e.type==='spider'||e.d.ai==='poison')&&special&&alive(tgt)){B.st[tgt].poison=4;popup(tp.x,tp.y-100,'سمّ','#b5e07b');}
   if((e.type==='bat'||e.d.ai==='drain')&&special){const h=Math.min(e.max-e.hp,Math.ceil(dmg*.6));e.hp+=h;popup(e.x,e.y-56,'+'+AR(h),'#7be08a');}
@@ -353,8 +356,8 @@ async function serpentAction(e){
     else await say(`يمرّ ضباب العين، لكن ${NAMES[tgt]} ${tgt==='hero'?'يقاومه':'تقاومه'}.`,850);
     return;
   }
-  const coil=r>.78;SFX.play(coil?'growl':'bite');await wait(260);
-  let dmg=rollDmg((e.d.atk*1.8-mDef(tgt))*(coil?1.45:1.15)*pw);if(B.m[tgt].guard)dmg=Math.max(1,Math.ceil(dmg/2));
+  const coil=r>.78;const sp0=mPos(tgt),bq=await timedBlow('block',sp0.x,sp0.y-36,260,()=>{e.actT=time;SFX.play(coil?'growl':'bite');});if(!B)return;
+  let dmg=rollDmg((e.d.atk*1.8-mDef(tgt))*(coil?1.45:1.15)*pw);if(B.m[tgt].guard)dmg=Math.max(1,Math.ceil(dmg/2));dmg=Math.max(1,Math.round(dmg*BLOCK_K[bq]));
   hurt(tgt,dmg);
   if(!coil&&alive(tgt)&&Math.random()<.45){B.st[tgt].poison=4;popup(tp.x,tp.y-100,'سمّ','#b5e07b');}
   await say(coil?`الحيّة تلتف حول ${NAMES[tgt]} — ${AR(dmg)} ضررًا.`:`الحيّة تعضّ ${NAMES[tgt]} بأنياب سامة — ${AR(dmg)} ضررًا.`,900);
@@ -555,6 +558,7 @@ const BFX3D_KINDS=new Set(['slash','burst','heal','guard','palm','summon','fireb
 function renderBattle(){
   const g=ctx,d=view.dpr,t=animTime(),{sc,ox,oy,SW}=stageDims(),so=shakeOffset();
   let z=1,fx0=0,fy0=0;if(B.focus){const q=(time-B.focus.t0)/1.7;if(q<1){z=1+.38*Math.sin(Math.min(1,q*1.6)*Math.PI/2)*(q<.7?1:1-(q-.7)/.3);fx0=B.focus.x;fy0=B.focus.y;}}
+  {const L=z===1?leanNow():null;if(L){z=L.z;fx0=L.x;fy0=L.y;}}
   const g3=glBattle(t,so,z,fx0,fy0);
   g.setTransform(1,0,0,1,0,0);
   if(g3)g.clearRect(0,0,canvas.width,canvas.height);else g.drawImage(battleBackdrop(),-10*d+so[0]*d*.6,-10*d+so[1]*d*.6,canvas.width+20*d,canvas.height+20*d);
@@ -591,7 +595,7 @@ function renderBattle(){
   B.pop=B.pop.filter(p=>time-p.t0<1);
   g.textAlign='center';g.textBaseline='middle';
   for(const p of B.pop){const k=time-p.t0,big=p.col==='#ffd36b',sz=(big?20:15)*(k<.12?1.75-k/.12*.75:1);g.globalAlpha=Math.min(1,(1-k)*2);g.font=`800 ${sz}px system-ui,-apple-system,"SF Arabic",sans-serif`;g.lineWidth=3;g.strokeStyle='rgba(30,15,5,.85)';g.strokeText(p.txt,p.x,p.y-k*22);g.fillStyle=p.col;g.fillText(p.txt,p.x,p.y-k*22);}
-  g.globalAlpha=1;
+  g.globalAlpha=1;drawTiming(g);
   drawBossAura(g);drawWeatherScreen(g,true);
   const fl=B.fx.find(q=>q.kind==='flash'&&time-q.t0<.4);
   if(fl){g.setTransform(1,0,0,1,0,0);g.fillStyle=`rgba(255,240,200,${.8*(1-(time-fl.t0)/.4)})`;g.fillRect(0,0,canvas.width,canvas.height);}

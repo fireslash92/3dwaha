@@ -110,6 +110,10 @@ body{
   background:var(--terracotta);padding:1px 14px 2px;border-radius:999px;
 }
 #dlgText{margin:0;font:500 17px/1.95 var(--font-body);color:var(--ink);min-height:3.9em;text-wrap:pretty}
+#dlgAsk{display:flex;flex-wrap:wrap;gap:6px 8px;margin:2px 0 4px}#dlgAsk[hidden]{display:none}
+#dlgAsk button{min-height:44px;padding:4px 14px;border:1.5px solid #c9a46a;border-radius:12px;background:#fff6df;color:#5a3418;font:600 15px/1.5 var(--font-body);cursor:pointer}
+#dlgAsk button:hover{background:#ffedc2}#dlgAsk button:active{transform:translateY(1px)}#dlgAsk button:focus-visible{outline:3px solid var(--terracotta);outline-offset:2px}
+#dialog.ours .name{background:#2f5f8f}
 .dlg-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #dlgDots{display:flex;gap:5px}
 #dlgDots i{width:7px;height:7px;border-radius:50%;background:#cdb489;display:block}
@@ -121,6 +125,17 @@ body{
 }
 #dlgNext:active{transform:translateY(2px);box-shadow:0 1px 0 #4a2c14}
 
+#dlgText span{display:inline-block;animation:word .26s ease-out both}
+@keyframes word{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#dlgText span{animation:none}}
+#game.title #stickZone,#game.title #actBtn{display:none}
+/* cinema bars slide in while two people talk */
+#game::before,#game::after{content:'';position:absolute;inset-inline:0;height:0;background:#0b0704;z-index:3;pointer-events:none;transition:height .5s cubic-bezier(.2,.7,.2,1)}
+#game::before{top:0}#game::after{bottom:0}
+#game.cine::before,#game.cine::after{height:clamp(18px,6.5vh,54px)}
+#game.cine #menuBtn,#game.cine #topRight,#game.cine #stickZone,#game.cine #actBtn{opacity:0;pointer-events:none;transition:opacity .3s}
+#game.cine #dialog{bottom:calc(env(safe-area-inset-bottom,0px) + clamp(26px,8.5vh,68px))}
+
 /* ---------- title & chapter screens ---------- */
 .overlay{
   position:absolute;inset:0;z-index:10;display:grid;place-items:center;
@@ -129,6 +144,15 @@ body{
   transition:opacity .5s;
 }
 .overlay.leaving{opacity:0;pointer-events:none}
+#title{place-items:end center;background:linear-gradient(180deg,rgba(24,12,4,.5),rgba(24,12,4,.04) 34%,rgba(24,12,4,.06) 52%,rgba(16,8,3,.82))}
+#title .title-card{max-width:720px;gap:6px;padding-bottom:clamp(6px,4vh,44px);animation:titleUp 1.6s cubic-bezier(.2,.7,.2,1) both}
+#title h1{font-size:clamp(44px,10.5vw,92px);line-height:1.2;color:transparent;background:linear-gradient(180deg,#fff7df 18%,#f6cf7e 56%,#c9822f 88%);-webkit-background-clip:text;background-clip:text;text-shadow:none;filter:drop-shadow(0 2px 0 rgba(84,36,10,.9)) drop-shadow(0 10px 26px rgba(0,0,0,.55))}
+#title .eyebrow{display:flex;align-items:center;gap:12px;font-size:14px}
+#title .eyebrow::before,#title .eyebrow::after{content:'';width:clamp(28px,9vw,84px);height:1px;background:linear-gradient(90deg,transparent,#f2cf8e)}
+#title .eyebrow::before{transform:scaleX(-1)}
+@keyframes titleUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#title .title-card{animation:none}#game::before,#game::after{transition:none}}
+@media (max-height:460px){#title h1{font-size:clamp(34px,13vh,60px)}#title .title-actions{flex-direction:row}#title .tag{font-size:14px;line-height:1.5}}
 #chapter{background:radial-gradient(ellipse at 50% 45%,rgba(30,18,8,.55),rgba(14,9,4,.88));animation:fadeIn .8s ease-out}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .title-card{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:520px}
@@ -317,6 +341,7 @@ button.row{cursor:pointer}
   .dlg-body{gap:2px}
   #dlgText{font-size:16px;line-height:1.8;min-height:1.8em}
   #dlgNext{min-height:40px}
+  #dialog.asking #dlgDots{display:none}#dialog.asking .dlg-foot{position:absolute;inset-inline-end:16px;bottom:12px}#dialog.asking #dlgAsk{margin-inline-end:96px}
   .portrait{width:58px;height:58px}
   #stickBase{width:112px;height:112px;margin:-56px 0 0 -56px}
   #actBtn{width:80px;height:80px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}

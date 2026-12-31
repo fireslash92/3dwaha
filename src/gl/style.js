@@ -67,10 +67,12 @@ function glStyleTick(){
 function glStyleSet(){const on=OPT.art!=='plain';if(on===STYLE.on)return;STYLE.on=on;for(const m of GL.scene.materials)if(m.markAsDirty)m.markAsDirty(BABYLON.Material.AllDirtyFlag);}
 function glStyleInit(){
   STYLE.on=OPT.art!=='plain';
+  glSurface(GL.mats.solid,{amt:1});
+  glSeeThrough(GL.mats.solid);
   glToonPlugin(GL.mats.solid,{toon:.82,rim:.3});
   glToonPlugin(GL.mats.people,{toon:.85,rim:.85});
   glOutlineInit();
   GL.scene.onBeforeRenderObservable.add(()=>{try{glStyleTick();}catch(_){}});
 }
 // the ground of each scene is a new material: it gets the bands too, gently, so shadows on it read crisply
-function glToonGround(m){glToonPlugin(m,{toon:.6,rim:0});}
+function glToonGround(m,out,pale){if(out)glSurface(m,{amt:pale?.3:.8,warm:pale?0:1,ground:true});glToonPlugin(m,{toon:.6,rim:0});}

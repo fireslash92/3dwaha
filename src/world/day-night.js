@@ -5,7 +5,7 @@
    DAY & NIGHT
    ========================================================= */
 const DAY_RATE=4; // game minutes per real second (a full day lasts 6 minutes)
-const hourNow=()=>((P.clock??540)%1440)/60;
+const hourNow=()=>state==='title'&&GL.ok?16.9:((P.clock??540)%1440)/60;   // the title waits in the golden hour
 function nightAmount(h=hourNow()){
   if(h>=6&&h<17)return 0;
   if(h>=17&&h<19.5)return (h-17)/2.5;

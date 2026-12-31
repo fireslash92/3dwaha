@@ -88,7 +88,7 @@ function glBuildScene(sc){
   if(!sc.tagged)glTag(sc);
   // ground: the hand-painted map, lying flat
   const gt=new BABYLON.DynamicTexture('ground',sc.ground,s,true,BABYLON.Texture.TRILINEAR_SAMPLINGMODE);gt.wrapU=gt.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;gt.anisotropicFilteringLevel=GL.coarse?2:8;gt.update(true);
-  const gm=new BABYLON.StandardMaterial('ground',s);gm.diffuseTexture=gt;gm.specularColor=BABYLON.Color3.Black();gm.backFaceCulling=false;GL.ownMats.push(gm);if(typeof glToonGround==='function')glToonGround(gm);gm.maxSimultaneousLights=6;
+  const gm=new BABYLON.StandardMaterial('ground',s);gm.diffuseTexture=gt;gm.specularColor=BABYLON.Color3.Black();gm.backFaceCulling=false;GL.ownMats.push(gm);if(typeof glToonGround==='function')glToonGround(gm,!sc.interior,sc.biome==='snow'||sc.biome==='city');gm.maxSimultaneousLights=6;
   const top=sc.interior?WALL:0;
   const floor=texQuad('floor',[0,0,-top],[sc.W,0,-top],[sc.W,0,-sc.H],[0,0,-sc.H],[0,top/sc.H,1,1],gm);floor.receiveShadows=true;own.push(floor);
   if(typeof glGround==='function')glGround(sc,gm);
@@ -212,17 +212,19 @@ const mix=(a,b,k)=>a+(b-a)*k;
 function glLight(t){
   const inside=!!scene.interior,n=inside?0:scene.dark?.94:Math.min(1,nightAmount()*(scene.forest?1.05:1)),du=inside||scene.dark?0:duskAmount(),rain=inside?0:WX.rain||0;
   const sun=GL.sun,hemi=GL.hemi,day=1-n;
-  sun.intensity=(inside?.3:.66*day*(1-.4*rain))+.05*n;
+  cineSun();
+  sun.intensity=(inside?.3:.86*day*(1-.4*rain))+.05*n;
   sun.diffuse.set(1,mix(.95,.62,du),mix(.84,.36,du));
-  hemi.intensity=inside?.86:mix(.6,.4,n)*(1-.12*rain)+.06*du;
+  hemi.intensity=inside?.86:mix(.66,.44,n)*(1-.12*rain)+.06*du;
   hemi.diffuse.set(mix(mix(1,1,du),.42,n),mix(mix(.97,.82,du),.5,n),mix(mix(.92,.7,du),.92,n));
   hemi.groundColor.set(mix(.62,.16,n),mix(.56,.18,n),mix(.46,.34,n));
   if(inside){hemi.diffuse.set(1,.93,.8);hemi.groundColor.set(.6,.5,.4);}
   GL.sg.darkness=inside?.7:mix(.4,.9,n);
   const bg=hex3(scene.bg||'#22301a'),li=inside?.9:mix(1,.34,n),fog=(WX.fog||0)*(inside?0:1);
-  const fr=mix(bg[0]*li,.82,fog*.7),fg=mix(bg[1]*li,.85,fog*.7),fb=mix(bg[2]*mix(1,1.5,n)*li,.86,fog*.7);
+  const [fr,fg,fb]=cineHaze([mix(bg[0]*li,.82,fog*.7),mix(bg[1]*li,.85,fog*.7),mix(bg[2]*mix(1,1.5,n)*li,.86,fog*.7)],n,du);
   GL.scene.clearColor.set(fr,fg,fb,1);GL.scene.fogColor.set(fr,fg,fb);
-  GL.scene.fogStart=GL.dist*mix(1.25,.55,fog);GL.scene.fogEnd=GL.dist*mix(2.5,1.35,fog);
+  const far=state==='title'?1.45:1;GL.scene.fogStart=GL.dist*mix(1.25,.55,fog)*far*(1-.45*CINE.k);GL.scene.fogEnd=GL.dist*mix(2.5,1.35,fog)*far;
+  if(state==='title'){sun.intensity*=1.35;hemi.intensity*=1.12;}
   // the hero's lantern
   if(!W3.lantern){const p=new BABYLON.PointLight('lantern',V3(0,40,0),GL.scene);p.diffuse=new BABYLON.Color3(1,.78,.48);p.specular=BABYLON.Color3.Black();p.range=300;W3.lantern=p;}
   W3.lantern.position.set(hero.x,34,-hero.y-10);W3.lantern.intensity=n>.05?n*(1.25+.08*Math.sin(t*9)):0;W3.lantern.setEnabled(n>.05);
@@ -236,7 +238,7 @@ function glLight(t){
       if(!gl){const halo=MB().CreatePlane('halo',{size:1},GL.scene);halo.material=W3.glowMat;halo.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
         const pool=MB().CreateGround('pool',{width:1,height:1},GL.scene);pool.material=W3.glowMat;gl=W3.glows[i]={halo,pool};}
       const f=.9+.1*Math.sin(t*7+x),up=Math.min(60,r*.5);
-      gl.halo.setEnabled(true);gl.pool.setEnabled(true);
+      const own=x===hero.x&&y===hero.y-20;gl.halo.setEnabled(!own);gl.pool.setEnabled(true);      // the hero's own lantern lights the ground, not a disc over his head
       gl.halo.position.set(x,up,-(y+up));gl.halo.scaling.setAll(r*.9*f);gl.halo.visibility=.55*n*a;
       gl.pool.position.set(x,1.2,-(y+up));gl.pool.scaling.set(r*2.5,1,r*2);gl.pool.visibility=.42*n*a*f;
       i++;
@@ -263,6 +265,7 @@ function glCamera(dt){
   GL.tgt.x+=(tx-GL.tgt.x)*k;GL.tgt.y+=(ty-GL.tgt.y)*k;
   const so=state==='title'?[0,0]:shakeOffset(),x=GL.tgt.x+so[0],z=-(GL.tgt.y+so[1]);
   cam.position.set(x,18+D*Math.sin(PITCH),z-D*Math.cos(PITCH));cam.setTarget(V3(x,18,z));
+  if(typeof cineCamera==='function')cineCamera(dt,x,z);
   // the sun's shadow box follows the camera
   const R=Math.max(GL.halfW,GL.halfD)*1.15+90,sun=GL.sun,d=sun.direction;
   sun.position.set(x-d.x*1500,-d.y*1500,z-d.z*1500);sun.orthoLeft=-R;sun.orthoRight=R;sun.orthoTop=R;sun.orthoBottom=-R;
@@ -280,9 +283,9 @@ function glAt(g,x,y,fn){
 function glOverlay(t){
   const g=ctx;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);
   if(FG)glAt(g,hero.x,hero.y,g2=>drawFishWorld(g2,t));
-  for(const n of NPCS){if(n.scene!==scene.id||target&&target.npc===n&&state==='play')continue;const m=questMark(n);
+  if(CINE.k<.2&&state!=='title')for(const n of NPCS){if(n.scene!==scene.id||target&&target.npc===n&&state==='play')continue;const m=questMark(n);
     if(m)glAt(g,n.x,n.y,g2=>drawQuestMark(g2,n,m,t));else if(n.shop&&met.has(n.id)&&Math.hypot(hero.x-n.x,hero.y-n.y)<150)glAt(g,n.x,n.y,g2=>drawShopMark(g2,n,t));}
-  if(questStarted&&hasSkill('seeker'))for(const n of NPCS){
+  if(CINE.k<.2&&questStarted&&hasSkill('seeker'))for(const n of NPCS){
     if(n.scene!==scene.id||n===SALEM||n.noMeet||met.has(n.id)||(target&&target.npc===n))continue;
     glAt(g,n.x,n.y,g2=>{const sx=n.x,sy=n.y-(n.look.child?44:52)+Math.sin(t*3+n.x)*1.5;g2.fillStyle='rgba(60,30,0,.35)';drawStar(g2,sx+.6,sy+.8,5.4);g2.fillStyle='#ffd36b';drawStar(g2,sx,sy,5.4);});
   }

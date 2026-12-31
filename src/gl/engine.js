@@ -154,7 +154,7 @@ function makeProto(items,flat){
 }
 function protoMesh(pr,name,mat){
   const m=new BABYLON.Mesh(name,GL.scene),vd=new BABYLON.VertexData();
-  vd.positions=pr.p;vd.normals=pr.n;vd.colors=pr.c;vd.indices=pr.i;vd.applyToMesh(m);m.material=mat||GL.mats.solid;return m;
+  vd.positions=pr.p;vd.normals=pr.n;vd.colors=pr.c;vd.indices=pr.i;vd.applyToMesh(m);m.material=mat||GL.mats.solid;if(pr.leaf)leafChild(pr,m);return m;
 }
 // a textured upright or sloped rectangle; uv = [u0,v0,u1,v1] with v measured from the top of the picture
 function texQuad(name,a,b,c,d,uv,mat,nrm){

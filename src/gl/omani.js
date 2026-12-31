@@ -85,6 +85,7 @@ function featureModel(geo,f){
   if(k==='camp'){warCamp(geo,x,z);return true;}
   if(k==='castle'){eclipseGate(geo,x,z);return true;}
   if(k==='pen'){breedPen(geo,x,z);return true;}
+  if(k==='waterfall'){waterfall3D(geo,f);return true;}
   return false;
 }
 function dhow(geo,x,z,s){
@@ -184,11 +185,17 @@ function glGround(sc,gm){
   const s=6,cw=Math.ceil(sc.W/s),ch=Math.ceil(sc.H/s),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const g=cv.getContext('2d');g.drawImage(sc.ground,0,0,cw,ch);
   const px=g.getImageData(0,0,cw,ch).data,at=(x,y)=>{const i=((Math.min(ch-1,y/s|0))*cw+Math.min(cw-1,x/s|0))*4;return [px[i],px[i+1],px[i+2]];};
   const houses=(sc.area?sc.area.houses:sc.id==='village'?MAP.houses:[])||[],inHouse=(x,y)=>houses.some(h=>x>h.x-6&&x<h.x+h.w+6&&y>h.base-120&&y<h.base+8);
-  const R=mulberry(sc.W*3+sc.H),grass=new Geo(),n=lookTier()>1?1900:900,blade=grassProto(),peb=pebbleProto();grass.sw=1;
-  let placed=0,pebs=0;
-  for(let i=0;i<n*4&&placed<n;i++){const x=R()*sc.W,y=R()*sc.H;if(inHouse(x,y))continue;const [r,gg,b]=at(x,y),br=(r+gg+b)/3;
-    if(gg>r+10&&gg>b+14&&br>46&&br<200){{const k=1.15+R()*.25;grass.add(blade,x,0,-y,R()*TAU,.7+R()*.6,.45+R()*.55,.7+R()*.6,[r/255*k*2.2,gg/255*k*1.45,b/255*k*2.2]);}placed++;}
-    else if(r>gg&&gg>b&&r-b>34&&br>120&&br<225&&pebs<n*.07&&R()<.18){grass.sw=0;grass.add(peb,x,0,-y,R()*TAU,.5+R()*.9,.5+R()*.6,.5+R()*.9,[r/255*.9,gg/255*.85,b/255*.8]);grass.sw=1;pebs++;placed++;}}
+  const R=mulberry(sc.W*3+sc.H),grass=new Geo(),area=Math.min(1.6,sc.W*sc.H/1e6),n=Math.round((lookTier()>1?3400:1600)*Math.max(.7,area)),peb=pebbleProto(),snowy=sc.biome==='snow';grass.foot=true;
+  const petals=[[1,1,1],[1,.86,.36],[.98,.5,.62],[.74,.62,1],[1,.62,.4]];
+  let placed=0,pebs=0,flw=0;
+  for(let i=0;i<n*5&&placed<n;i++){const x=R()*sc.W,y=R()*sc.H;if(inHouse(x,y))continue;const [r,gg,b]=at(x,y),br=(r+gg+b)/3;
+    if(gg>r+10&&gg>b+14&&br>40&&br<200){const patch=.5+.5*Math.sin(x*.013+Math.sin(y*.017)*2)*Math.cos(y*.011+x*.004),q=R();if(q>.35+patch*.75)continue;       // thick here, thin there, as in a real meadow
+      const k=1.3+R()*.22,s=.62+patch*.4+R()*.34,t=[r/255*k*1.04,gg/255*k,b/255*k*.96];grass.sw=.9;
+      if(flw<n*.07&&q<.075&&patch>.35){grass.add(grassProto(2),x,0,-y,R()*TAU,s*.95,s*.95,s*.95,petals[(Math.sin(x*.01+y*.02)*2.5+2.5+R())%5|0]);flw++;}
+      else grass.add(grassProto(q<.5?0:1),x,0,-y,R()*TAU,s,s*(.75+R()*.5),s,t);placed++;}
+    else if(sc.id!=='village'&&(!sc.fort||i%6===0)&&r>gg&&gg>b&&r-b>34&&br>105&&br<228){const q=R();
+      if(pebs<n*.09&&q<.15){grass.sw=0;grass.add(peb,x,0,-y,R()*TAU,.5+R()*.9,.5+R()*.6,.5+R()*.9,[r/255*.9,gg/255*.85,b/255*.8]);pebs++;placed++;}
+      else if(q>.955){grass.sw=.9;const s=.5+R()*.5;grass.add(grassProto(3),x,0,-y,R()*TAU,s,s*.8,s,[r/255*1.1,gg/255*1.08,b/255*.84]);placed++;}}}
   W3.own.push(...grass.finish(false));
   // hills past the edges give the land a horizon (only where no terrain was raised)
   if(terrainStyle(sc))return;
@@ -198,7 +205,6 @@ function glGround(sc,gm){
   for(let y=0;y<sc.H;y+=150+R()*80){ring(-170-R()*120,-y,120+R()*80,60+R()*80);ring(sc.W+170+R()*120,-y,120+R()*80,60+R()*80);}
   W3.own.push(...hills.finish(false));
 }
-function grassProto(){return protoOf('grass',()=>{const a=[];for(let i=0;i<5;i++){const an=i/5*TAU,lean=.25+(i%2)*.15;a.push(shp(cyl(10+(i%3)*3,0,2.6,3),i%2?'#6aa048':'#5a9040',Math.cos(an)*1.6,6+(i%3)*1.5,Math.sin(an)*1.6,{r:[Math.sin(an)*lean,0,-Math.cos(an)*lean]}));}return a;},false);}
 function pebbleProto(){return protoOf('pebble',()=>[shp(ico(1,1),'#ffffff',0,1.4,0,{s:[3.2,2.2,2.6]}),shp(ico(1,1),'#e6e0d6',4,1,2,{s:[2,1.6,2]})],true);}
 
 /* =========================================================
@@ -257,11 +263,12 @@ function glTerrain(sc,own){
   const st=terrainStyle(sc);if(!st||lookTier()===0)return false;
   const W=sc.W,H=sc.H,pad=1100,nx=lookTier()>1?72:48,nz=lookTier()>1?60:40,pos=[],col=[],idx=[],c=st.cols.map(hex3),R=mulberry(W+H*3);
   const ph=[R()*9,R()*9,R()*9];
+  const height=(x,y)=>{let dx=Math.max(0,-x,x-W),dy=Math.max(0,-y,y-H);if(st.open==='n'&&y<H)dy=0,dx=0;
+    const d=Math.hypot(dx,dy),k=Math.min(1,d/(st.steep?240:420)),ridge=.6+.4*Math.sin(x*.006+ph[0])*Math.sin(y*.007+ph[1])+.2*Math.sin(x*.019+y*.013+ph[2]);
+    return d<=0?-3:Math.pow(st.steep?Math.min(1,k*1.3):k*k*(3-2*k),1)*st.amp*ridge-2;};
   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
     const x=-pad+(W+pad*2)*i/nx,y=-pad+(H+pad*2)*j/nz;
-    let dx=Math.max(0,-x,x-W),dy=Math.max(0,-y,y-H);if(st.open==='n'&&y<H)dy=0,dx=0;
-    const d=Math.hypot(dx,dy),k=Math.min(1,d/(st.steep?240:420)),ridge=.6+.4*Math.sin(x*.006+ph[0])*Math.sin(y*.007+ph[1])+.2*Math.sin(x*.019+y*.013+ph[2]);
-    const h=d<=0?-3:Math.pow(st.steep?Math.min(1,k*1.3):k*k*(3-2*k),1)*st.amp*ridge-2;
+    const h=height(x,y);
     pos.push(x,h,-y);const t=Math.max(0,Math.min(1,h/st.amp));
     let cc=t<.5?c[0].map((v,q)=>v+(c[1][q]-v)*t*2):c[1].map((v,q)=>v+(c[2][q]-v)*(t-.5)*2);
     if(st.snowCap&&t>.55)cc=cc.map(v=>v+(.96-v)*Math.min(1,(t-.55)*3));
@@ -270,5 +277,21 @@ function glTerrain(sc,own){
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,cI=a+nx+1,d=cI+1;idx.push(a,cI,b,b,cI,d);}
   const m=new BABYLON.Mesh('terrain',GL.scene),vd=new BABYLON.VertexData();vd.positions=pos;vd.indices=idx;vd.colors=col;const nr=[];BABYLON.VertexData.ComputeNormals(pos,idx,nr);vd.normals=nr;vd.applyToMesh(m);
   m.material=GL.mats.solid;m.hasVertexAlpha=false;m.receiveShadows=true;m.freezeWorldMatrix();own.push(m);
+  wildBelt(sc,st,height,own);
   return true;
+}
+
+/* what grows on the slopes past the edges: a belt of trees, bushes and boulders of the same land, thinning with height */
+function wildBelt(sc,st,height,own){
+  const B0=sc.area?BIOMES[sc.biome]:null,R=mulberry(sc.W*11+sc.H*5),geo=new Geo(),n=lookTier()>1?150:80,W=sc.W,H=sc.H;
+  const kinds=sc.id==='village'?['oak','oak','pine','palm']:sc.forest?['pine','oak','pine']:sc.wadi||sc.fort?['palm','acacia']:[B0&&B0.tree||'snowpine'];
+  const rk=sc.id==='village'||sc.forest?'mossrock':sc.wadi||sc.fort?'wadi':(B0&&B0.rock!=='pillar'&&B0.rock)||'wadi',dry=st.steep||['coast','ruins','luban','steppe'].includes(sc.biome);
+  for(let i=0;i<n;i++){const side=R()*(W*2+H*2),out=26+Math.pow(R(),1.5)*330;let x,y;
+    if(side<W){x=side;y=-out;}else if(side<W*2){x=side-W;y=H+out*.6;}else if(side<W*2+H){x=-out;y=side-W*2;}else{x=W+out;y=side-W*2-H;}
+    if(st.open==='n'&&y<H)continue;const h=height(x,y),e=Math.hypot(height(x+20,y)-h,height(x,y+20)-h)/20;if(e>1.1)continue;
+    const q=R(),s=1.1+R()*.55,tn=[.86+R()*.2,.86+R()*.2,.86+R()*.16];
+    if(q<(dry?.3:.68)&&h<st.amp*.8){geo.sw=.8;geo.add(treeProto(kinds[(R()*kinds.length)|0],(R()*6)|0),x,h-3,-y,R()*TAU,s,s*(.9+R()*.2),s,tn);}
+    else if(q<.86){geo.sw=0;geo.add(rockProto(rk,(R()*6)|0),x,h-4,-y,R()*TAU,s*(.8+R()*1.1),s*(.7+R()*.9),s*(.8+R()*.8));}
+    else{geo.sw=.5;geo.add(dry?tuftProto('shrub',i):bushProto(1),x,h-2,-y,R()*TAU,s*1.2);}}
+  geo.sw=0;own.push(...geo.finish(lookTier()>1));
 }

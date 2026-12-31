@@ -32,7 +32,7 @@ function grove3D(){
       // the palm itself, rebuilt if it was planted or grew up
       const key=p?p.v+(p.young>0?'y':''):null;
       if(s.key!==key){if(s.palm)s.palm.dispose();for(const k in s.fruit)s.fruit[k].dispose();s.fruit={};s.palm=null;s.key=key;
-        if(p){const m=protoMesh(palmProto(s.i),'gpalm',GL.mats.solid);m.position.set(s.x,0,-s.y);m.rotation.y=s.i*1.7;m.scaling.setAll(p.young>0?.42:1.05);m.receiveShadows=true;glCast(m);W3.own.push(m);s.palm=m;}}
+        if(p){const m=protoMesh(palmProto(s.i,true),'gpalm',GL.mats.solid);m.position.set(s.x,0,-s.y);m.rotation.y=s.i*1.7;m.scaling.setAll(p.young>0?.42:1.05);m.receiveShadows=true;glCast(m);W3.own.push(m);s.palm=m;}}
       if(!p){s.w.setEnabled(false);s.dm.setEnabled(false);continue;}
       const st=palmStage(p,d),D=DATES[p.v];
       const want=p.young>0?null:st==='bloom'?'bloom':st==='set'||st==='green'||st==='thirsty'?'green':st==='ripe'?'ripe':null;

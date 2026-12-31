@@ -25,7 +25,7 @@ function glLookTier(force){
       const hdr=!!(GL.engine.getCaps().textureHalfFloatRender);
       const p=new BABYLON.DefaultRenderingPipeline('look',hdr,s,[cam]);
       p.imageProcessingEnabled=true;const pi=p.imageProcessing;pi.toneMappingEnabled=true;pi.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;pi.exposure=1.12;pi.contrast=1.16;
-      pi.colorCurvesEnabled=true;const cc=new BABYLON.ColorCurves();cc.globalSaturation=28;cc.highlightsSaturation=12;cc.shadowsHue=30;cc.shadowsDensity=12;cc.shadowsSaturation=20;pi.colorCurves=cc;
+      pi.colorCurvesEnabled=true;const cc=new BABYLON.ColorCurves();cc.globalSaturation=20;cc.highlightsSaturation=6;cc.shadowsHue=30;cc.shadowsDensity=12;cc.shadowsSaturation=20;pi.colorCurves=cc;
       pi.vignetteEnabled=true;pi.vignetteWeight=1.4;pi.vignetteStretch=.4;pi.vignetteColor=new BABYLON.Color4(.16,.08,.02,0);
       p.bloomThreshold=.78;p.bloomScale=.5;p.bloomKernel=40;
       if(p.sharpen)p.sharpen.edgeAmount=.18;

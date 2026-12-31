@@ -176,32 +176,16 @@ const SFX=(()=>{
   });
   function play(name,o){if(!ready()||!S[name])return;try{S[name](o||{});}catch(err){(window.__sfxErr=window.__sfxErr||[]).push(name+': '+err.message);}}
   const names=()=>Object.keys(S);
-  const VOICES={ummhilal:260,sulaiman:170,jumaa:190,mubarak:165,peddler:150,salem:140,saeed:175,rashid:160,hamad:330,mariam:280,shamsa:400,ummsaeed:235,aisha:300,zuwaina:215};
-  function voice(n,text){if(!n)return;if(typeof n.portrait==='function'){play('tap');return;}if(n.portrait){play('mystic');return;}play('voice',{f:VOICES[n.id]||220,n:Math.min(6,Math.max(2,Math.ceil(text.length/12)))});}
+  const VOICES={nasser:182,ummhilal:260,sulaiman:170,jumaa:190,mubarak:165,peddler:150,salem:140,saeed:175,rashid:160,hamad:330,mariam:280,shamsa:400,ummsaeed:235,aisha:300,zuwaina:215};
+  function voice(n,text){if(!n)return;if(typeof n.portrait==='function'){play('tap');return;}if(n.portrait){play('mystic');return;}if(!ready())return;
+    const L=n.look||{},f=VOICES[n.id]||(L.child?345:L.g==='f'||L.dress?262:148)*(1+((n.id||'').length%5-2)*.035);
+    try{band().murmur(ac.currentTime+.02,f,Math.min(13,Math.max(3,Math.round(text.length/6))),.3,sfxBus,0,/[؟!]\s*$/.test(text)?2:1);}catch(err){(window.__sfxErr=window.__sfxErr||[]).push('voice: '+err.message);}}
   function step(kind,pan){play('step',{kind,pan});}
   /* ---- music: original tunes in Arabic maqamat (bayati for the village, hijaz for danger) ---- */
   const mf=m=>440*Math.pow(2,(m-69)/12);
-  function mPluck(t,m,dur,v,bus){ // oud-like pluck
-    const f=mf(m),o1=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),g2=ac.createGain(),lp=ac.createBiquadFilter();
-    o1.type='triangle';o1.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;g2.gain.value=.25;lp.type='lowpass';lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(900,t+dur);
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.25,dur*1.4));
-    o1.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(bus);o1.start(t);o2.start(t);o1.stop(t+dur*1.5+.3);o2.stop(t+dur*1.5+.3);
-  }
-  function mPad(t,m,dur,v,bus){
-    [-4,4].forEach(c=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=mf(m);o.detune.value=c;
-      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+Math.min(.8,dur*.3));g.gain.setValueAtTime(v,t+dur*.7);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.4);
-      o.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.5);});
-  }
-  function mBell(t,m,v,bus){[[1,v],[2.76,v*.25]].forEach(([k,vv])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=mf(m)*k;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vv,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+1.8);o.connect(g);g.connect(bus);o.start(t);o.stop(t+1.9);});}
-  function mLead(t,m,dur,v,bus){const o=ac.createOscillator(),g=ac.createGain(),lp=ac.createBiquadFilter();o.type='sawtooth';o.frequency.value=mf(m);lp.type='lowpass';lp.frequency.value=1700;
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.setValueAtTime(v*.8,t+dur*.8);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.05);o.connect(lp);lp.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.1);}
-  function mBass(t,m,dur,v,bus){const o=ac.createOscillator(),g=ac.createGain(),lp=ac.createBiquadFilter();o.type='triangle';o.frequency.value=mf(m);lp.type='lowpass';lp.frequency.value=700;
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(lp);lp.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.05);}
-  function mDrum(t,k,v,bus){
-    if(k==='d'){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(52,t+.16);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g);g.connect(bus);o.start(t);o.stop(t+.25);return;}
-    const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();src.buffer=noiseBuf;f.type=k==='t'?'bandpass':'highpass';f.frequency.value=k==='t'?2600:6000;f.Q.value=1.4;
-    const len=k==='t'?.07:.03;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v*(k==='t'?.7:.35),t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+len);src.connect(f);f.connect(g);g.connect(bus);src.start(t,Math.random()*.5);src.stop(t+len+.02);
-  }
+  // the band (orchestra.js) plays into a dry bus and, through the room, into an echo that suits the place
+  let orch=null,room=null;
+  const band=()=>{if(!orch){orch=Orchestra(ac,GL.coarse);room=orch.space(master);sfxBus.connect(room.send);musicBus.connect(room.send);}return orch;};
   const E=63.5; // E half-flat, the bayati quarter tone
   const TRACKS={
     village:{bpm:92,len:128,ev:[]},forest:{bpm:62,len:128,ev:[]},battle:{bpm:140,len:128,ev:[]},
@@ -264,63 +248,69 @@ const SFX=(()=>{
       [32,78,2],[34,79,2],[36,81,4],[40,82,4],[44,81,2],[46,79,2],[48,78,4],[52,75,4],[56,74,8]];
     bm.forEach(([s,m,l])=>{Bo.push({s,i:'lead',m,l,v:.045});Bo.push({s:s+64,i:'lead',m:m+(s>=32?-2:0),l,v:.05});});
     [0,32,64,96].forEach((s,i)=>[50,54,57].forEach(m=>Bo.push({s,i:'pad',m:m+(i===3?1:0),l:30,v:.016})));
+    Object.assign(TRACKS,SCORES);for(const id in ZZ_SONGS)TRACKS['z:'+id]=songEvents(ZZ_SONGS[id]);
     Object.values(TRACKS).forEach(T=>{T.at={};T.ev.forEach(e=>{(T.at[e.s]=T.at[e.s]||[]).push(e);});});
   })();
-  const mus={name:null,g:null,step:0,next:0,src:null};
-  const zzBuf={};
-  // songs are rendered off the main thread, so the game never stalls; until a song is ready the usual music keeps playing
-  let zzWorker=null;const zzPending={};
-  function zzStore(id,L,R){const b=ac.createBuffer(2,Math.max(1,L.length),ZZ.R);b.getChannelData(0).set(L);b.getChannelData(1).set(R);zzBuf[id]=b;delete zzPending[id];}
-  function zzRender(id){
-    if(zzBuf[id]||zzPending[id])return;zzPending[id]=1;const S2=ZZ_SONGS[id],args=[ZZ_INST,S2.patterns,S2.seq,S2.bpm];
-    try{if(!zzWorker&&window.Worker&&window.Blob){const code=`const ZZ={R:${ZZ.R}};ZZ.G=${ZZ.G};ZZ.M=${ZZ.M};onmessage=e=>{const [id,a]=e.data,[L,R]=ZZ.M(...a),f=x=>Float32Array.from(x,v=>v||0),l=f(L),r=f(R);postMessage([id,l,r],[l.buffer,r.buffer]);};`;
-        zzWorker=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));zzWorker.onmessage=e=>{const [i,L,R]=e.data;zzStore(i,L,R);};zzWorker.onerror=()=>{zzWorker=false;const ids=Object.keys(zzPending);ids.forEach(i=>delete zzPending[i]);ids.forEach((i,k)=>setTimeout(()=>zzRender(i),k*900));};}}catch(_){zzWorker=false;}
-    if(zzWorker){zzWorker.postMessage([id,args]);return;}
-    // no workers: render in a quiet moment on the main thread
-    setTimeout(()=>{try{const [L,R]=ZZ.M(...args);zzStore(id,Float32Array.from(L,v=>v||0),Float32Array.from(R,v=>v||0));}catch(err){(window.__sfxErr=window.__sfxErr||[]).push('zzfxm: '+err.message);}},400);
-  }
-  const zzSong=id=>zzBuf[id];
-  // which ZzFXM song suits this moment, if any
+  const mus={name:null,g:null,step:0,next:0,loop:0};
+  // the special songs: games, falconry, the farm and Eid morning
   function zzWant(){
-    if(typeof ZZ==='undefined'||typeof ZZ_SONGS==='undefined')return null;
     if(state==='falcon'||(typeof FALC!=='undefined'&&FALC))return 'falcon';
     if((typeof TILA_G!=='undefined'&&TILA_G)||(typeof ANBAR!=='undefined'&&ANBAR)||(typeof SWG!=='undefined'&&SWG))return 'games';
     if((typeof IRR!=='undefined'&&IRR)||(typeof BOIL!=='undefined'&&BOIL)||scene.id==='mazraa'&&(state==='play'||state==='dialog'||state==='menu'))return 'farm';
     if(scene.id==='village'&&!scene.interior&&typeof eidOn==='function'&&eidOn()&&hourNow()>=6&&hourNow()<20&&state!=='battle'&&!B)return 'arda';
     return null;
   }
-  function zzReady(){const id=zzWant();if(!id)return null;if(zzBuf[id])return id;zzRender(id);return null;}
   function musicTick(){
-    let want=null,lvl=1;
-    const zw=zzReady();
-    if(!mus.pre){mus.pre=true;setTimeout(()=>{if(typeof ZZ_SONGS!=='undefined')Object.keys(ZZ_SONGS).forEach((id,i)=>setTimeout(()=>zzRender(id),i*1500));},6000);}
-    if(zw)want='z:'+zw;else
+    let want=null,lvl=1.9;
+    const zw=zzWant();if(zw)want='z:'+zw;else
     if(state==='race'||RACE||state==='bull'||BULL){want='race';}
     else if(state==='dive'||DIVE){want='wadi';}
     else if(state==='battle'||(state==='fade'&&B)){want=B&&B.ended?null:B&&B.boss?'boss':'battle';}
-    else if(state==='title'||state==='chapter')want='village';
+    else if(state==='title'||state==='chapter')want='title';
     else if(scene.forest)want='forest';
     else if(scene.wadi)want='wadi';
     else if(scene.fort)want='fort';
-    else if(scene.area)want=scene.music;
-    else{want=nightAmount()>.6&&!scene.interior?'night':'village';if(scene.interior)lvl=.55;}
+    else if(scene.area)want={snow:'snow',coast:'sea',city:'city',lush:'khareef'}[scene.dark||scene.music==='boss'?'':scene.biome]||scene.music;
+    else{want=nightAmount()>.6&&!scene.interior?'night':'village';if(scene.interior)lvl=1.1;}
+    if(state==='dialog')lvl*=.62;                                            // the band leans back while people talk
+    const M=band();
     if(want!==mus.name){
-      if(mus.g){const og=mus.g,os=mus.src;og.gain.setTargetAtTime(.0001,ac.currentTime,.35);setTimeout(()=>{try{if(os)os.stop();og.disconnect();}catch(_){}} ,2500);}
-      mus.src=null;
+      if(mus.g){const og=mus.g;og.gain.setTargetAtTime(.0001,ac.currentTime,.35);setTimeout(()=>{try{og.disconnect();}catch(_){}} ,2500);}
       mus.name=want;mus.g=null;
-      if(want){mus.g=ac.createGain();mus.g.gain.value=.0001;mus.g.connect(musicBus);mus.g.gain.setTargetAtTime(lvl,ac.currentTime+.05,.5);mus.step=0;mus.next=ac.currentTime+.12;
-        if(want.startsWith('z:')){try{const s=ac.createBufferSource();s.buffer=zzSong(want.slice(2));s.loop=true;const k=ac.createGain();k.gain.value=.55;s.connect(k);k.connect(mus.g);s.start(ac.currentTime+.08);mus.src=s;}catch(err){(window.__sfxErr=window.__sfxErr||[]).push('zzfxm: '+err.message);}}}
+      if(want){mus.g=ac.createGain();mus.g.gain.value=.0001;mus.g.connect(musicBus);mus.g.gain.setTargetAtTime(lvl,ac.currentTime+.05,.5);mus.step=0;mus.loop=0;mus.next=ac.currentTime+.25;
+        const need=new Map();for(const e of TRACKS[want].ev){const k={pluck:'oud',bass:'oud',qanun:'qanun'}[e.i];if(k)need.set(k+e.m,[k,e.m]);}M.warm([...need.values()]);}
     }
+    // the echo of the place we stand in
+    const T0=TRACKS[mus.name]||{},rk=scene.dark?(scene.biome==='ice'?'cave':'hall'):scene.interior?'yard':T0.room||(scene.fort?'hall':'valley'),rl=OPT.quality==='saver'?0:B?.16:scene.dark?.34:scene.interior?.12:.2;
+    if(mus.rk!==rk+rl){mus.rk=rk+rl;room.set(rl?rk:null,rl,ac.currentTime);}
     if(!mus.name)return;
     mus.g.gain.setTargetAtTime(lvl,ac.currentTime,.4);
-    if(mus.name.startsWith('z:'))return;
     const T=TRACKS[mus.name],sd=60/T.bpm/4;
+    // how hot the fight is: the last enemy standing or a hero in trouble brings in more drums
+    const heat=B&&!B.ended?(curHP()<stat('hp')*.35?2:B.enemies.filter(e=>e.hp>0).length<=1?1:0):0;
+    if(mus.next<ac.currentTime-.5)mus.next=ac.currentTime+.05;
     while(mus.next<ac.currentTime+.3){
-      const evs=T.at[mus.step%T.len];
-      if(evs)for(const e of evs){const t=mus.next;
-        if(e.i==='pluck')mPluck(t,e.m,e.l*sd,e.v,mus.g);else if(e.i==='pad')mPad(t,e.m,e.l*sd,e.v,mus.g);else if(e.i==='bell')mBell(t,e.m,e.v,mus.g);
-        else if(e.i==='lead')mLead(t,e.m,e.l*sd,e.v,mus.g);else if(e.i==='bass')mBass(t,e.m,e.l,e.v,mus.g);else mDrum(t,e.k,e.v,mus.g);}
-      mus.step++;mus.next+=sd;
+      const st=mus.step%T.len,evs=T.at[st],odd=mus.loop%2===1,fight=mus.name==='battle'||mus.name==='boss';
+      if(evs)for(const e of evs){
+        const t=mus.next+Math.random()*.009+(st%4===2?sd*.05:0),v=e.v*(.88+Math.random()*.24),l=e.l*sd,o=mus.g;      // no two bars are played quite alike
+        if(e.i==='drum'){M.drum(t,e.k,v*1.5,o,e.k==='h'?.3:e.k==='k'?.18:0);continue;}
+        if(e.i==='pluck'){
+          const tune=e.m>=58;
+          if(tune&&odd&&!T.room&&e.l>=2){M.ney(t,e.m+(e.m<70?12:0),l,v*.62,o);if(e.l>=4)M.oud(t,e.m,l,v*.5,o,.2);continue;}         // second time round the ney takes the tune
+          if(tune&&e.l>=4&&Math.random()<.4)M.oud(t-.055,e.m+(Math.random()<.5?2:1),.05,v*.7,o,-.08);                               // a grace note
+          M.oud(t,e.m,l,v*1.7,o,tune?-.08:.12);
+          if(tune&&e.l>=8)for(let q=2;q<Math.min(e.l,10);q+=1)M.oud(t+q*sd,e.m,sd,v*(.42+q*.06),o,-.08);                          // rolling the plectrum on long notes
+        }else if(e.i==='qanun')M.qanun(t,e.m,l,v*1.5,o);
+        else if(e.i==='ney')M.ney(t,e.m,l,v,o);
+        else if(e.i==='pad')M.strings(t,e.m,l,v*1.15,o);
+        else if(e.i==='violin')M.strings(t,e.m,l,v*1.2,o,0);
+        else if(e.i==='bell')M.bell(t,e.m,v,o);
+        else if(e.i==='lead'){M.strings(t,e.m,l,v*1.25,o,0);if(odd||heat)M.ney(t,e.m+12,l,v*.5,o,.25);}
+        else if(e.i==='bass'){M.bass(t,e.m,Math.max(.2,l),v*1.5,o);if(fight&&mus.name==='boss')M.strings(t,e.m,.16,v*.3,o,0);}
+      }
+      if(fight&&heat){if(st%2===1)M.drum(mus.next,'k',.1,mus.g,.3);if(st%8===0)M.drum(mus.next,'r',.24*heat,mus.g);}
+      if(!fight&&T.len-st<=4&&mus.loop%2===0&&T.ev.some(e=>e.i==='drum'))M.drum(mus.next,['t','k','t','t'][st%4],.11,mus.g);                                    // a small fill before the tune returns
+      mus.step++;mus.next+=sd;if(mus.step%T.len===0)mus.loop++;
     }
   }
   let rainG=null,rainF=null,windG=null,windF=null;

@@ -11,7 +11,7 @@ const BT=.45,BSIN=Math.sin(BT),BCOS=Math.cos(BT),BFOV=.24;
 const bZ=y=>GLB.Z0-(y-220)/BSIN;
 function battleColors(){
   const W2=scene.wadi||scene.fort;
-  return scene.area&&BIOMES[scene.biome].bt?BIOMES[scene.biome].bt:W2?{s0:'#6b3f2a',s1:'#d39a62',r0:'#7a4a32',r1:'#a8694a',g0:'#d8bf8e',g1:'#b8956a',grass:'rgba(120,90,55,.5)'}:{s0:'#16261a',s1:'#2e4a2c',r0:'#1b2c1b',r1:'#24391f',g0:'#4f6e37',g1:'#2c421e',grass:'rgba(30,50,20,.6)'};
+  return scene.area&&BIOMES[scene.biome].bt?BIOMES[scene.biome].bt:W2?{s0:'#6b3f2a',s1:'#d39a62',r0:'#7a4a32',r1:'#a8694a',g0:'#d8bf8e',g1:'#b8956a',grass:'rgba(120,90,55,.5)'}:{s0:'#16261a',s1:'#2e4a2c',r0:'#1b2c1b',r1:'#24391f',g0:'#7f9f4c',g1:'#547a35',grass:'rgba(40,70,24,.5)'};
 }
 function glBattleEnd(){
   if(!GLB.B)return;
@@ -28,11 +28,12 @@ function glBattleBuild(){
   const big=MB().CreateGround('bground',{width:5000,height:5000},s);big.position.set(0,-.6,Z0);big.material=far;big.receiveShadows=true;GLB.own.push(big);
   const PW=1100,PH=820,cv=document.createElement('canvas');cv.width=PW;cv.height=PH;const g=cv.getContext('2d'),R=mulberry(31+scene.W);
   const gr=g.createRadialGradient(PW/2,PH/2,40,PW/2,PH/2,PW*.5);gr.addColorStop(0,C.g0);gr.addColorStop(.75,C.g1);gr.addColorStop(1,C.g1);g.fillStyle=gr;g.fillRect(0,0,PW,PH);
-  g.fillStyle='rgba(140,115,75,.45)';ell(g,PW/2,PH/2+8,212,100);g.fill();g.fillStyle='rgba(255,240,200,.06)';ell(g,PW/2-30,PH/2-10,150,60);g.fill();
+  // worn earth where the fight is: many soft, uneven patches instead of one clean oval
+  for(let i=0;i<150;i++){const a=R()*TAU,q=Math.pow(R(),.7),x=PW/2+Math.cos(a)*q*250,y=PH/2+8+Math.sin(a)*q*120,r=22+R()*52,k=(1-q*.75)*.2,bg=g.createRadialGradient(x,y,0,x,y,r);bg.addColorStop(0,`rgba(${i%3?'168,132,84':'122,94,58'},${k})`);bg.addColorStop(1,'rgba(140,110,70,0)');g.fillStyle=bg;g.fillRect(x-r,y-r,r*2,r*2);}
   g.strokeStyle=C.grass;g.lineWidth=1.4;g.beginPath();for(let i=0;i<900;i++){const x=R()*PW,y=R()*PH;g.moveTo(x,y);g.lineTo(x-2,y-7);g.moveTo(x,y);g.lineTo(x+2,y-7);}g.stroke();
   for(let i=0;i<260;i++){g.fillStyle=i%2?'rgba(0,0,0,.08)':'rgba(255,255,255,.08)';circ(g,R()*PW,R()*PH,1+R()*2.4);}
   const eg=g.createRadialGradient(PW/2,PH/2,PW*.3,PW/2,PH/2,PW*.52);eg.addColorStop(0,'rgba(0,0,0,0)');eg.addColorStop(1,C.g1);g.fillStyle=eg;g.fillRect(0,0,PW,PH);
-  const pm=canvasMat('bpatch',cv);pm.alphaCutOff=0;
+  const pm=canvasMat('bpatch',cv);pm.alphaCutOff=0;if(lookTier()>0){glSurface(pm,{amt:.8,warm:scene.area&&scene.biome==='snow'?0:.6,ground:true});glSurface(far,{amt:.8,ground:true});}
   const patch=texQuad('bpatch',[-PW/2,0,Z0+PH/2],[PW/2,0,Z0+PH/2],[PW/2,0,Z0-PH/2],[-PW/2,0,Z0-PH/2],[0,0,1,1],pm);patch.receiveShadows=true;GLB.own.push(patch);
   // scenery from the land we are fighting in
   const geo=new Geo(),B0=scene.area?BIOMES[scene.biome]:null,dark=!!scene.dark;
@@ -46,6 +47,13 @@ function glBattleBuild(){
   for(let i=0;i<(war?14:46);i++){const x=(R()-.5)*1300,z=Z0+(war?470:175)+R()*430;put(x,z);}
   if(!war)for(let i=0;i<10;i++){const sd=i%2?1:-1;put(sd*(380+R()*260),Z0-120+R()*280);}
   if(dark){const wc=hex3(B0.wall[1]),f='#'+wc.map(v=>Math.round(v*170).toString(16).padStart(2,'0')).join('');for(let i=-9;i<=9;i++)geo.box(i*80,0,Z0+640+((i*7)%3)*18,82,150+((i*5)%4)*26,60,f,B0.wall[1]);}
+  // what grows at their feet: grass and flowers on green land, stubble and pebbles on dry land
+  if(lookTier()>0){const gc=hex3(C.g0),ge=hex3(C.g1),green=gc[1]>gc[0]*1.02,snow=B0&&scene.biome==='snow',N=dark||snow?0:lookTier()>1?(green?620:260):(green?300:130),grass=new Geo(),peb=pebbleProto();grass.foot=true;grass.sw=.9;
+    for(let i=0;i<N;i++){const x=(R()-.5)*1000,z=Z0+(R()-.42)*620,in0=Math.hypot(x/235,(z-Z0)/115);if(in0<.95&&R()<.94)continue;const m=Math.min(1,Math.hypot(x,z-Z0)/480),q=R(),k=1.12+R()*.25,s=1+R()*.7,t=[0,1,2].map(j=>(gc[j]+(ge[j]-gc[j])*m)*k);
+      if(green&&q<.06)grass.add(grassProto(2),x,0,z,R()*TAU,s,s,s,[[1,1,1],[1,.85,.35],[.98,.5,.62],[.74,.62,1]][i%4]);
+      else if(!green&&q<.4){grass.sw=0;grass.add(peb,x,0,z,R()*TAU,s*1.2,s,s*1.2,t.map(v=>v*.7));grass.sw=.9;}
+      else grass.add(grassProto(green?(q<.55?0:1):3),x,0,z,R()*TAU,s,s*(.8+R()*.4),s,t);}
+    GLB.own.push(...grass.finish(false));}
   if(war)warScenery(geo,R,Z0);
   GLB.own.push(...geo.finish(true));
   if(war&&glQuality())warSmoke(Z0);
@@ -84,8 +92,8 @@ function glBattle(t,so,z,fx0,fy0){
   cam.fov=BFOV;cam.position.set(tx,D*BSIN,tz-D*BCOS);cam.setTarget(V3(tx,0,tz));
   // light
   const n=(scene.dark?.8:scene.interior?0:nightAmount())*.6,du=scene.dark?0:duskAmount(),sun=GL.sun,d=sun.direction;
-  sun.intensity=.7*(1-n)+.08;sun.diffuse.set(1,mix(.95,.66,du),mix(.84,.42,du));
-  GL.hemi.intensity=mix(.62,.46,n);GL.hemi.diffuse.set(mix(1,.5,n),mix(.97,.58,n),mix(.92,.95,n));GL.hemi.groundColor.set(mix(.6,.2,n),mix(.55,.22,n),mix(.45,.36,n));
+  sun.intensity=.92*(1-n)+.12;CINE.see.w=0;d.set(.5,-1,.42);d.normalize();sun.diffuse.set(1,mix(.95,.66,du),mix(.84,.42,du));
+  GL.hemi.intensity=mix(.68,.52,n);GL.hemi.diffuse.set(mix(1,.5,n),mix(.97,.58,n),mix(.92,.95,n));GL.hemi.groundColor.set(mix(.6,.2,n),mix(.55,.22,n),mix(.45,.36,n));
   GL.sg.darkness=mix(.38,.7,n);
   sun.position.set(-d.x*1500,-d.y*1500,Z0-d.z*1500);sun.orthoLeft=-520;sun.orthoRight=520;sun.orthoTop=520;sun.orthoBottom=-520;
   if(W3.lantern)W3.lantern.setEnabled(false);

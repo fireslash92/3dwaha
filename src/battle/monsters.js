@@ -131,8 +131,8 @@ async function genBossAction(e){
     for(const id of ms)await fallenCheck(id);return;
   }
   const tgt=pickTarget();if(!tgt)return;const hit=d.moves.hit||{name:'ضربة',k:1.2};
-  SFX.play('swing');await wait(260);
-  let dmg=rollDmg((d.atk*1.8-mDef(tgt))*hit.k*pw);if(B.m[tgt].guard)dmg=Math.max(1,Math.ceil(dmg/2));
+  const bp=mPos(tgt);lean((e.x+bp.x)/2,bp.y-34);const bq=await timedBlow('block',bp.x,bp.y-36,260,()=>{e.actT=time;SFX.play('swing');});if(!B)return;
+  let dmg=rollDmg((d.atk*1.8-mDef(tgt))*hit.k*pw);if(B.m[tgt].guard)dmg=Math.max(1,Math.ceil(dmg/2));dmg=Math.max(1,Math.round(dmg*BLOCK_K[bq]));
   SFX.play('hit');shake(5,.3);hurt(tgt,dmg);await say(`${e.name} يستخدم ${hit.name} على ${NAMES[tgt]} — ${AR(dmg)} ضررًا.`,900);await fallenCheck(tgt);
 }
 

@@ -67,3 +67,27 @@ function diveCaustics(){
   GLD.caustics=L;
 }
 function diveCausticsTick(t){if(!GLD.caustics)return;const [a,b]=GLD.caustics;a.uOffset=t*.018;a.vOffset=Math.sin(t*.3)*.04+t*.006;b.uOffset=-t*.013;b.vOffset=t*.011;}
+
+/* ---------- the waterfall: a mossy cliff, two sheets of falling water, foam and drifting mist at its foot ---------- */
+function waterfall3D(geo,f){
+  const x=f.x,z=-f.y,w=f.w,h=f.h*1.15,R=mulberry(f.x*3+f.y);geo.sw=0;
+  const cl=(dx,y,dz,s,sy=s)=>geo.add(rockProto('mossrock',(R()*6)|0),x+dx,y,z+dz,R()*TAU,s,sy,s,[.82+R()*.14,.84+R()*.14,.84+R()*.12]);
+  for(const s of [-1,1])for(let k=0;k<5;k++)cl(s*(w*.5+22+R()*14+k*3),k*h*.21,30+k*5,1.75-k*.12,1.5);
+  for(let k=0;k<4;k++)cl((R()-.5)*w*.7,k*h*.24,52,2.1,1.7);for(const s of [-1,0,1])cl(s*w*.62,h*.86,50,1.5,.8);
+  for(const [dx,dz,s] of [[-w*.75,-16,.6],[w*.8,-12,.7],[-w*.3,-32,.32],[w*.38,-34,.28],[w*1.05,-26,.4]])cl(dx,0,dz,s);
+  geo.sw=.8;for(let k=0;k<7;k++)geo.add(k%2?bushProto(1):tuftProto('fern',k),x+(k-3)*w*.5,k%2?h*.98:h*1.02,z+48+R()*14,R()*TAU,1.2+R()*.5);for(const s of [-1,1])geo.add(tuftProto('fern',1),x+s*(w*.7),2,z+2,R()*TAU,1.3);geo.sw=0;
+  if(lookTier()===0){geo.quad([x-w/2,h,z+24],[x+w/2,h,z+24],[x+w/2+4,0,z],[x-w/2-4,0,z],'#cfeaf4','#eef9fd');return;}
+  // the pool
+  const pm=waterMat('#4f9fb0',.72,.6),pool=MB().CreateDisc('fallpool',{radius:1,tessellation:36},GL.scene);pool.rotation.x=Math.PI/2;pool.scaling.set(w*1.45,w*.78,1);pool.position.set(x,1.3,z-10);pool.material=pm;W3.own.push(pool);
+  const sheet=(off,tx,mat,wid)=>{const nx=10,ny=12,p=[],u=[],ix=[],n=[];for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const a=i/nx-.5,k=j/ny,arc=Math.min(1,k*3.2);
+      p.push(x+a*wid*(1+k*.14)+Math.sin(i*2.1+k*3)*.8,h*(1-Math.pow(k,1.25))+2-(k<.08?0:0),z+30-arc*12-Math.pow(k,.8)*16-off-Math.cos(a*Math.PI)*3-Math.abs(Math.sin(i*1.7))*1.6);u.push(k*1.1,i/nx);n.push(0,.4,-.9);}
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*(nx+1)+i;ix.push(q,q+1,q+nx+1,q+1,q+nx+2,q+nx+1);}
+    const m=new BABYLON.Mesh('fall',GL.scene),vd=new BABYLON.VertexData();vd.positions=p;vd.uvs=u;vd.normals=n;vd.indices=ix;vd.applyToMesh(m);m.material=mat;W3.own.push(m);return m;};
+  const base=new BABYLON.StandardMaterial('fallbase',GL.scene);base.diffuseColor=new BABYLON.Color3(.5,.76,.84);base.emissiveColor=new BABYLON.Color3(.2,.32,.37);base.specularColor=BABYLON.Color3.Black();base.alpha=.74;base.backFaceCulling=false;GL.ownMats.push(base);
+  const t1=flowTex(),t2=flowTex();t1.vScale=2.2;t2.vScale=1.2;t1.uScale=1.5;t2.uScale=.9;
+  const a=sheet(0,t1,base,w),b=sheet(1.4,t1,w2Mat('fall1',t1,'#ffffff',.95),w),c=sheet(3,t2,w2Mat('fall2',t2,'#dff4ff',.8),w*.94);
+  const ft=foamTex();ft.uScale=2;const fm=w2Mat('fallfoam',ft,'#ffffff',.9),fo=MB().CreateTorus('fallring',{diameter:w*1.05,thickness:9,tessellation:28},GL.scene);fo.scaling.set(1,.12,.42);fo.position.set(x,2.4,z-10);fo.material=fm;W3.own.push(fo);
+  let mist=null;const e=new BABYLON.TransformNode('fallmist',GL.scene);e.position.set(x,6,z-10);
+  mist=glPuff(e,{n:GL.coarse?22:46,box:w*.4,c1:[.92,.97,1,.2],size:[26,58],life:[1.6,3],dir:[0,1,-.3],spread:.5,power:[8,18],grav:-3,rate:GL.coarse?9:18});W3.own.push({dispose(){mist.dispose();e.dispose();}});
+  W3.dyn.push({m:b,anim:t=>{t1.uOffset=-(t*1.05)%1;t2.uOffset=-(t*.72)%1;ft.uOffset=t*.05;fo.scaling.x=1+.05*Math.sin(t*3);fo.scaling.z=.42+.03*Math.sin(t*3.7);}});
+}

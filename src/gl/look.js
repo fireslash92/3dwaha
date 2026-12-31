@@ -15,8 +15,15 @@ function glLookInit(){
   let last=performance.now();
   GL.scene.onBeforeRenderObservable.add(()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;glLookTick(dt);});
 }
+// draws the scene. When the tier changes, the screen effects are compiled anew, and a frame drawn before they are ready comes out empty:
+// the picture already on the screen stays until they are (a second at the most)
+function glDraw(){
+  glLookTier(false);if(typeof glOutlineSync==='function')glOutlineSync();
+  if(LOOK.hold){const ok=GL.cam._postProcesses.every(p=>!p||p.isReady());if(!ok&&performance.now()<LOOK.hold)return;LOOK.hold=0;}
+  GL.scene.render();
+}
 function glLookTier(force){
-  const t=lookTier();if(t===LOOK.tier&&!force)return;LOOK.tier=t;
+  const t=lookTier();if(t===LOOK.tier&&!force)return;LOOK.tier=t;LOOK.hold=performance.now()+1000;
   const s=GL.scene,cam=GL.cam,ip=s.imageProcessingConfiguration;
   // built once; afterwards only switched on and off, so nothing is torn down mid-frame
   if(!LOOK.built){LOOK.built=true;

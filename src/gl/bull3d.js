@@ -100,7 +100,7 @@ function glBull(){
   const sky=n>.4?[.16,.18,.3]:[mix(.62,.95,du),mix(.8,.66,du),mix(.92,.48,du)];GL.scene.clearColor.set(sky[0],sky[1],sky[2],1);GL.scene.fogColor.set(sky[0],sky[1],sky[2]);GL.scene.fogStart=1600;GL.scene.fogEnd=3600;
   [A,Bb].forEach((b,i)=>{const m=GLBULL.bulls[i],sp=Math.hypot(b.vx,b.vz);poseBovine(m,b.x*BU,Z0+b.z*BU,b.a,b.gait,sp>.25||b.push,b.push&&b.clash);
     m.lift.position.x=b.slamT>0?6:0;m.root.setEnabled(!(time-b.hitT<.3&&Math.floor((time-b.hitT)*20)%2));});
-  GL.scene.render();
+  glDraw();
   const g=ctx,dp=view.dpr;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.setTransform(dp,0,0,dp,0,0);
   // dust where the horns meet
   const e=GL.engine;for(const p of B2.dust){const q=(time-p.t0)/.9,pp=BABYLON.Vector3.Project(V3(p.x*BU,10+q*30,Z0+p.z*BU),BABYLON.Matrix.IdentityReadOnly,GL.scene.getTransformMatrix(),cam.viewport.toGlobal(e.getRenderWidth(),e.getRenderHeight())),k=view.w/e.getRenderWidth();

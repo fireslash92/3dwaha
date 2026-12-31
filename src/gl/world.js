@@ -323,6 +323,6 @@ function glFrame(){
     if(Math.abs(bl.x-GL.tgt.x)>GL.halfW+260||Math.abs(bl.y-GL.tgt.y)>GL.halfD+260)continue;
     billDraw(bl,t);n--;
   }
-  GL.scene.render();portraitTick();
+  glDraw();portraitTick();
   glOverlay(t);glAdapt(dt);
 }

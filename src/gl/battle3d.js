@@ -148,7 +148,7 @@ function glBattle(t,so,z,fx0,fy0){
   else if(B.pet&&(B.pet.hp>0||time-B.m.pet.hitT<.6)){const sp=battleSprite('pet',90,90,130,16);seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,B.px,B.py,SW,g=>drawPetStage(g,t));}
   for(const sp of GLB.en.values())if(!seen.has(sp))sp.mesh.setEnabled(false);
   if(typeof bfxTick==='function')bfxTick(SW);
-  GL.scene.render();
+  glDraw();
   return true;
 }
 

@@ -118,7 +118,7 @@ function glFalcon(){
   const cx=b.x*FU,cz=Z0+b.z*FU;sun.position.set(cx-d.x*1500,-d.y*1500,cz-d.z*1500);sun.orthoLeft=-700;sun.orthoRight=700;sun.orthoTop=700;sun.orthoBottom=-700;
   if(W3.lantern)W3.lantern.setEnabled(false);
   const sky=hex3('#bcd6e6');GL.scene.clearColor.set(sky[0],sky[1],sky[2],1);GL.scene.fogColor.set(.86,.8,.7);GL.scene.fogStart=900;GL.scene.fogEnd=2600;
-  GL.scene.render();
+  glDraw();
   // where the prey is on screen, for the arrow in the HUD
   const e=GL.engine,pv=BABYLON.Vector3.Project(V3(p.x*FU,p.y*FU+6,Z0+p.z*FU),BABYLON.Matrix.IdentityReadOnly,GL.scene.getTransformMatrix(),cam.viewport.toGlobal(e.getRenderWidth(),e.getRenderHeight())),sk=view.w/e.getRenderWidth();
   const fwd=GLF.cam.t.subtract(GLF.cam.p),rel=V3(p.x*FU,p.y*FU,Z0+p.z*FU).subtract(GLF.cam.p),front=BABYLON.Vector3.Dot(fwd,rel)>0;

@@ -80,7 +80,7 @@ function glDive(){
   for(const q of GLD.fish){const span=WD*1.6+500,x=((q.ph+t*q.sp)%span+span)%span-span/2;q.m.position.set(x,q.y+Math.sin(t*1.3+q.ph)*8,q.z);q.m.rotation.y=q.sp>0?0:Math.PI;q.m.scaling.setAll(q.s);}
   GLD.shafts.forEach((m,i)=>{m.rotation.z=Math.sin(t*.4+i)*.05;m.visibility=.7+.3*Math.sin(t*.7+i*2);});
   if(typeof diveCausticsTick==='function')diveCausticsTick(time);
-  GL.scene.render();
+  glDraw();
   // 2D layer: bubbles and the HUD
   const g=ctx,dp=view.dpr,W=view.w,H=view.h;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.setTransform(dp,0,0,dp,0,0);
   const pj=(x,y)=>{const e=GL.engine,p=BABYLON.Vector3.Project(V3(x,y,Z0),BABYLON.Matrix.IdentityReadOnly,GL.scene.getTransformMatrix(),cam.viewport.toGlobal(e.getRenderWidth(),e.getRenderHeight())),q=view.w/e.getRenderWidth();return [p.x*q,p.y*q];};

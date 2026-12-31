@@ -83,7 +83,7 @@ function rigMake(key,look){
     // the old man's cane, for the sheikhs who walk with one, and his turban redrawn in each sheikh's own colour
     if(/Cane$/.test(m.name)&&look&&!look.cane&&key!=='old_woman'){m.setEnabled(false);continue;}
     // a woman's dress and scarf: redrawn per pixel, her skin left as it is, the gold embroidery in her own embroidery colour and the scarf's gold trim kept
-    if(/(Robe|Scarf)$/.test(m.name)&&tex&&look&&look.g==='f'){const sc=/Scarf$/.test(m.name);m.material=rigHatMat(key,tex,m,sc?look.scarf||'#231c26':look.dress||'#efe7d6',{skin:1,gold:sc?'keep':look.emb||'#e2b54a'});m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;continue;}
+    if(/(Robe|Scarf)$/.test(m.name)&&tex&&look&&look.g==='f'){const sc=/Scarf$/.test(m.name);m.material=rigHatMat(key,tex,m,sc?look.scarf||'#231c26':look.dress||'#efe7d6',{skin:1,gold:sc?'keep':look.emb||'#e2b54a',pat:sc?look.spat:look.pat});m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;continue;}
     if(/(Hat|Robe)$/.test(m.name)&&tex&&look){m.material=rigHatMat(key,tex,m,/Robe$/.test(m.name)?look.robe||'#f3eee4':look.head==='kumma'||/^kid_|^young_/.test(key)?rigKummaCol(look):(look.hw||[])[0]||'#a8322a');m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;continue;}
     if(tex&&!tint){RIG.texMats=RIG.texMats||{};let tm=RIG.texMats[key];if(!tm||tm.getScene()!==GL.scene){tm=new BABYLON.StandardMaterial('rigtex',GL.scene);tm.diffuseTexture=tex;tm.emissiveTexture=tex;tm.emissiveColor=new BABYLON.Color3(.42,.42,.42);tm.diffuseColor=new BABYLON.Color3(.72,.72,.72);tm.specularColor=new BABYLON.Color3(.06,.05,.04);tm.specularPower=16;tm.maxSimultaneousLights=6;
       if(typeof glToonPlugin==='function')glToonPlugin(tm,{toon:.3,rim:.35,floor:.55,warm:RIG_WARM[key]??1});RIG.texMats[key]=tm;if(RIG_SAT[key])rigDesat(tm,tex,RIG_SAT[key]);}
@@ -192,7 +192,7 @@ function rigBattle(I,o){
 function rigSlot(slot,key,look){
   let I=RIG.slots[slot];
   if(I&&(I.key!==key||I.root.isDisposed()||I.scene!==GL.scene)){rigFree(I);I=null;}
-  if(!I){if(!rigReady(key))return null;I=RIG.slots[slot]=rigMake(key,look);I.look0=look;if(look&&look.child)I.scale=/^kid_/.test(key)?1.02:/boy|girl/.test(key)?.94:.84;if(key==='oldman')I.scale=1.08;if(/^man_|^young_/.test(key))I.scale=1.12;}   // the old man's picture is bent over: a little taller, so he stands near the other men's height
+  if(!I){if(!rigReady(key))return null;I=RIG.slots[slot]=rigMake(key,look);I.look0=look;if(look&&look.child)I.scale=/^kid_/.test(key)?1.02:/boy|girl/.test(key)?.94:.84;else if(look&&look.size)I.scale=look.size;if(key==='oldman')I.scale=1.08;if(/^man_|^young_/.test(key))I.scale=1.12;}   // the old man's picture is bent over: a little taller, so he stands near the other men's height
   I.root.setEnabled(true);return I;
 }
 function rigSlotOff(slot){const I=RIG.slots[slot];if(I&&!I.root.isDisposed()){I.root.setEnabled(false);if(I.propRoot)I.propRoot.setEnabled(false);}}
@@ -209,11 +209,32 @@ function rigModelFor(L){if(!L)return null;
   // children, the grandmothers and the young men without a beard: drawn out of the grown-ups' models (tools/variants.py)
   if(L.child){const k=L.g==='f'?'kid_girl':'kid_boy';if(rigHas(k))return k;}if(L.g==='m'&&L.age==='young'&&rigHas('young_man'))return 'young_man';if(L.g==='f'&&L.age==='old'&&!L.mdl&&rigHas('old_woman'))return 'old_woman';
   if(L.mdl&&rigHas(L.mdl))return L.mdl;   // a look can name its own model
-  if(typeof LOOKS!=='undefined'&&L===LOOKS.aisha)return 'aisha';if(L.g==='f'&&L.dress)return L.child&&rigHas('girl')?'girl':'woman';if(L.g==='m'&&L.robe&&!L.child&&rigOld(L)&&rigHas('oldman'))return 'oldman';if(L.g==='m'&&L.robe&&!L.child&&L.head==='kumma'&&L.beard&&rigHas('man_kumma'))return 'man_kumma';if(L.g==='m'&&L.robe&&!L.child&&L.head!=='kumma'&&L.beard&&rigHas('man_massar'))return 'man_massar';if(L.g==='m'&&L.robe)return L.child&&rigHas('boy')?'boy':'man';return null;}
+  if(typeof LOOKS!=='undefined'&&L===LOOKS.aisha)return 'aisha';if(L.g==='f'&&L.dress)return L.child&&rigHas('girl')?'girl':rigHas('woman_tripo')?'woman_tripo':'woman';if(L.g==='m'&&L.robe&&!L.child&&rigOld(L)&&rigHas('oldman'))return 'oldman';if(L.g==='m'&&L.robe&&!L.child&&L.head==='kumma'&&L.beard&&rigHas('man_kumma'))return 'man_kumma';if(L.g==='m'&&L.robe&&!L.child&&L.head!=='kumma'&&L.beard&&rigHas('man_massar'))return 'man_massar';if(L.g==='m'&&L.robe)return L.child&&rigHas('boy')?'boy':'man';return null;}
+// a pattern on a woman's cloth, drawn by where each pixel lies on her figure, so it runs unbroken over the picture's islands:
+// 'flowers', 'dots', 'diamonds', 'stripes' (upright) or 'bands' (woven rows above the hem). Returns how much of the pattern covers each pixel, 0..255
+const RIG_PRINT={
+  flowers:(u,v)=>{const j=Math.round(v/3),a=u-Math.round(u/3.6-(j&1)*.5)*3.6-(j&1)*1.8,b=v-j*3,r=Math.hypot(a,b);return r<.3?0:.95+.3*Math.cos(5*Math.atan2(a,b))-r;},
+  dots:(u,v)=>{const j=Math.round(v/1.9),a=u-Math.round(u/2.2-(j&1)*.5)*2.2-(j&1)*1.1;return .42-Math.hypot(a,v-j*1.9);},
+  diamonds:(u,v)=>{const w=Math.abs(((u/3.4+v/3.4)%1+1)%1-.5),z=Math.abs(((u/3.4-v/3.4)%1+1)%1-.5);return Math.max(.11-w,.11-z,w>.36&&z>.36?.1:-1)*2.4;},
+  stripes:u=>Math.max(.3-Math.abs(((u/2.6)%1+1)%1-.5)*2.6,.14-Math.abs(((u/2.6)%1+1)%1-.1)*2.6),
+  bands:(u,v)=>Math.max(...[6.4,11].map(y=>.38-Math.abs(v-y)),.36-Math.abs(v-8.7-(Math.abs(((u/2.2)%1+1)%1-.5)-.25)*4.4))};
+function rigPrint(kind,m,ix,P,W,H){
+  const f=RIG_PRINT[kind],ps=m.getVerticesData(BABYLON.VertexBuffer.PositionKind);if(!f||!ps)return null;
+  let y0=1e9,y1=-1e9,x0=1e9,x1=-1e9;for(let i=0;i<ps.length;i+=3){y0=Math.min(y0,ps[i+1]);y1=Math.max(y1,ps[i+1]);x0=Math.min(x0,ps[i]);x1=Math.max(x1,ps[i]);}
+  const S=22/(x1-x0),xc=(x0+x1)/2,out=new Uint8Array(W*H);   // the clothes are 22 units wide in the arms' rest pose, whatever scale the file keeps
+  for(let i=0;i<ix.length;i+=3){const t=[ix[i],ix[i+1],ix[i+2]],[a,b,c]=t.map(P),det=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(det)<1e-6)continue;
+    const q=t.map(k=>[(ps[k*3]-xc)*S,(ps[k*3+1]-y0)*S,ps[k*3+2]*S]);
+    const X0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])-1)),X1=Math.min(W-1,Math.ceil(Math.max(a[0],b[0],c[0])+1)),Y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])-1)),Y1=Math.min(H-1,Math.ceil(Math.max(a[1],b[1],c[1])+1));
+    if(X1-X0>W/2||Y1-Y0>H/2)continue;
+    for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const l0=((b[1]-c[1])*(x+.5-c[0])+(c[0]-b[0])*(y+.5-c[1]))/det,l1=((c[1]-a[1])*(x+.5-c[0])+(a[0]-c[0])*(y+.5-c[1]))/det,l2=1-l0-l1;if(l0<-.12||l1<-.12||l2<-.12)continue;
+      const wx=l0*q[0][0]+l1*q[1][0]+l2*q[2][0],wy=l0*q[0][1]+l1*q[1][1]+l2*q[2][1],wz=l0*q[0][2]+l1*q[1][2]+l2*q[2][2];
+      const e=f(Math.atan2(wx,Math.abs(wz)+2.5)*7,wy);if(e>-.06)out[y*W+x]=Math.min(1,(e+.06)/.12)*235;}}
+  return out;
+}
 // the turban's picture redrawn toward one colour: only the part of the texture the turban's UVs use, its own shading and pattern kept
 // o.skin: skin-coloured pixels kept (only toned down like the body); o.gold: gold pixels kept ('keep') or redrawn in a second colour
 function rigHatMat(key,tx,m,hex,o={}){
-  RIG.hatMats=RIG.hatMats||{};const id=key+'/'+m.name.replace(/^.*?(Hat|Robe|Scarf)$/,'$1')+hex+(o.gold||'')+(o.skin?'s':'');let hm=RIG.hatMats[id];if(hm&&hm.getScene()===GL.scene)return hm;
+  RIG.hatMats=RIG.hatMats||{};const id=key+'/'+m.name.replace(/^.*?(Hat|Robe|Scarf)$/,'$1')+hex+(o.gold||'')+(o.skin?'s':'')+(o.pat||[]).join('');let hm=RIG.hatMats[id];if(hm&&hm.getScene()===GL.scene)return hm;
   hm=new BABYLON.StandardMaterial('righat',GL.scene);hm.diffuseTexture=tx;hm.emissiveTexture=tx;hm.emissiveColor=new BABYLON.Color3(.42,.42,.42);hm.diffuseColor=new BABYLON.Color3(.72,.72,.72);hm.specularColor=new BABYLON.Color3(.06,.05,.04);hm.specularPower=16;hm.maxSimultaneousLights=6;
   if(typeof glToonPlugin==='function')glToonPlugin(hm,{toon:.3,rim:.35,floor:.55,warm:RIG_WARM[key]??1});RIG.hatMats[id]=hm;
   const uv=m.getVerticesData&&m.getVerticesData(BABYLON.VertexBuffer.UVKind),ix=m.getIndices&&m.getIndices();if(!uv||!ix||!tx.readPixels||typeof rgb2hsl!=='function')return hm;
@@ -223,6 +244,7 @@ function rigHatMat(key,tx,m,hex,o={}){
   const P=i=>[uv[i*2]*W,(tx.invertY?1-uv[i*2+1]:uv[i*2+1])*H];
   for(let i=0;i<ix.length;i+=3){const a=P(ix[i]),b=P(ix[i+1]),d=P(ix[i+2]);g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...d);g.closePath();g.fill();g.stroke();}
   const mask=g.getImageData(0,0,W,H).data;
+  const print=o.pat?rigPrint(o.pat[0],m,ix,P,W,H):null,[qh,qs,ql]=o.pat?(c=>rgb2hsl(c.r,c.g,c.b))(BABYLON.Color3.FromHexString(o.pat[1])):[0,0,0];
   const go=px=>{if(!px)return;const out=new Uint8ClampedArray(px.length);out.set(px);
     // each pixel's kind: 0 the cloth, 1 skin, 2 gold (a woman's clothes only; the men's caps and dishdashas are all cloth)
     const kind=i=>{if(!o.skin&&!o.gold)return 0;const r=px[i]/255,g=px[i+1]/255,b=px[i+2]/255,mx=Math.max(r,g,b),c=mx-Math.min(r,g,b);if(c<.02)return 0;
@@ -237,6 +259,7 @@ function rigHatMat(key,tx,m,hex,o={}){
       if(k===1||(k===2&&!ec))q=hsl2rgb(h,s*sat,l);   // skin and kept gold: as painted, toned down like the body
       else if(k===2)q=hsl2rgb(eh,Math.min(1,es*(.6+.5*s)),Math.max(0,Math.min(1,el+(l-bl[2])*.85)));
       else q=hsl2rgb(ph,Math.min(1,ps*(.45+.5*s)),Math.max(0,Math.min(1,pl+(l-bl[0])*.85)));   // the colour's own lightness, the picture's folds and pattern laid over it
+      if(print&&k===0&&print[i>>2]){const a=print[i>>2]/255,r=hsl2rgb(qh,qs*(.6+.4*s),Math.max(0,Math.min(1,ql+(l-bl[0])*.85)));q=q.map((v,j)=>v*(1-a)+r[j]*a);}   // the printed or woven pattern, in the cloth's folds
       out[i]=q[0]*255;out[i+1]=q[1]*255;out[i+2]=q[2]*255;out[i+3]=255;}
     // kept at half size: every man in the village has his own, and a cloth's colour needs no fine detail
     const full=document.createElement('canvas');full.width=W;full.height=H;const fc=full.getContext('2d'),im=fc.createImageData(W,H);im.data.set(out);fc.putImageData(im,0,0);

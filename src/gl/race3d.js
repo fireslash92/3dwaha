@@ -95,7 +95,7 @@ function glRace(){
   poseCamel(GLR.camels[0],X,raceZ(R.lane),R.gait||0,run,st?Math.sin((time-R.stumble)*20)*.1:0);
   R.riv.forEach((o,i)=>poseCamel(GLR.camels[i+1],o.d*RM,raceZ(o.lane),o.phase||0,run,0));
   if(GLR.dust){const pos=[[X,raceZ(R.lane),R.v||0],...R.riv.map(o=>[o.d*RM,raceZ(o.lane),o.v||0])];GLR.dust.forEach((q,i)=>{const [x,z,v]=pos[i];q.e.position.set(x-20,2,z);q.ps.emitRate=run?Math.min(60,v*4):0;});}
-  GL.scene.render();
+  glDraw();
   // 2D layer: signs, name tags, HUD
   const g=ctx,dp=view.dpr,W=view.w,H=view.h;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.setTransform(dp,0,0,dp,0,0);
   g.textAlign='center';g.textBaseline='middle';

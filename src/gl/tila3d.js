@@ -65,7 +65,7 @@ function glTila(){
   const sh=G.shot||(G.phase==='aim'||G.phase==='theirs'?{x:Math.cos(G.pos)*(KOON_R+.12),z:Math.sin(G.pos)*(KOON_R+.12),r:G.phase==='aim'?G.mySh.r:MR*1.3,k:G.phase==='aim'?G.shooterK:'dahl',vx:0,vz:0}:null);
   if(sh){if(!GLT.shot||GLT.shotK!==sh.k){if(GLT.shot)GLT.shot.dispose();GLT.shot=MB().CreateSphere('shooter',{diameter:sh.r*2*TS,segments:18},GL.scene);GLT.shot.material=tilaMat(sh.k);glCast(GLT.shot);GLT.shotK=sh.k;}GLT.shot.setEnabled(true);placeTila(GLT.shot,sh);}
   else if(GLT.shot)GLT.shot.setEnabled(false);
-  GL.scene.render();
+  glDraw();
   const g=ctx,dp=view.dpr;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.setTransform(dp,0,0,dp,0,0);
   if(G.phase==='aim'&&!G.charging||G.phase==='aim'){
     const e=GL.engine,pj=(x,z)=>{const p=BABYLON.Vector3.Project(V3(x*TS,2,Z0+z*TS),BABYLON.Matrix.IdentityReadOnly,GL.scene.getTransformMatrix(),cam.viewport.toGlobal(e.getRenderWidth(),e.getRenderHeight())),k=view.w/e.getRenderWidth();return [p.x*k,p.y*k];};

@@ -50,14 +50,14 @@ defineArea({id:'m_village',name:'قرية المنسيّين',kind:'town',biome:
   inn:{x:620,y:560},innName:'قرية المنسيّين',arrive:{x:620,y:560,dir:'up'},mist:()=>.3});
 AREAS.m_village.lights.push(MON_LAMP=[620,420,0,1]);
 defineArea({id:'m_bones',name:'سهل العظام',kind:'field',biome:'ghabash',W:1700,H:940,seed:103,twilight:.58,
-  paths:[{pts:[[0,500],[260,500],[520,360],[820,420],[1080,620],[1360,520],[1520,300]],w:62},{pts:[[820,420],[760,740]],w:44}],
+  paths:[{pts:[[0,500],[260,500],[520,360],[820,420],[1080,620],[1360,520],[1520,300]],w:62},{pts:[[1360,520],[1700,500]],w:54},{pts:[[820,420],[760,740]],w:44}],
   features:[{mon:true,kind:'cage',id:'hud',x:560,y:250,col:22,r:70,on:()=>isMon()&&!P.flags.m_hud,onAct:()=>openDialog(HUD_CAGE)},{mon:true,kind:'cage',id:'kat',x:760,y:790,col:22,r:70,on:()=>isMon()&&!P.flags.m_kat,onAct:()=>openDialog(KAT_CAGE)},
     {mon:true,kind:'ribs',x:300,y:330,col:0,s:1.5},{mon:true,kind:'ribs',x:980,y:300,col:0,s:1.9},{mon:true,kind:'ribs',x:1200,y:760,col:0,s:1.6},
     {mon:true,kind:'maw',x:1540,y:230,col:50,r:100,onAct:()=>{if(!P.flags.m_hud||!P.flags.m_kat){SFX.play('blocked');showToast('note','كهف الأسماء<small>تسمع همس آلاف الأسماء. فك الأسيرين في السهل أولًا، فعندهما ما ينفعك</small>',3.4);return;}SFX.play('doorOpen');resetMeter();enterArea('m_cave1',null,'down');}},
     ember('b1',200,740,3),ember('b2',1000,180,3),ember('b3',1120,860,4),ember('b4',1480,680,4),ember('b5',430,560,3),
     heap('ba',420,240,'bone',5),heap('bb',900,600,'bone',5),heap('bc',1280,360,'bstone',4),heap('bd',640,640,'bstone',4),heap('be',1400,820,'shroom',6),
     lumi(160,300,1,1.1),lumi(1100,430,0,1.3),lumi(1620,560,2,1.4)],
-  exits:[{edge:'w',x:0,y:500,r:50,to:'m_village',at:{x:1190,y:476},dir:'left'}],
+  exits:[{edge:'w',x:0,y:500,r:50,to:'m_village',at:{x:1190,y:476},dir:'left'},{edge:'e',x:1700,y:500,r:50,to:'m_noon',at:{x:70,y:560},dir:'right',need:'m12_told',block:'هواء حارق يهبّ من الشرق. لا أحد من القرية يعرف ما خلفه'}],
   keep:[[560,260,90],[760,780,90],[300,330,90],[980,300,110],[1200,760,100],[1540,240,130]],density:46,rockShare:.6,
   inn:{x:100,y:500},innName:'سهل العظام',mist:()=>.4,
   enc:{groups:[['ghbone'],['ghcrab'],['ghcrow'],['ghbat','ghspider'],['ghcrow','ghcrow'],['ghbone','ghcrow'],['ghcrab','ghwisp'],['ghfang'],['ghmask']]}});
@@ -82,12 +82,12 @@ const LAMAA=areaNpc('m_lamaa','لمعة','m_woods',330,470,MO('ghwisp',.8),{dir:
   mark:()=>mAlone()&&!P.flags.m_lamaa?'!':null,
   onSaid(l){if(l!==LAMAA_1||P.flags.m_lamaa)return;P.flags.m_lamaa=1;SFX.play('quest');monSpark(4);notify('أربع شرارات من لمعة<small>افتح «الغريزة» ثم «الشجرة» واختر أول مهارة لك</small>',4.6);$('menuDot').hidden=false;}});
 const LAMAA_1=['أوه! ضُبيب جديد! لا تبكِ. كل من يصل إلى هنا يبكي أولًا.','هذه أرض الغبش. ينزل إليها كل ما نُسي: لعب مكسورة، وأمنيات قديمة… وأنت.','انظر إلى يديك. عندك مخالب الآن! صغيرة قليلًا، لكنها مخالب.','ما اسمك؟','خذ هذا الشرر. كلما جمعت منه أكثر تذكّر جسمك كيف يكون قويًا.','واسمع… هناك من يستغيث في جنوب الغابة. أنا قبس صغير لا أقدر على شيء. أما أنت فلك أسنان!'];
-const MIRROR={id:'m_mirror',name:'بركة المرآة',x:180,y:360,portrait:'pool',noMeet:true,talked:0,lines:[],repeat:[],get linesFn(){return mirrorLines;},onSaid(l){if(l===MIR_1){P.flags.m_mir1=1;}else if(l===MIR_WAKE)monDream(false);else if(l===MIR_NAME)P.flags.m_mir2=1;else marshMirrorSaid(l);}};
+const MIRROR={id:'m_mirror',name:'بركة المرآة',x:180,y:360,portrait:'pool',noMeet:true,talked:0,lines:[],repeat:[],get linesFn(){return mirrorLines;},onSaid(l){if(l===MIR_1){P.flags.m_mir1=1;}else if(l===MIR_WAKE)monDream(false);else if(l===MIR_NAME)P.flags.m_mir2=1;else if(!noonMirrorSaid(l))marshMirrorSaid(l);}};
 const MIR_1=['وجه ضبّ صغير ينظر إليك من الماء. ثم يهتز الماء، ويظهر خلفه وجه عائشة.','عائشة: «ناصر؟ أسمع خطوات… هل أنت هناك؟»','تحاول أن تناديها، فلا يخرج منك إلا صفير.','عائشة: «سالم يقول إن الذي يسقط في الغبش ينسى اسمه أولًا. ابحث عن اسمك، وسأبقى عند النافورة. لن أنساك.»'],
   MIR_WAIT=['الماء ساكن. خيال عائشة جالس عند النافورة في الجهة الأخرى، تنسج وتنتظر.'],
   MIR_NAME=['تنظر في الماء وتقول اسمك بصوت عالٍ: «ناصر!»','عائشة: «ناصر!! سمعتك! سمعت اسمك!»','عائشة: «سالم يقول إن من يعرف اسمه يقدر أن يعود في الحلم. ليس لك صوتك بعد ولا ظلك، لكن تعال، ولو قليلًا.»','انظر في الماء مرة أخرى لتعود إلى عين الوادي في الحلم.'],
   MIR_WAKE=['تغمض عينيك وتقول اسمك… فيرتفع بك الماء نحو الضوء.'];
-const mirrorLines=()=>marshMirror()||(P.flags.c10boss?(P.flags.m_mir2?MIR_WAKE:MIR_NAME):P.flags.m_mir1?MIR_WAIT:MIR_1);
+const mirrorLines=()=>marshMirror()||noonMirror()||(P.flags.c10boss?(P.flags.m_mir2?MIR_WAKE:MIR_NAME):P.flags.m_mir1?MIR_WAIT:MIR_1);
 
 /* ---------- cages: a fight, and then a friend ---------- */
 const cage=(id,name,flag,lines,types,after)=>({id:'m_'+id,name,portrait:(px,s)=>monPortrait(px,s,id==='raf'?'ghbat':id==='hud'?'ghcrow':'ghmask'),noMeet:true,talked:0,lines,repeat:lines,x:id==='raf'?900:id==='hud'?560:760,y:id==='raf'?640:id==='hud'?250:790,
@@ -138,7 +138,7 @@ function monBoutAfter(result){
   if(result!=='win'){MON_RUN=null;areaLose(false);return;}
   if(R.kind==='cage'){MON_RUN=null;P.flags[R.flag]=1;R.after();return;}
   R.i++;if(R.i<R.w.length){P.hp=Math.min(stat('hp'),curHP()+Math.round(stat('hp')/2));P.mp=Math.min(stat('mp'),curMP()+Math.round(stat('mp')/3));for(const p of P.pets||[])if(p.hp!=null)p.hp=null;raidWave();return;}
-  MON_RUN=null;P.hp=null;P.mp=null;
+  MON_RUN=null;P.hp=null;P.mp=null;if(R.end){R.end();return;}
   if(R.hunt){P.mon.hunt=dayNow();for(const r of ['moss','bone','bstone','shroom'])P.inv[r]=(P.inv[r]||0)+6;monSpark(10);SFX.play('fanfare');notify('انتهى الصيد<small>ستة من كل مادة، و١٠ شرر</small>',4);return;}
   P.flags.m_raid=1;monSpark(12);SFX.play('fanfare');openCard('الغارة','بقيت النار مشتعلة','هرب الأنياب إلى سهل العظام، ونام أهل القرية بلا خوف.<br>+١٢ شرر.',()=>notify('تحدّث إلى الشيخ حصى',3));
 }
@@ -188,8 +188,8 @@ SALEM.mark=()=>!isMon()&&P.flags.c9boss&&!P.flags.c10_told?'!':null;
 
 /* ---------- the road in the menu ---------- */
 const MON_ARC=[['١٠','الضُّبيب','اسمك'],['١١','صوت بلا فم','صوتك'],['١٢','ظلّ يمشي وحده','ظلّك'],['١٣','سوق الأحلام','ذاكرة طفولتك'],['١٤','حرب القطعان','شجاعتك'],['١٥','العين التي لا تنام','أحلامك'],['١٦','نهر النسيان','يديك'],['١٧','عرش بلا ملك','قلبك'],['١٨','باب المرآة','طريق البيت'],['١٩','الوجه الأخير','وجهك']];
-const monPart=()=>P.flags.m_elder2?11:10;
-const monQuest=()=>{const F=P.flags;return monPart()>10?marshQuest():[[F.m_lamaa,'تكلّم مع لمعة في غابة الغبش'],[F.m_raf,'أنقذ المستغيث في جنوب الغابة'],[F.m_elder,'اعثر على قرية المنسيّين وكلّم الشيخ حصى'],[F.m_fire,'أشعل النار الكبرى'],[builtN()>=2,'ابنِ مبنيين آخرين'],[Object.keys(P.mon.forms).length>1,'تطوّر إلى هيئة جديدة (المستوى ٥ و١٢ شرارة)'],[F.m_raid,'صدّ غارة الأنياب'],[F.m_hud&&F.m_kat,'فك الأسيرين في سهل العظام'],[F.c10boss,'استرد اسمك من جامع الأسماء']];};
+const monPart=()=>P.flags.m11_end?12:P.flags.m_elder2?11:10;
+const monQuest=()=>{const F=P.flags;return monPart()>11?noonQuest():monPart()>10?marshQuest():[[F.m_lamaa,'تكلّم مع لمعة في غابة الغبش'],[F.m_raf,'أنقذ المستغيث في جنوب الغابة'],[F.m_elder,'اعثر على قرية المنسيّين وكلّم الشيخ حصى'],[F.m_fire,'أشعل النار الكبرى'],[builtN()>=2,'ابنِ مبنيين آخرين'],[Object.keys(P.mon.forms).length>1,'تطوّر إلى هيئة جديدة (المستوى ٥ و١٢ شرارة)'],[F.m_raid,'صدّ غارة الأنياب'],[F.m_hud&&F.m_kat,'فك الأسيرين في سهل العظام'],[F.c10boss,'استرد اسمك من جامع الأسماء']];};
 function monSettings(){
   if(!P.flags.c10boss||!P.mon)return '';
   return `<div class="set"><div class="grow"><b>${isMon()?'العودة في الحلم':'أرض الغبش'}</b><div class="muted">${isMon()?'ترجع إلى عين الوادي بشكلك وعتادك. وحشك وقريتك ينتظرانك':'ترجع إلى هيئة الوحش وقرية المنسيّين'}</div></div><div class="actions"><button type="button" class="btn" data-arc="${isMon()?'home':'mon'}">${isMon()?'عد إلى عين الوادي':'عد إلى الغبش'}</button></div></div>`;
@@ -199,6 +199,7 @@ function monArcButton(k){SFX.play('confirm');menuEl.hidden=true;gameEl.classList
 /* ---------- every frame ---------- */
 let monToldDay=-1;
 function monTick(){
+  heatTick();
   if(MON_LAMP)MON_LAMP[2]=[0,130,170,210,240,270][townLv('fire')];
   for(const n of LAZY_M)if(n.shown)n.scene=n.shown()?n.home.scene:'away';
   if(state!=='play')return;

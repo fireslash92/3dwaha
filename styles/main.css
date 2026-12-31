@@ -516,3 +516,10 @@ button.row{cursor:pointer}
 .b-cmds .talkcap .hearts{color:#5a4a78;letter-spacing:2px}.b-cmds .talkcap .hearts i{font-style:normal}.b-cmds .talkcap .hearts i.on{color:#ff8ab0}
 .b-cmds .tone.wide{grid-column:1/-1;white-space:normal;line-height:1.35}
 .skill.treaty.on{border-color:#5fb89a!important}.tbar{display:block;height:6px;border-radius:9px;background:rgba(0,0,0,.35);margin:6px 0 8px;overflow:hidden}.tbar b{display:block;height:100%;background:#8fe0d0;border-radius:9px}
+/* the black noon: how hot his skin is; and two brothers beside him */
+#heat{position:absolute;z-index:6;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(36,20,40,.86);border:1.5px solid #e8a04a;color:#ffe8c4;font:600 13px/1.2 var(--font-body);pointer-events:none}
+#heat[hidden]{display:none}#heat i{display:block;width:112px;height:8px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden}#heat u{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8a04a,#ff5a3c);border-radius:9px}
+#heat small:empty{display:none}#heat.cool{border-color:#8a6ac8}#heat.cool u{background:#8a6ac8}#heat.hot{animation:heatp .5s infinite alternate}@keyframes heatp{to{border-color:#ff5a3c;box-shadow:0 0 14px #ff5a3c88}}
+.pm.pet.duo{padding:1px 6px}.pm.pet.duo .nm{font-size:13px}.pm.pet.duo .bar span{font-size:10px}
+@media (max-width:640px) and (orientation:portrait){.b-party:has(.duo){display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}.b-party:has(.duo)>:not(.duo){grid-column:1/-1}}
+@media (max-width:640px) and (orientation:portrait){#heat{top:calc(66px + env(safe-area-inset-top));left:12px;transform:none;padding:6px 11px}#heat i{width:78px}}

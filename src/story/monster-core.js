@@ -5,9 +5,9 @@
    TWO LIVES IN ONE SAVE
    P always holds whoever is walking about; the other one waits whole in P.man (Nasser) or P.mon.self (the beast)
    ========================================================= */
-const MON_KEEP=['xp','hp','mp','inv','eq','gauge','ally','money','pets','petActive','lastTown'];
+const MON_KEEP=['xp','hp','mp','inv','eq','gauge','ally','money','pets','petActive','petActive2','lastTown'];
 function monFresh(){return {on:false,form:'dabling',forms:{dabling:1},sparks:0,total:0,nodes:{},town:{},orbs:{},day:null,
-  self:{xp:0,hp:null,mp:null,inv:{gberry:3},eq:{weapon:null,head:null,body:null,feet:null,acc1:null,acc2:null},gauge:0,ally:{hp:null,mp:null},money:0,pets:[],petActive:null,lastTown:'m_woods',aisha:0}};}
+  self:{xp:0,hp:null,mp:null,inv:{gberry:3},eq:{weapon:null,head:null,body:null,feet:null,acc1:null,acc2:null},gauge:0,ally:{hp:null,mp:null},money:0,pets:[],petActive:null,petActive2:null,lastTown:'m_woods',aisha:0}};}
 function monSwap(on){
   P.mon=P.mon||monFresh();if(isMon()===!!on)return;
   const now={};for(const k of MON_KEEP)now[k]=P[k]===undefined?null:P[k];now.aisha=P.flags.aisha?1:0;
@@ -43,7 +43,7 @@ function buyNode(id){
 }
 
 /* ---------- forms ---------- */
-const monChapter=()=>P.flags.c10boss?11:10;
+const monChapter=()=>P.flags.m12_told?12:P.flags.c10boss?11:10;
 const formBefore=f=>f.tier===1?null:f.tier===2?FORMS.dabling:Object.values(FORMS).find(q=>q.path===f.path&&q.tier===f.tier-1);
 function formState(id){
   const f=FORMS[id],nd=TIER_NEED[f.tier],pv=formBefore(f);
@@ -98,7 +98,14 @@ const packCap=()=>3+townLv('den')*2,PACK_RANK=['','المخلب الأول','ا�
 const trainCost=p=>({shroom:2+p.lv}),rankCost=p=>{const r=(p.rank||0)+1;return {bone:4*r,bstone:3*r};};
 function trainPack(i){const p=P.pets[i];if(!p||!townLv('ring')||p.lv>=townTrainCap(townLv('ring'))||!hasRes(trainCost(p)))return false;payRes(trainCost(p));p.lv++;p.hp=null;saveGame();return true;}
 function rankPack(i){const p=P.pets[i],r=(p&&p.rank||0)+1;if(!p||r>4||townLv('ring')<=r||!hasRes(rankCost(p))||P.mon.sparks<5*r)return false;payRes(rankCost(p));P.mon.sparks-=5*r;p.rank=r;p.hp=null;updateHud(true);saveGame();return true;}
-function packAdd(type,lv,name){P.pets=P.pets||[];P.pets.push({type,lv,rank:0,name:name||null,hp:null});if(P.petActive==null)P.petActive=P.pets.length-1;}
+function packAdd(type,lv,name){P.pets=P.pets||[];P.pets.push({type,lv,rank:0,name:name||null,hp:null});if(P.petActive==null)P.petActive=P.pets.length-1;else if(duoOn()&&!activePet2())P.petActive2=P.pets.length-1;}
+// who walks beside him: a touch takes one along or leaves him home
+function packPick(i){
+  if(P.petActive===i){P.petActive=activePet2()?P.petActive2:null;P.petActive2=null;}
+  else if(duoOn()&&P.petActive2===i)P.petActive2=null;
+  else if(P.petActive==null||!duoOn())P.petActive=i;else P.petActive2=i;
+}
+function packFreeAt(i){P.pets.splice(i,1);for(const k of ['petActive','petActive2'])P[k]=P[k]===i||P[k]==null?null:P[k]>i?P[k]-1:P[k];if(P.petActive==null&&P.petActive2!=null){P.petActive=P.petActive2;P.petActive2=null;}}
 
 /* =========================================================
    BATTLE RULES OF HIS OWN
@@ -132,4 +139,4 @@ function monSpoils(before,after){
 }
 // the pack brother rises once if the tree says so, and shares his blood
 async function monPetHit(dmg){if(hasNode('p3')&&alive('hero')){const h=Math.max(1,Math.round(dmg*.25));setHP('hero',curHP()+h);healPop('hero',h);}}
-async function monPetFell(){if(!hasNode('p4')||B.petRose)return;B.petRose=1;await wait(400);B.pet.hp=Math.round(B.pet.s.hp*.5);SFX.play('heal');fx('heal',B.px,B.py-24);await say(`لا أحد يُنسى! ${NAMES.pet} يقوم من جديد.`,1000);}
+async function monPetFell(id){if(!hasNode('p4')||B.petRose)return;B.petRose=1;await wait(400);if(!B)return;const at=mPos(id);B[id].hp=Math.round(B[id].s.hp*.5);SFX.play('heal');fx('heal',at.x,at.y-24);await say(`لا أحد يُنسى! ${NAMES[id]} يقوم من جديد.`,1000);}

@@ -42,6 +42,8 @@ let ASPR=null;
 function areaSprites(){
   const S=view.S;if(ASPR&&ASPR.S===S)return ASPR;
   const R=mulberry(9090),A={S,houses:{}};
+  A.gdead=[0,1,2].map(i=>makeSprite(S,90,112,45,104,g=>{   // a bare tree of the land of mist
+    g.strokeStyle='#3a2a30';g.lineCap='round';const br=(x,y,a,l,w,n)=>{const x2=x+Math.cos(a)*l,y2=y+Math.sin(a)*l;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();if(n)for(const d of [-.62,.1,.58])br(x2,y2,a+d+((i*7+n*3)%5-2)*.07,l*(.6+((i+n)%3)*.06),w*.6,n-1);};br(0,0,-Math.PI/2+(i-1)*.08,34,8,3);}));
   A.snowpine=[0,1,2].map(i=>makeSprite(S,76,104,38,98,g=>{drawPineTrunk(g);g.translate(0,-12);drawPineCanopy(g,PINE_PAL[i%2]);g.translate(0,12);snowOnPine(g,i);}));
   A.snowrock=[0,1].map(i=>makeSprite(S,56,40,28,34,g=>drawSnowRock(g,i)));
   A.crystal=[0,1,2].map(i=>makeSprite(S,40,60,20,56,g=>drawIceCrystal(g,i)));

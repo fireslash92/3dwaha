@@ -24,6 +24,7 @@ Object.assign(PG,{
     talk:[{line:'«كنت أغنّي للمسافرين. ثم نسوا أغنيتي، فصار حلقي فارغًا.»',o:['أنا أسمعك الآن. غنّي لي ما تذكرينه.','أعيدي ما سرقتِ!','كل الأغاني تُنسى.']},
       {line:'«أخذت أصواتهم لأملأ الفراغ. لكنها لا تغنّي إلا أغاني أصحابها.»',o:['لا يملأ فراغك إلا صوتك أنت. ما زال هنا.','إذًا احتفظي بها.','كنتِ لصّة، لا أكثر.']},
       {line:'«وإن أعدتها كلها… فمن يسمعني أنا؟»',o:['قرية الضفادع تغنّي كل ليلة. مكانك محفوظ بينهم.','لا أحد يعرف ذلك.','هذا ليس شأني.']}],
+    peace:{flag:'m11_sang',yes:'تخفض ذراعيها قليلًا، وتنطفئ حبّة ضوء من حول عنقها.',no:'يشتدّ الضوء حول عنقها. لم تكن هذه الكلمة التي تنتظرها.',end:'تنفتح حبّات الضوء واحدة واحدة، وتطير الأصوات إلى أصحابها. وللمرة الأولى… يخرج منها لحن صغير هو لحنها.'},
     onWin:()=>monVoiceWon(),after:()=>marshEnd()});
   BEAST_ORDER.length=0;BEAST_ORDER.push(...keep);}
 
@@ -45,7 +46,7 @@ TREE.push(
   {id:'t4',br:'tongue',ch:11,x:7,y:3,cost:36,req:['t3'],name:'كلمة تردّ سيفًا',icon:'shield',desc:'من سمع منك كلمة طيبة يتردد في ضربك ضعف ما كان.'},
   {id:'t5',br:'tongue',ch:11,need:'c11boss',x:7,y:4,cost:64,req:['t4'],name:'صرخة الوادي',icon:'wind',desc:'قدرة: صوتك يهزّ كل الأعداء وقد يُذهلهم جولة.',ab:{mp:15,target:'all',gen:{shout:2.7}}});
 {const n=nodeOf('t5');ABILITIES.push(Object.assign({id:'m_t5',node:'t5',mon:true,type:'skill',lv:1,name:n.name,icon:n.icon,desc:n.desc},n.ab));}
-const treeNow=()=>TREE.filter(n=>!n.ch||P.flags.m11_told);
+const treeNow=()=>TREE.filter(n=>!n.ch||P.flags[`m${n.ch}_told`]);
 
 /* =========================================================
    THE EMBASSY AND ITS TREATIES

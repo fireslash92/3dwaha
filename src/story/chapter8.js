@@ -13,23 +13,28 @@ function petStats(p){
   return {hp:Math.round((16+6*L)*R.hp*(1+L/60)*.8*gk),atk:Math.round((3+1.45*L)*R.atk*.95*gk),def:Math.round((1+1.15*L)*R.def*.9*gk),mag:Math.round((4+1.15*L)*R.mag*gk),agi:Math.round((5+.45*L)*R.agi),wis:Math.round((4+1.15*L)*R.mag*.6),luk:3,mp:0};
 }
 const activePet=()=>P.pets&&P.pets[P.petActive]||null;
-function setupPet(){ // called when a battle begins
-  const p=activePet();if(!p||p.hp===0)return null;
+// the second brother walks and fights beside the first from chapter 12 on
+const duoOn=()=>isMon()&&!!P.flags.m12_duo,activePet2=()=>duoOn()&&P.petActive2!=null&&P.petActive2!==P.petActive&&P.pets&&P.pets[P.petActive2]||null;
+const isPet=id=>id==='pet'||id==='pet2',petsUp=()=>B?['pet','pet2'].filter(id=>B[id]&&B[id].hp>0):[];
+function setupPet(id){ // called when a battle begins
+  const p=id==='pet2'?activePet2():activePet();if(!p||p.hp===0)return null;
   const s=petStats(p),hp=p.hp==null?s.hp:Math.min(p.hp,s.hp);
-  NAMES.pet=p.name||ENEMIES[p.type].name;
+  NAMES[id]=p.name||ENEMIES[p.type].name;
   return {ref:p,type:p.type,d:ENEMIES[p.type],s,hp,ph:Math.random()*TAU,hitT:-9,actT:-9};
 }
-function petSaveBack(){if(B&&B.pet){B.pet.ref.hp=B.pet.hp>=B.pet.s.hp?null:Math.max(0,B.pet.hp);}}
+function petSaveBack(){for(const id of ['pet','pet2'])if(B&&B[id])B[id].ref.hp=B[id].hp>=B[id].s.hp?null:Math.max(0,B[id].hp);}
 const healPets=()=>(P.pets||[]).forEach(p=>p.hp=null);
-async function petAction(){
-  const pt=B.pet,es=aliveEnemies();if(!pt||pt.hp<=0||!es.length)return;if(petHolds())return;
+async function petAction(id){
+  const pt=B[id],es=aliveEnemies();if(!pt||pt.hp<=0||!es.length)return;if(petHolds())return;
   const e=es.slice().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0],d=pt.d,special=Math.random()<d.move[1],mag=d.ai==='magic'||d.ai==='sleep';
   pt.actT=time;SFX.play(mag?'eMagic':'swing');await wait(260);
   let dmg=mag?rollDmg((pt.s.mag*1.5-eDef(e)*.3)*(special?1.3:1)):rollDmg((pt.s.atk*1.9-eDef(e))*(special?d.move[2]:1));
   if(e.veil>0)dmg=Math.ceil(dmg/2);if(hasNode('p1'))dmg=Math.round(dmg*1.2);
+  if(id==='pet2')dmg=Math.round(dmg*(.75+.07*townLv('tower')));
+  const tandem=B.pet2&&B.tandem&&B.tandem.e===e&&B.tandem.r===B.round&&B.tandem.id!==id;if(tandem){dmg=Math.round(dmg*(hasNode('p5')?1.6:1.25));popup(e.x,eTop(e)-22,'معًا!','#8fe0d0');}B.tandem={e,r:B.round,id};
   SFX.play('hit');e.hp-=dmg;e.hitT=time;fx(mag?'orb':'slash',e.x,eMid(e),mag?{tx:e.x,ty:eMid(e)}:{});popup(e.x,eTop(e),AR(dmg),'#ffe1a8');
   if(d.ai==='drain'){const h=Math.ceil(dmg*.35);pt.hp=Math.min(pt.s.hp,pt.hp+h);}
-  await say(`${NAMES.pet} ${special?'يستخدم '+d.move[0]+' على':'يهاجم'} ${e.name} — ${AR(dmg)} ضررًا.`,800);
+  await say(`${NAMES[id]} ${special?'يستخدم '+d.move[0]+' على':'يهاجم'} ${e.name} — ${AR(dmg)} ضررًا.`,800);
   if(isMon())await monPetHit(dmg);
   await killCheck(e);
 }

@@ -144,9 +144,9 @@ function glBattle(t,so,z,fx0,fy0){
     seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,e.x,e.y,SW,g=>drawEnemy(g,e,t));
   });
   if(isMon()){const me=model('me',{type:P.mon.form,d:ENEMIES[P.mon.form]}),h=B.m.hero,p=mPos('hero');if(me){place(me,p.x,p.y,-1,P.mon.form==='dabling'?1.12:.95,h.actT,h.hitT,null,false);if(curHP()<=0){me.root.rotation.z=1.35;me.root.position.y=10;}else if(h.act==='win')me.root.position.y=Math.abs(Math.sin((time-h.actT)*6))*12*Math.max(0,1-(time-h.actT)/2.5);}}
-  const pm=B.pet?model('pet',{type:B.pet.type,d:B.pet.d}):null;
-  if(pm){const on=B.pet.hp>0||time-B.m.pet.hitT<.6;if(on)place(pm,B.px,B.py,-1,.85,B.pet.actT,B.m.pet.hitT,null,false);else pm.root.setEnabled(false);}
-  else if(B.pet&&(B.pet.hp>0||time-B.m.pet.hitT<.6)){const sp=battleSprite('pet',90,90,130,16);seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,B.px,B.py,SW,g=>drawPetStage(g,t));}
+  for(const id of ['pet','pet2']){const pt=B[id],q=mPos(id),hitT=B.m[id].hitT,pm=pt?model(id,{type:pt.type,d:pt.d}):null,on=pt&&(pt.hp>0||time-hitT<.6);
+    if(pm){if(on)place(pm,q.x,q.y,-1,B.pet2?.74:.85,pt.actT,hitT,null,false);else pm.root.setEnabled(false);}
+    else if(on){const sp=battleSprite(id,90,90,130,16);seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,q.x,q.y,SW,g=>drawPetStage(g,t,id));}}
   for(const sp of GLB.en.values())if(!seen.has(sp))sp.mesh.setEnabled(false);
   if(typeof bfxTick==='function')bfxTick(SW);
   glDraw();

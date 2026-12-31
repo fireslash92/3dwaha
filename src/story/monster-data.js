@@ -112,7 +112,7 @@ TREE.forEach(n=>{if(n.ab)ABILITIES.push(Object.assign({id:'m_'+n.id,node:n.id,mo
    THE VILLAGE OF THE FORGOTTEN: seven buildings, five levels each
    ========================================================= */
 const TOWN=[
-  {id:'fire',name:'النار الكبرى',icon:'flame',col:'#ff9a4a',x:620,y:452,c:{moss:5,bone:3},eff:l=>`تشفيك وتشفي القطيع. سقف بقية المباني: ${AR(l+1)}`},
+  {id:'fire',name:'النار الكبرى',icon:'flame',col:'#ff9a4a',x:620,y:452,c:{moss:5,bone:3},eff:l=>`تشفيك وتشفي القطيع. سقف بقية المباني: ${AR(Math.min(5,l+1))}`},
   {id:'den',name:'الجحور',icon:'heart',col:'#c98a5a',x:400,y:330,c:{moss:5,bstone:2},eff:l=>`تتسع لـ${AR(3+l*2)} وحوش في القطيع`},
   {id:'farm',name:'حقل الفطر',icon:'sweets',col:'#b07ad8',x:860,y:670,c:{moss:4,bone:2},eff:l=>l?`${AR(l*5)} حبّات فطر كل يوم`:'فطر كل يوم'},
   {id:'ring',name:'ساحة التدريب',icon:'sword',col:'#e0584a',x:380,y:680,c:{bone:5,bstone:3},eff:l=>`تدرّب القطيع حتى المستوى ${AR(townTrainCap(l))}${l>1?`، وتُرقّيه حتى الرتبة ${AR(l-1)}`:''}`},
@@ -123,4 +123,4 @@ const TOWN=[
 const townOf=id=>TOWN.find(b=>b.id===id);
 const TOWN_MAX=5,townTrainCap=l=>3+l*3;
 // how far the great fire may grow in each chapter; the rest may stand one level above it
-const fireCap=()=>P.flags.c11boss?4:P.flags.c10boss?3:2;
+const fireCap=()=>P.flags.c12boss?5:P.flags.c11boss?4:P.flags.c10boss?3:2;

@@ -43,7 +43,8 @@ function monWorld(dt,t,show,tn){
   for(const n of NPCS)if(n.scene===scene.id&&n.look&&n.look.mon)mwPut(n.id,n.look.mon,n.x,n.y,n.dir,(n.look.s||1)*.66,n.moving,n.phase,dt,t,tn===n?hero:null);
   if(inGhabash())for(const f of scene.area.features)if(f.pris&&f.on())mwPut('cg_'+f.id,f.pris,f.x,f.y,'down',.5,false,0,dt,t);
   // the pack brother trots behind
-  const p=isMon()&&show&&!tn&&activePet();if(p&&trail.length>2){const q=trail[Math.max(0,trail.length-15)],side=q.dir==='up'||q.dir==='down'?24:0;if(Math.hypot(q.x-hero.x,q.y-hero.y)>14)mwPut('pet',p.type,q.x+side,q.y+(side?0:7),q.dir,.44,hero.moving,hero.phase*.9+1,dt,t);}
+  const walk=(key,p,back,sx)=>{if(!p||trail.length<=2)return;const q=trail[Math.max(0,trail.length-back)],side=q.dir==='up'||q.dir==='down'?24*sx:0;if(Math.hypot(q.x-hero.x,q.y-hero.y)>14)mwPut(key,p.type,q.x+side,q.y+(side?0:7*sx),q.dir,.44,hero.moving,hero.phase*.9+back,dt,t);};
+  if(isMon()&&show&&!tn){walk('pet',activePet(),15,1);walk('pet2',activePet2(),activePet2()?24:15,-1);}
   for(const o of MW.m.values())if(o.seen!==GL.mwFrame&&o.m)o.m.root.setEnabled(false);
 }
 
@@ -119,7 +120,7 @@ function monFeature3D(sc,f,geo){
   if(k==='ember'){const m=gvGlow(MB().CreatePolyhedron('ember',{type:1,size:3.6},GL.scene),'#ffd98a',f.x,14,z,null,f.on,t=>{m.rotation.y=t*1.6;m.position.y=14+Math.sin(t*2.6+f.x)*3;});
     const h=gvGlow(MB().CreatePlane('eh',{size:34},GL.scene),'#ffb060',f.x,14,z,null,f.on,t=>{h.visibility=.42+.18*Math.sin(t*4+f.x);h.position.y=m.position.y;});if(!GV.halo||GV.halo.getScene()!==GL.scene){const q=GV.halo=new BABYLON.StandardMaterial('eh',GL.scene);q.emissiveColor=col3('#ffb060');q.opacityTexture=GL.glowTex;q.disableLighting=true;q.alphaMode=BABYLON.Engine.ALPHA_ADD;q.disableDepthWrite=true;q.fogEnabled=false;}h.material=GV.halo;h.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;return;}
   if(k==='heap'){const I={moss:()=>[0,1,2,3].flatMap(i=>[shp(sph(1,7),i%2?'#5fae7a':'#7fd09a',Math.cos(i*1.7)*9,4,Math.sin(i*1.7)*7,{s:[16,9,14]})]),bone:()=>[...boneItem(-3,5,0,30,{r:[0,.4,1.45]}),...boneItem(4,9,2,26,{r:[0,-.6,1.7]}),shp(sph(1,8),GV.bn,8,7,-7,{s:[14,12,12]}),shp(sph(1,5),'#2a2036',5,8,-12.4,{s:[3.6,4,2]}),shp(sph(1,5),'#2a2036',11,8,-12.4,{s:[3.6,4,2]})],
-      bstone:()=>[0,1,2,3].map(i=>shp(ico(8-i,1),i%2?'#4a4660':'#6a6488',Math.cos(i*1.9)*9,4+(i===3?8:0),Math.sin(i*1.9)*6)),reed:()=>[-8,-4,0,4,8].map((x,i)=>shp(cyl(30-i%2*5,2.6,3.4,6),i%2?MSH.reed:'#b0b06a',x*.6,6+i%2*4,x*.4,{r:[0,.2*i,1.35]})).concat([shp(tor(15,2.6,10),MSH.reed2,0,8,0,{r:[0,0,Math.PI/2]})]),shroom:()=>[...shroomItems(-7,0,14,7,GV.cap),...shroomItems(8,3,18,8,GV.cap2),...shroomItems(1,-8,9,5,'#d8889a')]}[f.res]();   // only the one shape is made: an unused one would stay in the scene
+      bstone:()=>[0,1,2,3].map(i=>shp(ico(8-i,1),i%2?'#4a4660':'#6a6488',Math.cos(i*1.9)*9,4+(i===3?8:0),Math.sin(i*1.9)*6)),nglass:()=>glassItems(.42),reed:()=>[-8,-4,0,4,8].map((x,i)=>shp(cyl(30-i%2*5,2.6,3.4,6),i%2?MSH.reed:'#b0b06a',x*.6,6+i%2*4,x*.4,{r:[0,.2*i,1.35]})).concat([shp(tor(15,2.6,10),MSH.reed2,0,8,0,{r:[0,0,Math.PI/2]})]),shroom:()=>[...shroomItems(-7,0,14,7,GV.cap),...shroomItems(8,3,18,8,GV.cap2),...shroomItems(1,-8,9,5,'#d8889a')]}[f.res]();   // only the one shape is made: an unused one would stay in the scene
    gvMesh(f,I,f.on);return;}
   if(k==='mirror'){geo.add(protoOf('gvmirror',()=>Array.from({length:14},(_,i)=>shp(ico(9+i%3*2,1),i%2?GV.st:GV.st2,Math.cos(i/14*TAU)*44,5,Math.sin(i/14*TAU)*30)).concat([shp(cyl(3,80,84,18),'#1e2a4a',0,1.5,0,{s:[1,1,.68]})]),true),f.x,0,z,0,1);
     const w=gvGlow(MB().CreateDisc('mw',{radius:38,tessellation:28},GL.scene),'#7fb8e8',f.x,3.6,z,null,null,t=>{w.visibility=.72+.14*Math.sin(t*1.3);});w.rotation.x=Math.PI/2;w.scaling.y=.68;return;}

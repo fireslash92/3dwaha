@@ -53,13 +53,13 @@ const ALLY_SPELLS=[
 ];
 const NAMES={hero:'ناصر',aisha:'عائشة'};
 const members=()=>P.flags.aisha?['hero','aisha']:['hero'];
-const mHP=id=>id==='pet'?(B&&B.pet?Math.max(0,B.pet.hp):0):id==='hero'?curHP():allyHP();
-const mMP=id=>id==='pet'?0:id==='hero'?curMP():allyMP();
-const mStat=(id,k)=>id==='pet'?(B&&B.pet?B.pet.s[k]||0:1):id==='hero'?stat(k):allyStat(k);
+const mHP=id=>isPet(id)?(B&&B[id]?Math.max(0,B[id].hp):0):id==='hero'?curHP():allyHP();
+const mMP=id=>isPet(id)?0:id==='hero'?curMP():allyMP();
+const mStat=(id,k)=>isPet(id)?(B&&B[id]?B[id].s[k]||0:1):id==='hero'?stat(k):allyStat(k);
 const alive=id=>mHP(id)>0;
-function setHP(id,v){v=clamp(Math.round(v),0,mStat(id,'hp'));if(id==='pet'){if(B&&B.pet)B.pet.hp=v;}else if(id==='hero')P.hp=v;else P.ally.hp=v;}
+function setHP(id,v){v=clamp(Math.round(v),0,mStat(id,'hp'));if(isPet(id)){if(B&&B[id])B[id].hp=v;}else if(id==='hero')P.hp=v;else P.ally.hp=v;}
 function setMP(id,v){v=clamp(Math.round(v),0,mStat(id,'mp'));if(id==='hero')P.mp=v;else P.ally.mp=v;}
-const mPos=id=>id==='pet'?{x:B.px,y:B.py}:id==='hero'?{x:B.hx,y:B.hy}:{x:B.ax,y:B.ay};
+const mPos=id=>id==='pet'?{x:B.px,y:B.py}:id==='pet2'?{x:B.p2x,y:B.p2y}:id==='hero'?{x:B.hx,y:B.hy}:{x:B.ax,y:B.ay};
 const mDef=id=>mStat(id,'def')*(id==='hero'&&hasNode('c3')&&curHP()<stat('hp')/3?1.4:1)*(id==='hero'&&B.palm>0?1.5:1)*(B.weave>0?1.35:1);
 const eTop=e=>e.d.boss?e.y-140:e.y-50,eMid=e=>e.d.boss?e.y-72:e.y-24;
 function anim(id,kind){B.m[id].act=kind;B.m[id].actT=time;}
@@ -69,21 +69,21 @@ function layoutEnemies(){
   const {SW}=stageDims(),bx=SW*.3,boss=B.enemies.find(e=>e.d.boss);
   if(boss){boss.x=SW*.22;boss.y=244;const ms=[[SW*.44,192],[SW*.47,254],[SW*.38,222]];B.enemies.filter(e=>!e.d.boss).forEach((e,i)=>{const q=ms[i%3];e.x=q[0];e.y=q[1];});}
   else{const live=B.enemies,slots=live.length===1?[[bx,214]]:live.length===2?[[bx-34,196],[bx+30,234]]:[[bx-48,186],[bx+28,206],[bx-22,244]];live.forEach((e,i)=>{e.x=slots[i][0];e.y=slots[i][1];});}
-  B.px=SW-164;B.py=214;
-  const duo=!!P.flags.aisha;B.hx=duo?SW-66:SW-88;B.hy=duo?204:222;B.ax=SW-114;B.ay=250;
+  B.px=SW-164;B.py=214;B.p2x=SW-160;B.p2y=260;if(B.pet2){B.px=SW-138;B.py=176;}
+  const duo=!!P.flags.aisha;B.hx=duo||B.pet2?SW-66:SW-88;B.hy=duo?204:222;B.ax=SW-114;B.ay=250;
 }
 function startEncounter(opts){
   if(state!=='play')return;
   opts=opts||{};
   state='fade';resetInput();hideToast();
-  const types=opts.types||enemyGroup(),count={},seen={};if(typeof monLoad==='function')monLoad(isMon()?types.concat(P.mon.form,activePet()?activePet().type:[]):types);   // their models, while the screen turns
+  const types=opts.types||enemyGroup(),count={},seen={};if(typeof monLoad==='function')monLoad(isMon()?types.concat(P.mon.form,[activePet(),activePet2()].filter(Boolean).map(p=>p.type)):types);   // their models, while the screen turns
   types.forEach(t=>count[t]=(count[t]||0)+1);
   const enemies=types.map(t=>{seen[t]=(seen[t]||0)+1;return makeEnemy(t,count[t]>1?'أبجد'[seen[t]-1]:'');});
   SFX.play(opts.boss?'bossIntro':'encounter');
   startTransition(!!opts.boss,()=>{
     B={enemies,bossType:opts.boss?types[0]:null,st:{hero:{poison:0,sleep:0},aisha:{poison:0,sleep:0}},money:0,pop:[],fx:[],m:{hero:{act:null,actT:-9,hitT:-9,guard:false},aisha:{act:null,actT:-9,hitT:-9,guard:false}},palm:0,weave:0,
        busy:true,mode:'main',actor:'hero',cmds:{},pending:null,ended:false,xp:0,drops:[],bg:null,result:null,boss:!!opts.boss,arena:opts.arena||null,round:0};
-    B.pet=setupPet();B.m.pet={act:null,actT:-9,hitT:-9,guard:false};B.st.pet={poison:0,sleep:0};
+    B.pet=setupPet('pet');B.pet2=setupPet('pet2');B.m.pet2={act:null,actT:-9,hitT:-9,guard:false};B.st.pet2={poison:0,sleep:0};B.m.pet={act:null,actT:-9,hitT:-9,guard:false};B.st.pet={poison:0,sleep:0};
     if(isMon()&&raidWeak()<1)for(const e of enemies)e.max=e.hp=Math.max(1,Math.round(e.hp*raidWeak()));
     layoutEnemies();
     gameEl.classList.add('battling');battleEl.hidden=false;state='battle';
@@ -115,7 +115,7 @@ function renderParty(){
     return `<div class="pm${on?' on':''}${hp<=0?' ko':''}"><div class="nm">${NAMES[id]} <small>${hp<=0?'ساقط':B&&B.st[id].sleep>0?'نائم':B&&B.st[id].poison>0?'مسموم':'المستوى '+lvl}</small></div>${bar('hp','الصحة',hp,mStat(id,'hp'))}${bar('mp','الطاقة',mMP(id),mStat(id,'mp'))}</div>`;}).join('')+
     `<div class="bar lb"><span>${isMon()?'الغضب':'العزيمة'}<em>${AR(Math.floor(gauge))}٪</em></span><i><b style="width:${gauge}%"></b></i></div>`+
     `<div class="buffs">${B&&B.palm>0?`<span>${isMon()?'قشرة صلبة':'صمود النخلة'}: ${AR(B.palm)} جولات</span>`:''}${B&&B.weave>0?`<span>خيوط السدو: ${AR(B.weave)} جولات</span>`:''}</div>`;
-  if(B&&B.pet){const pt=B.pet;bParty.insertAdjacentHTML('beforeend',`<div class="pm pet${pt.hp<=0?' ko':''}"><div class="nm">${NAMES.pet} <small>${pt.hp<=0?'ساقط':'مرافق'}</small></div><div class="bar hp"><span>الصحة<em>${AR(Math.max(0,pt.hp))} / ${AR(pt.s.hp)}</em></span><i><b style="width:${Math.max(0,pt.hp)/pt.s.hp*100}%"></b></i></div></div>`);}
+  for(const id of ['pet','pet2'])if(B&&B[id]){const pt=B[id];bParty.insertAdjacentHTML('beforeend',`<div class="pm pet${B.pet2?' duo':''}${pt.hp<=0?' ko':''}"><div class="nm">${NAMES[id]} <small>${pt.hp<=0?'ساقط':'مرافق'}</small></div><div class="bar hp"><span>الصحة<em>${AR(Math.max(0,pt.hp))} / ${AR(pt.s.hp)}</em></span><i><b style="width:${Math.max(0,pt.hp)/pt.s.hp*100}%"></b></i></div></div>`);}
 }
 function showCmds(mode){
   if(!B)return;B.mode=mode;
@@ -204,13 +204,13 @@ async function runRound(){
   members().forEach(id=>{B.m[id].guard=!!cm[id]&&(cm[id].kind==='defend'||cm[id].kind==='talk');});   // he talks from behind his paws
   const order=[];
   members().forEach(id=>{if(alive(id)&&(cm[id]||B.st[id].sleep>0))order.push({id,agi:mStat(id,'agi')+Math.random()*4+(cm[id]&&['flee','defend'].includes(cm[id].kind)?99:0)});});
-  if(B.pet&&B.pet.hp>0)order.push({pet:1,agi:B.pet.s.agi+Math.random()*4});
+  for(const id of petsUp())order.push({pet:id,agi:B[id].s.agi+Math.random()*4});
   aliveEnemies().forEach(e=>order.push({e,agi:e.d.agi+Math.random()*4}));
   order.sort((a,b)=>b.agi-a.agi);
   for(const o of order){
     if(B.ended)break;
     if(o.id){if(alive(o.id)){if(B.st[o.id].sleep>0){B.st[o.id].sleep--;await say(`${NAMES[o.id]} ${o.id==='hero'?'نائم':'نائمة'}…`,700);}else if(cm[o.id])await memberAction(o.id,cm[o.id]);}}
-    else if(o.pet){if(B.pet&&B.pet.hp>0)await petAction();}
+    else if(o.pet){if(B[o.pet]&&B[o.pet].hp>0)await petAction(o.pet);}
     else if(o.e.alive)await enemyAction(o.e);
     renderParty();
     if(await checkEnd())return;
@@ -233,7 +233,7 @@ async function strike(id,e,mult,label,critBonus=0){
   e.hp-=dmg;e.hitT=time;SFX.play(crit?'crit':'hit');fx('slash',e.x,eMid(e),{big:crit});popup(e.x,eTop(e),AR(dmg),crit?'#ffd36b':'#ffffff');
   if(crit){shake(7,.32);buzz(35);await hitStop(95);}else{shake(2.5,.14);await hitStop(55);}
   if(id==='hero')P.gauge=Math.min(100,(P.gauge||0)+6);
-  await say(`${crit?'ضربة قاضية! ':''}${who} — ${e.name} يتلقى ${AR(dmg)} ضررًا.`,820);
+  await say(`${crit?'ضربة قاضية! ':''}${who} — ${e.name} يتلقى ${AR(dmg)} ضررًا.`,820);if(id==='hero')await shadeEcho(e,dmg);if(!B)return;
   await killCheck(e);
 }
 async function magicHit(e,base,kind){
@@ -311,9 +311,9 @@ async function allyAction(cmd){
   if(s.id==='revive'){const t=cmd.ally;if(!t||alive(t)){await say('لا أحد يحتاج إلى نفَس الحياة الآن.',800);setMP('aisha',allyMP()+s.mp);return;}SFX.play('heal');setHP(t,mStat(t,'hp')*.4);healPop(t,mHP(t));await say(`نفَس الحياة يعيد ${NAMES[t]} إلى المعركة!`,1000);return;}
   if(s.id==='mend'){SFX.play('heal');for(const id of members().filter(alive)){const b=mHP(id);setHP(id,b+w*1.8+10);healPop(id,mHP(id)-b);}await say('نسمة الجماعة تعيد إلى الفريق صحته.',950);}
 }
-function pickTarget(){if(B&&B.pet&&B.pet.hp>0&&Math.random()<.25)return 'pet';const ms=members().filter(alive);if(ms.length<2)return ms[0];return Math.random()<.55?'hero':'aisha';}
+function pickTarget(){const pu=petsUp();if(pu.length&&Math.random()<(pu.length>1?.38:.25))return pu[(Math.random()*pu.length)|0];const ms=members().filter(alive);if(ms.length<2)return ms[0];return Math.random()<.55?'hero':'aisha';}
 function hurt(id,dmg){if(id==='hero'&&hasNode('r3'))dmg=Math.max(1,Math.round(dmg*.85));SFX.play('hurt');shake(dmg>=mStat(id,'hp')*.18?6:3,.24);buzz(dmg>=mStat(id,'hp')*.18?45:20);if(B.st[id].sleep>0){B.st[id].sleep=0;}setHP(id,mHP(id)-dmg);B.m[id].hitT=time;const p=mPos(id);popup(p.x,p.y-(id==='hero'?86:72),AR(dmg),'#ff8a7a');if(id==='hero')P.gauge=Math.min(100,(P.gauge||0)+dmg*.8);renderParty();}
-async function fallenCheck(id){if(alive(id))return;await say(`${id==='aisha'?'سقطت عائشة!':'سقط '+NAMES[id]+'!'}`,900);if(id==='pet'&&isMon())await monPetFell();}
+async function fallenCheck(id){if(alive(id))return;await say(`${id==='aisha'?'سقطت عائشة!':'سقط '+NAMES[id]+'!'}`,900);if(isPet(id)&&isMon())await monPetFell(id);}
 async function enemyAction(e){
   if(isMon()&&await monHush(e))return;if(!B)return;
   if(e.d.art&&e.d.boss)return genBossAction(e);
@@ -575,7 +575,7 @@ function renderBattle(){
   g.setTransform(d*sc*z,0,0,d*sc*z,d*(ox+so[0])+d*sc*fx0*(1-z),d*(oy+so[1])+d*sc*fy0*(1-z));
   const items=g3?[]:B.enemies.map(e=>({y:e.y,f:()=>drawEnemy(g,e,t)}));
   members().forEach(id=>{const p=mPos(id);items.push({y:p.y,f:()=>drawMember(g,id,t,g3)});});
-  if(!g3&&B.pet&&(B.pet.hp>0||time-B.m.pet.hitT<.6))items.push({y:B.py,f:()=>drawPetStage(g,t)});
+  if(!g3)for(const id of ['pet','pet2'])if(B[id]&&(B[id].hp>0||time-B.m[id].hitT<.6))items.push({y:mPos(id).y,f:()=>drawPetStage(g,t,id)});
   items.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
   B.fx=B.fx.filter(f=>time-f.t0<1.2);
   for(const f of B.fx){
@@ -612,9 +612,9 @@ function renderBattle(){
 }
 function circ2(g,x,y,r){g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();}
 
-function drawPetStage(g,t){
-  const pt=B.pet,m=B.m.pet,act=time-pt.actT<.5,hit=time-m.hitT<.35;
-  g.save();g.translate(B.px-(act?Math.sin(Math.min(1,(time-pt.actT)/.5)*Math.PI)*22:0)+(hit?Math.sin((time-m.hitT)*60)*3:0),B.py);
+function drawPetStage(g,t,id='pet'){
+  const pt=B[id],m=B.m[id],at=mPos(id),act=time-pt.actT<.5,hit=time-m.hitT<.35;
+  g.save();g.translate(at.x-(act?Math.sin(Math.min(1,(time-pt.actT)/.5)*Math.PI)*22:0)+(hit?Math.sin((time-m.hitT)*60)*3:0),at.y);
   if(pt.hp<=0)g.globalAlpha=.35;else if(hit&&Math.floor((time-m.hitT)*20)%2)g.globalAlpha=.5;
   g.fillStyle='rgba(0,0,0,.3)';ell(g,0,0,pt.d.fly?14:24,5);g.fill();
   g.scale(-.85,.85);drawMonster(g,t+pt.ph,{d:pt.d,enraged:false,veil:0});g.restore();

@@ -179,7 +179,7 @@ const SFX=(()=>{
   const VOICES={nasser:182,ummhilal:260,sulaiman:170,jumaa:190,mubarak:165,peddler:150,salem:140,saeed:175,rashid:160,hamad:330,mariam:280,shamsa:400,ummsaeed:235,aisha:300,zuwaina:215};
   function voice(n,text){if(!n)return;if(typeof n.portrait==='function'){play('tap');return;}if(n.portrait){play('mystic');return;}if(!ready())return;
     const L=n.look||{},f=VOICES[n.id]||(L.child?345:L.g==='f'||L.dress?262:148)*(1+((n.id||'').length%5-2)*.035);
-    try{band().murmur(ac.currentTime+.02,f,Math.min(13,Math.max(3,Math.round(text.length/6))),.3,sfxBus,0,/[؟!]\s*$/.test(text)?2:1);}catch(err){(window.__sfxErr=window.__sfxErr||[]).push('voice: '+err.message);}}
+    try{band().murmur(ac.currentTime+.02,f,sylCount(text),.3,sfxBus,0,/[؟!]\s*$/.test(text)?2:1);}catch(err){(window.__sfxErr=window.__sfxErr||[]).push('voice: '+err.message);}}
   function step(kind,pan){play('step',{kind,pan});}
   /* ---- music: original tunes in Arabic maqamat (bayati for the village, hijaz for danger) ---- */
   const mf=m=>440*Math.pow(2,(m-69)/12);

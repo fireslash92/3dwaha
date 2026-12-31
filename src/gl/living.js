@@ -11,9 +11,9 @@ function actProps(kind){
       shp(cyl(7,.9,1.6,6),'#c9a046',0,1.4,-4.6,{r:[-1.05,0,0]}),shp(tor(5,.7,10),'#a8822e',0,1,3.4,{r:[0,Math.PI/2,0]})],false),
     cup:protoOf('finjan',()=>[shp(cyl(2.2,2.8,1.8,10),'#f6f2ea',0,0,0),shp(cyl(.4,2.6,2.6,10),'#6b3a1e',0,1.05,0)],false),
     stream:protoOf('pour',()=>[shp(cyl(6,.5,.5,5),'#a8682e',0,-3,0)],false)};
-  if(kind==='water')return {jug:protoOf('jahla',()=>[shp(sph(1,10),'#b8784a',0,0,0,{s:[5.6,6,5.6]}),shp(cyl(2.6,2.4,3.4,10),'#a8683e',0,5.4,0),shp(tor(3,.6,10),'#8a5232',0,6.8,0)],false),
+  if(kind==='water')return {jug:protoOf('jahla',()=>[shp(sph(1,10),'#b8784a',0,0,0,{s:[9,8.6,9]}),shp(cyl(2.6,2.4,3.4,10),'#a8683e',0,5.4,0),shp(tor(3,.6,10),'#8a5232',0,6.8,0)],false),
     stream:protoOf('waterpour',()=>[shp(cyl(10,.8,.5,5),'#8fd0e6',0,-5,0)],false)};
-  if(kind==='jar')return {jar:protoOf('jarshoulder',()=>[shp(sph(1,10),'#c08a5a',0,0,0,{s:[6,7.4,6]}),shp(cyl(3,3,4.2,10),'#a8724a',0,7.4,0),shp(tor(3.4,.8,10),'#8a5a38',0,9,0),shp(cyl(1.2,5.4,6,10),'#8a5a38',0,-6.6,0)],false)};
+  if(kind==='jar')return {jar:protoOf('jarshoulder',()=>[shp(sph(1,10),'#c08a5a',0,0,0,{s:[12,13.4,12]}),shp(cyl(3,3,4.2,10),'#a8724a',0,7.4,0),shp(tor(3.4,.8,10),'#8a5a38',0,9,0),shp(cyl(1.2,5.4,6,10),'#8a5a38',0,-6.6,0)],false)};
   if(kind==='sit')return {stool:protoOf('stool',()=>[shp(boxm(14,5,12),'#8a5a2e',0,2.5,0),shp(boxm(15,1.6,13),'#a8322a',0,5.6,0),shp(boxm(15,.6,13.4),'#e9c86a',0,6.4,0)],false)};
   return {};
 }

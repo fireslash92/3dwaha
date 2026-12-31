@@ -59,18 +59,21 @@ function rigMake(key,look){
     const k=new BABYLON.StandardMaterial('nasserskin',GL.scene);k.specularColor=new BABYLON.Color3(.04,.035,.03);k.specularPower=10;k.maxSimultaneousLights=6;k.emissiveColor=new BABYLON.Color3(.16,.12,.1);   // light peach skin, as in the reference
     if(typeof glToonPlugin==='function')glToonPlugin(k,{toon:.15,rim:.4,floor:.76,warm:1});RIG.skinMat=k;}
   let face=null,faceTex=null;
-  let blinkM=null,mouthM=null;
+  let fx=null,fxMesh=null;const fkey=key.replace(/_eid$/,'');
   for(const m of meshes){
-    // the moving parts of a textured face: closed eyes and a closed mouth, shown over the face picture
-    if(/(Blink|Mouth)$/.test(m.name)){const src=m.material,tx=src&&(src.albedoTexture||src.diffuseTexture);const fm=new BABYLON.StandardMaterial('rigpatch',GL.scene);
-      fm.diffuseTexture=tx;fm.emissiveTexture=tx;if(tx)tx.hasAlpha=true;fm.useAlphaFromDiffuseTexture=true;fm.emissiveColor=new BABYLON.Color3(.42,.42,.42);fm.diffuseColor=new BABYLON.Color3(.72,.72,.72);fm.specularColor=BABYLON.Color3.Black();
-      fm.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;fm.zOffset=-2;if(typeof glToonPlugin==='function')glToonPlugin(fm,{toon:0,rim:0,floor:.55,warm:RIG_WARM[key]??1});if(RIG_SAT[key])rigDesat(fm,tx,RIG_SAT[key]);
-      m.material=fm;m.hasVertexAlpha=false;m.__noAO=true;rigNoAO();m.isVisible=false;if(/Blink$/.test(m.name))blinkM=m;else mouthM=m;continue;}
+    // a textured model's face: a second skin over the head that repaints the eyes, eyebrows and mouth (faces.js)
+    if(/FaceFx$/.test(m.name)){const src=m.material,tx=src&&(src.albedoTexture||src.diffuseTexture),fm=new BABYLON.StandardMaterial('rigface',GL.scene);if(tx)tx.anisotropicFilteringLevel=4;
+      // lit exactly as the body's own picture is, so no edge shows between the two
+      fm.diffuseTexture=tx;fm.emissiveColor=new BABYLON.Color3(.42,.42,.42);fm.diffuseColor=new BABYLON.Color3(.72,.72,.72);fm.specularColor=new BABYLON.Color3(.06,.05,.04);fm.specularPower=16;fm.maxSimultaneousLights=6;
+      fm.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;fm.zOffset=-2;if(typeof glToonPlugin==='function')glToonPlugin(fm,{toon:.3,rim:.35,floor:.55,warm:RIG_WARM[key]??1});
+      fx=faceNew();if(!faceMaterial(fm,fkey,{U:fx,sheet:true,sat:RIG_SAT[key]}))fx=null;
+      m.material=fm;m.hasVertexAlpha=false;m.receiveShadows=false;m.alwaysSelectAsActiveMesh=true;m.__noAO=true;rigNoAO();m.isVisible=false;fxMesh=m;continue;}
     if(/Face/.test(m.name)){
       // the painted face: its own material over the head, with the picture's transparency; four frames in a 2x2 sheet
       const src=m.material,tx=src&&(src.albedoTexture||src.diffuseTexture);faceTex=tx;
       const fm=new BABYLON.StandardMaterial('nasserface',GL.scene);fm.diffuseTexture=tx;if(tx){tx.hasAlpha=true;}fm.useAlphaFromDiffuseTexture=true;fm.specularColor=BABYLON.Color3.Black();
       fm.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;fm.zOffset=-2;fm.emissiveColor=key==='nasser_tunic'?new BABYLON.Color3(.16,.12,.1):new BABYLON.Color3(.22,.2,.18);   // the same lift as his skin, so what is painted on the face sits in itif(typeof glToonPlugin==='function')glToonPlugin(fm,{toon:.3,rim:.3,floor:.68,warm:1});
+      if(FACES[fkey]){fx=faceNew();if(!faceMaterial(fm,fkey,{U:fx}))fx=null;}
       m.material=fm;m.useVertexColors=false;m.hasVertexAlpha=false;face=m;m.__noAO=true;rigNoAO();continue;}
     // the villagers' models come in parts named T_<part>, shaded in grey: each takes its colour from the look
     const tg=(m.name.match(/T_([a-z0-9_]+)/)||[])[1],tint=tg&&look?rigTint(look,tg):null;
@@ -98,7 +101,7 @@ function rigMake(key,look){
     rest[n]={q:(t.rotationQuaternion||BABYLON.Quaternion.FromEulerVector(t.rotation)).clone(),X:ax(V3(1,0,0)),Y:ax(V3(0,1,0)),Z:ax(V3(0,0,1))};}
   // which bones the clips move: those get the bend on top of this frame's animated pose, the rest on top of their rest pose
   const animated=new Set();for(const g of r.animationGroups)for(const ta of g.targetedAnimations)if(ta.target&&ta.target.name)animated.add(ta.target.name.replace(/^nasser_/,''));
-  const I={root,meshes,nodes,anim,face,faceTex,blinkM,mouthM,rest,animated,bend:{},cl:{f:{hem:{rotation:{x:0,y:0,z:0}},hem2:{rotation:{x:0,y:0,z:0}},tassel:{rotation:{x:0,y:0,z:0}},yaw:0}},walkW:0,blinkAt:2,talk:0,yaw:0,scene:GL.scene,key};
+  const I={root,meshes,nodes,anim,face,faceTex,fx,fxMesh,rest,animated,bend:{},cl:{f:{hem:{rotation:{x:0,y:0,z:0}},hem2:{rotation:{x:0,y:0,z:0}},tassel:{rotation:{x:0,y:0,z:0}},yaw:0}},walkW:0,blinkAt:2,talk:0,yaw:0,scene:GL.scene,key};
   I.obs=GL.scene.onAfterAnimationsObservable.add(()=>rigApply(I));
   return I;
 }
@@ -115,10 +118,14 @@ function rigApply(I){
 function rigNoAO(){const gb=GL.scene.geometryBufferRenderer;if(!gb||gb.__noAO)return;const rt=gb.getGBuffer();if(!rt)return;rt.renderListPredicate=m=>!m.__noAO;gb.__noAO=true;}
 function rigFree(I){if(!I)return;if(I.propRoot)I.propRoot.dispose(false,true);if(I.obs&&I.scene)I.scene.onAfterAnimationsObservable.remove(I.obs);for(const g of Object.values(I.anim))g.dispose();if(!I.root.isDisposed())I.root.dispose(false,false);}
 function rigDispose(){if(RIG.inst){rigFree(RIG.inst);RIG.inst=null;}}
-function rigBend(I,n,x,y,z){I.bend[n]=[x,y,z];}
+// the sheikhs' right hand rests on the cane: it never leaves it
+const rigHeld=(I,n)=>I.key==='oldman'&&(n==='upperarm.R'||n==='forearm.R');
+function rigBend(I,n,x,y,z){if(rigHeld(I,n))return;I.bend[n]=[x,y,z];}
 // the shared part of a frame: placement, walk blend, the cloth springs and the face
 function rigDrive(I,o){
-  let d=o.yaw-I.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));I.yaw+=d*Math.min(1,o.dt*12);if(o.snap)I.yaw=o.yaw;
+  // in a talk the body turns part of the way from its square heading to the other's true direction
+  let to=o.yaw;I.turn=null;if(o.face&&o.me&&state==='dialog'&&!o.moving){const T=cineTurn(o.me,o.wx,o.wy,o.face);to=T[0];I.turn=T[1];}
+  let d=to-I.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));I.yaw+=d*Math.min(1,o.dt*12);if(o.snap)I.yaw=o.yaw;
   const S=o.scale||1.06;I.root.position.set(o.x,o.h||0,o.z);I.root.rotationQuaternion=BABYLON.Quaternion.RotationYawPitchRoll(I.yaw,o.pitch||0,0);I.root.scaling.set(S,S,-S);
   const sp=o.moving?1:0;I.walkW+=(sp-I.walkW)*Math.min(1,o.dt*8);
   if(I.anim.walk){I.anim.walk.setWeightForAllAnimatables(I.walkW);I.anim.walk.speedRatio=o.speed||1;}
@@ -129,11 +136,11 @@ function rigDrive(I,o){
   for(const k of ['F','B','L','R']){rigBend(I,'skirt'+k+'1',hx*1.2*c,0,hz*1.2*c);rigBend(I,'skirt'+k+'2',(lx-hx)*1.3*c,0,(lz-hz)*1.3*c);}
   rigBend(I,'furakha',f.tassel.rotation.x*1.4,0,0);
   const t=o.t;
-  if(I.blinkM||I.mouthM){if(t>I.blinkAt+.14)I.blinkAt=t+2+Math.random()*3.5;const blink=o.shut||t>I.blinkAt,open=o.mouth||(o.talking&&Math.sin(t*15)*Math.sin(t*6.1)>.2);
-    if(I.blinkM)I.blinkM.isVisible=RIG.frame?!!RIG.frame[0]:blink;if(I.mouthM)I.mouthM.isVisible=RIG.frame?!!RIG.frame[1]:(o.talking&&!open);}
-  if(I.faceTex){if(t>I.blinkAt+.14)I.blinkAt=t+2+Math.random()*3.5;const blink=o.shut||t>I.blinkAt,open=o.mouth||(o.talking&&Math.sin(t*15)*Math.sin(t*6.1)>.2);
-    I.faceTex.uOffset=blink?.5:0;I.faceTex.vOffset=open?(RIG.talkV??-.5):0;
-    if(RIG.frame)[I.faceTex.uOffset,I.faceTex.vOffset]=RIG.frame;}
+  if(I.fx){const F=RIG.face,me=o.me,talk=!!me&&sameOne(SPEAK.n,me)&&speaking(SPEAK.n),mine=!!me&&sameOne(SPEAK.n,me);   // RIG.face forces an expression, for tests
+    const mood=o.mood||(state==='dialog'&&me&&SPEAK.n?mine?SPEAK.mood:LISTEN[SPEAK.mood]||'calm':'calm');
+    faceStep(I.fx,Object.assign({mood,blink:blinkStep(I,t,mood==='worried'?1.6:1),shut:o.shut,talk,side:faceSide(I)},F||{}),o.dt);
+    if(F&&F.set)for(const k of ['a','b','c'])if(F.set[k])for(let i=0;i<4;i++)I.fx[k][i]=F.set[k][i];
+    if(I.fxMesh)I.fxMesh.isVisible=I.fx.on||!!(F&&F.set);}
 }
 // called by glPeople each frame: true when the rig is standing in for the built hero
 function rigHero(dt,t,talking,lookAt){
@@ -147,11 +154,11 @@ function rigHero(dt,t,talking,lookAt){
   const I=RIG.inst;I.root.setEnabled(true);
   if(typeof SWG!=='undefined'&&SWG&&typeof W3!=='undefined'&&W3.swing){rigSwing(I,dt,t);return true;}
   // place and face him like the built figure (it faces -z; the model faces the same way after the glTF root's flip)
-  rigDrive(I,{x:hero.x,z:-hero.y,wx:hero.x,wy:hero.y,yaw:DIR_YAW[hero.dir],moving:hero.moving,phase:hero.phase,speed:Math.max(.6,heroSpeed()/95),dt,t,talking});
+  rigDrive(I,{x:hero.x,z:-hero.y,wx:hero.x,wy:hero.y,yaw:DIR_YAW[hero.dir],moving:hero.moving,phase:hero.phase,speed:Math.max(.6,heroSpeed()/95),dt,t,talking,me:TALKERS.hero,mood:state==='dialog'?null:curHP()<=stat('hp')*.25?'tired':null,face:lookAt});
   // the head turns toward whoever he talks to
   let ly=0;if(lookAt){const wa=Math.atan2(-(lookAt.x-hero.x),(lookAt.y-hero.y));ly=clamp(Math.atan2(Math.sin(wa-I.yaw),Math.cos(wa-I.yaw)),-.8,.8);}
-  I.look=(I.look||0)+(ly-(I.look||0))*Math.min(1,dt*6);// the game camera looks down from about 43 degrees: the hero holds his chin up a little and his chest back, so his eyes show under the fringe
-  const tilt=I.key==='nasser_tunic'?(RIG.tilt??.2):0;rigBend(I,'head',-tilt,I.look,0);if(tilt)rigBend(I,'chest',-tilt*.3,0,0);
+  if(I.turn!=null)ly=I.turn;I.look=(I.look||0)+(ly-(I.look||0))*Math.min(1,dt*6);// the game camera looks down from about 43 degrees: the hero holds his chin up a little and his chest back, so his eyes show under the fringe
+  const tilt=I.key==='nasser_tunic'?(RIG.tilt??.2):0;if(tilt)rigBend(I,'chest',-tilt*.3,0,0);const G=gestureStep(I,TALKERS.hero,dt,t);rigBend(I,'head',G.nod-tilt,I.look,G.lean);
   return true;
 }
 
@@ -166,7 +173,7 @@ function rigBattleMake(key=rigKey()){
 function rigBattle(I,o){
   const ko=o.ko;
   rigDrive(I,{x:o.x,z:o.z,h:ko?1:o.h,wx:o.x,wy:-o.z,yaw:DIR_YAW.left,snap:true,moving:false,dt:o.dt,t:o.t,pitch:ko?RIG.koPitch??-1.4:0,scale:RIG_BSCALE,
-    shut:ko,mouth:!ko&&(o.cast>=0&&o.cast<.6||o.win>=0&&o.win<2.5||o.lunge>=0&&o.lunge<.5)});
+    shut:ko,mood:ko?'pain':o.hit>=0?'pain':o.win>=0&&o.win<2.5?'laugh':o.cast>=0&&o.cast<.6?'surprised':o.lunge>=0&&o.lunge<.5?'angry':o.low?'tired':'fierce'});
   const B=(n,x,y=0,z=0)=>rigBend(I,n,(I.bend[n]?I.bend[n][0]:0)+x,y,z);
   if(ko){B('head',-.3);B('upperarm.L',.25);B('upperarm.R',.25);return;}
   // ready stance: a little crouch, the striking arm held forward
@@ -192,9 +199,9 @@ function rigSlotOff(slot){const I=RIG.slots[slot];if(I&&!I.root.isDisposed()){I.
 function rigSlotsReset(){for(const k in RIG.slots)rigFree(RIG.slots[k]);RIG.slots={};}
 // a figure standing in the world: placed, walking with its own pace, looking at someone, talking
 function rigPerson(I,x,y,dir,moving,phase,dt,t,o={}){
-  rigDrive(I,{x,z:-y,h:I.sitH||0,wx:x,wy:y,yaw:DIR_YAW[dir]||0,moving,phase,speed:o.speed||1,dt,t,talking:!!o.talk,scale:1.06*(I.scale||1)});
+  rigDrive(I,{x,z:-y,h:I.sitH||0,wx:x,wy:y,yaw:DIR_YAW[dir]||0,moving,phase,speed:o.speed||1,dt,t,me:o.me,mood:o.mood,face:o.look,scale:1.06*(I.scale||1)});
   let ly=0;if(o.look){const wa=Math.atan2(-(o.look.x-x),(o.look.y-y));ly=clamp(Math.atan2(Math.sin(wa-I.yaw),Math.cos(wa-I.yaw)),-.8,.8);}
-  I.look=(I.look||0)+(ly-(I.look||0))*Math.min(1,dt*6);rigBend(I,'head',0,I.look,0);
+  if(I.turn!=null)ly=I.turn;I.look=(I.look||0)+(ly-(I.look||0))*Math.min(1,dt*6);const G=o.me?gestureStep(I,o.me,dt,t,o.quiet):null;rigBend(I,'head',G?G.nod:0,I.look,G?G.lean:0);
 }
 // villagers who stand in a Blender model, by their id: the model's name in MODEL_DATA
 // which model a look stands in: Aisha her own, other women the woman, men the man, and the children the boy and the girl (Nasser's short body)
@@ -280,7 +287,7 @@ function rigNpcAct(I,n,t,moving){
     if(!moving){B('upperarm.L',-1.15-k*.3,0,-k*.3);B('forearm.L',-.7);B('upperarm.R',-.75,0,.2);B('forearm.R',-1.0);}
     I.after=()=>{const hl=rigBoneAt(I,'hand.L'),hr=rigBoneAt(I,'hand.R');
       P.dallah.material=!scene.interior&&typeof glMetal==='function'?glMetal():GL.mats.people;P.dallah.position.copyFrom(hl.add(rigAlong(I,0,-1.5,-1)));P.dallah.rotation.set(0,I.yaw,k*1.1);
-      P.cup.position.copyFrom(hr.add(rigAlong(I,0,-1.2,-1.4)));P.cup.rotation.set(0,I.yaw,0);P.pour.setEnabled(k>.55);};
+      P.cup.position.copyFrom(hr.add(rigAlong(I,0,-1.2,-1.4)));P.cup.rotation.set(0,I.yaw,0);P.cup.setEnabled(I.key!=='oldman');P.pour.setEnabled(k>.55);};
   }
   if(kind==='water'){
     const pour=!moving&&cyc>.5&&cyc<.85,k=pour?Math.sin((cyc-.5)/.35*Math.PI):0;
@@ -290,7 +297,7 @@ function rigNpcAct(I,n,t,moving){
   if(kind==='jar'){
     // the right arm out to the side and the forearm up, steadying the jar on the shoulder (-z lifts his right arm sideways)
     B('upperarm.R',-.25,0,-1.7);B('forearm.R',-.2,0,-1.2);B('chest',0,0,.06);
-    I.after=()=>{const hr=rigBoneAt(I,'hand.R'),k=1.06*(I.scale||1);const r=I.root.position,v=hr.subtract(r);v.y=0;v.normalize();P.jar.position.set(hr.x+v.x*5*k,hr.y+1.5*k,hr.z+v.z*5*k);P.jar.rotation.set(0,I.yaw,0);};
+    I.after=()=>{const hr=rigBoneAt(I,'hand.R'),k=1.06*(I.scale||1);const r=I.root.position,v=hr.subtract(r);v.y=0;v.normalize();P.jar.position.set(hr.x+v.x*1.5*k,hr.y+7.6*k,hr.z+v.z*1.5*k);P.jar.rotation.set(0,I.yaw,0);};
   }
   if(kind==='sit'){
     P.stool.setEnabled(!moving);
@@ -330,7 +337,7 @@ function rigEidDance(I,n,t){
 function rigSwing(I,dt,t){
   const S=SWG,w=W3.swing,th=S.th,sy=w.H-Math.cos(th)*w.RL,sz=w.z+Math.sin(th)*w.RL;
   // his hips sit on the seat, which hangs at the end of the ropes; the whole figure leans with the swing
-  rigDrive(I,{x:w.x,z:sz,h:sy-(RIG.seatH??9.6)*1.06,wx:w.x,wy:-sz,yaw:0,snap:true,moving:false,dt,t,pitch:-th});
+  rigDrive(I,{x:w.x,z:sz,h:sy-(RIG.seatH??9.6)*1.06,wx:w.x,wy:-sz,yaw:0,snap:true,moving:false,dt,t,pitch:-th,mood:Math.abs(th)>.35?'laugh':'happy'});
   const k=Math.sin(th*2);
   rigBend(I,'thigh.L',-1.5,0,0);rigBend(I,'thigh.R',-1.5,0,0);rigBend(I,'shin.L',1.25+k*.25,0,0);rigBend(I,'shin.R',1.25+k*.25,0,0);
   rigBend(I,'upperarm.L',-2.75,0,.35);rigBend(I,'upperarm.R',-2.75,0,-.35);rigBend(I,'forearm.L',-.25,0,0);rigBend(I,'forearm.R',-.25,0,0);

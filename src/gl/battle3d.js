@@ -109,7 +109,7 @@ function glBattle(t,so,z,fx0,fy0){
     if(m.act==='win')dy=Math.abs(Math.sin(ha*6+(id==='aisha'?1:0)))*10*Math.max(0,1-ha/2.5);
     if(hh<.35)dx+=Math.sin(hh*70)*3;
     if(rig){const mv=k=>m.act===k?ha:-1;rig.root.setEnabled(!(hh<.35&&Math.floor(hh*20)%2&&!ko));
-      rigBattle(rig,{x:p.x-SW/2+dx,z:bZ(p.y),h:dy,ko,lunge:mv('lunge'),cast:mv('cast'),win:mv('win'),hit:hh<.35?hh:-1,t,dt:.016});continue;}
+      rigBattle(rig,{x:p.x-SW/2+dx,z:bZ(p.y),h:dy,ko,lunge:mv('lunge'),cast:mv('cast'),win:mv('win'),low:mHP(id)<mStat(id,'hp')*.3,hit:hh<.35?hh:-1,t,dt:.016});continue;}
     poseFigure(f,p.x-SW/2+dx,0,'left',lunging,lunging?ha*20:0,.016,t,id==='hero'?0:2);
     f.root.position.set(p.x-SW/2+dx,ko?2:dy,bZ(p.y));
     f.root.rotation.x=ko?-1.35:0;

@@ -187,8 +187,9 @@ function glPeople(dt,t){
     if(n.scene!==scene.id||!n.look)continue;
     const near=!n.moving&&state!=='title'&&Math.hypot(hero.x-n.x,hero.y-n.y)<95;
     // those who have a Blender model stand in it
+    if(tn&&n!==tn&&n!==SPEAK.n&&cineBlocks(n.x,n.y)){const f0=W3.people.get(n.id);if(f0)f0.root.setEnabled(false);continue;}
     const rk=typeof rigPerson==='function'&&rigModelFor(n.look),rI=rk&&rigSlot('npc_'+n.id,rk,n.look);
-    if(rI){rigPerson(rI,n.x,n.y,n.dir,n.moving,n.phase,dt,t,tn===n?{look:hero,talk:true}:near?{look:hero}:{});if(n.dance)rigEidDance(rI,n,t);else if(tn!==n)rigNpcAct(rI,n,t,n.moving);else{rI.after=null;rI.sitH=0;if(rI.propRoot)rI.propRoot.setEnabled(false);}const f0=W3.people.get(n.id);if(f0)f0.root.setEnabled(false);rigSeen.add('npc_'+n.id);continue;}
+    if(rI){rigPerson(rI,n.x,n.y,n.dir,n.moving,n.phase,dt,t,tn===n?{look:hero,me:n}:near?{look:hero,mood:'happy',me:RIG.gest?n:null}:n.dance?{mood:'happy'}:{});if(n.dance)rigEidDance(rI,n,t);else if(tn!==n)rigNpcAct(rI,n,t,n.moving);else{rI.after=null;rI.sitH=0;if(rI.propRoot)rI.propRoot.setEnabled(false);}const f0=W3.people.get(n.id);if(f0)f0.root.setEnabled(false);rigSeen.add('npc_'+n.id);continue;}
     let f=W3.people.get(n.id);
     if(!f){f=makeFigure(n.look,'',n.id);f.yaw=DIR_YAW[n.dir]||0;W3.people.set(n.id,f);}
     seen.add(n.id);f.root.setEnabled(true);
@@ -197,9 +198,9 @@ function glPeople(dt,t){
     else if(typeof npcAct==='function'&&!(tn===n))npcAct(f,n,t,n.moving);
   }
   for(const [id,f] of W3.people)if(!seen.has(id))f.root.setEnabled(false);
-  const fo=follower();
+  let fo=follower();if(fo&&tn&&SPEAK.n!==TALKERS.aisha&&cineBlocks(fo.x,fo.y)){fo=null;if(W3.fol)W3.fol.root.setEnabled(false);}
   const foR=fo&&typeof rigSlot==='function'&&rigSlot('follower','aisha');
-  if(foR){if(W3.fol)W3.fol.root.setEnabled(false);rigPerson(foR,fo.x,fo.y,fo.dir,hero.moving,hero.phase*.9,dt,t,{speed:Math.max(.6,heroSpeed()/95)});rigSeen.add('follower');}
+  if(foR){if(W3.fol)W3.fol.root.setEnabled(false);rigPerson(foR,fo.x,fo.y,fo.dir,hero.moving,hero.phase*.9,dt,t,{speed:Math.max(.6,heroSpeed()/95),me:TALKERS.aisha,look:tn&&tn!==TALKERS.aisha?(sameOne(SPEAK.n,TALKERS.hero)?hero:tn):null});rigSeen.add('follower');}
   else if(fo){if(!W3.fol){W3.fol=makeFigure(LOOKS.aisha,'','follower');W3.fol.yaw=DIR_YAW[fo.dir]||0;}W3.fol.root.setEnabled(true);poseFigure(W3.fol,fo.x,fo.y,fo.dir,hero.moving,hero.phase*.9,dt,t,3);}
   else if(W3.fol)W3.fol.root.setEnabled(false);
   if(typeof RIG!=='undefined')for(const k in RIG.slots)if(!rigSeen.has(k)&&!(k.startsWith('anbar')&&typeof ANBAR!=='undefined'&&ANBAR))rigSlotOff(k);

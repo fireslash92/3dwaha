@@ -98,7 +98,7 @@ function buildVillage(){
   const list=[];OW.fountain=buildFountain(MAP.fountain,list);for(const m of list)if(m.name==='fstone'){SCN.cast.push({m,x:576,y:436});}
   // the plaza is walked round from every side now: the basin a true circle
   OW.fountain.root.scaling.z=1;addSolid({x:MAP.fountain.x,y:MAP.fountain.y,r:68,top:16,stand:true});addSolid({x:MAP.fountain.x,y:MAP.fountain.y,r:17,top:62});
-  const w=MB().CreateGround('falaj',{width:F.w-3,height:F.h},GL.scene);w.position.set(F.x+F.w/2,4.4,-(F.y+F.h/2));w.material=waterMat('#4f9fb8',.8,.6);w.freezeWorldMatrix();
+  const w=MB().CreateGround('falaj',{width:F.w-3,height:F.h},GL.scene);w.position.set(F.x+F.w/2,4.4,-(F.y+F.h/2));w.material=OW.real?OW.real.water():waterMat('#4f9fb8',.8,.6);if(OW.real)OW.fountain.water.material=OW.fountain.bowl.material=OW.real.water();w.freezeWorldMatrix();
 }
 function buildLandmarks(){
   const C=OW.clearing,H=OW.hill,S=OW.spring;

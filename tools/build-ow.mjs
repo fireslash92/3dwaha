@@ -1,6 +1,6 @@
 // يبني نسخة العالم المفتوح وحدها في dist/openworld، ولا يلمس مخرجات اللعبة الأولى (tools/build.mjs)
 // الاستخدام: node tools/build-ow.mjs         ← dist/openworld
-//            node tools/build-ow.mjs real    ← dist/openworld-real، عيّنة الوادي الواقعي
+//            node tools/build-ow.mjs real    ← dist/openworld-real، النسخة الواقعية
 import {readdirSync,readFileSync,writeFileSync,mkdirSync,copyFileSync,statSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -15,7 +15,7 @@ writeFileSync(join(out,'sounds.js'),'window.SOUND_DATA={'+['step_sand1','step_sa
 // the sample's scanned pictures and shapes (assets/real, CC0)
 if(REAL){order.splice(order.indexOf('src/ow/camera.js'),0,'src/ow/real.js');
   writeFileSync(join(out,'real.js'),'window.REAL_TEX={'+readdirSync(join(root,'assets/real')).filter(f=>f.endsWith('.webp')).sort().map(f=>`${f.slice(0,-5)}:"data:image/webp;base64,${b64('assets/real/'+f)}"`).join(',')+'};\nwindow.REAL_MODELS='+read('assets/real/models.json')+';\n');}
-const TITLE='أسرار عين الوادي: '+(REAL?'عيّنة الوادي الواقعي':'العالم المفتوح');
+const TITLE='أسرار عين الوادي: '+(REAL?'النسخة الواقعية':'العالم المفتوح');
 const code=order.map(p=>`// ---- ${p} ----\n`+read(p).replace(/^'use strict';\n/m,'')).join('\n');
 writeFileSync(join(out,'index.html'),`<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -32,7 +32,7 @@ writeFileSync(join(out,'index.html'),`<!DOCTYPE html>
 ${read('styles/openworld.css')}</style>
 </head>
 <body>
-${(m=>REAL?m.replace('العالم المفتوح · تجربة أولى','عيّنة الوادي الواقعي'):m)(read('src/ow/markup.html').trimEnd())}
+${(m=>REAL?m.replace('العالم المفتوح · تجربة أولى','النسخة الواقعية'):m)(read('src/ow/markup.html').trimEnd())}
 <script src="vendor/babylon.min.js"></script>
 <script src="models.js"></script>
 <script src="sounds.js"></script>${REAL?'\n<script src="real.js"></script>':''}

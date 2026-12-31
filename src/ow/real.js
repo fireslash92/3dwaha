@@ -1,10 +1,9 @@
-// عيّنة الوادي الواقعي: خامات وصخور ممسوحة من Poly Haven (CC0)، وسماء مصوّرة، وضوء شمس دافئ، ونخيل وسمر بألوان الطبيعة.
+// النسخة الواقعية (الوادي والقرية والغابة): خامات وصخور ممسوحة من Poly Haven (CC0)، وسماء مصوّرة، وضوء شمس دافئ، ونخيل وسمر بألوان الطبيعة.
 // تُحمَّل في بناء العيّنة وحده (node tools/build-ow.mjs real)، وتدخل من نقاط OW.real في ملفات الأرض
 'use strict';
 
 const REAL={tex:{},mats:{},pr:{},M:33};                                  // Nasser is a boy of about 1.4 m and 46 units: a metre is 33 units
 const realAt=(x,y)=>dryAt(x,y)>.42||x>1250&&nearLine(OW.wadi,x,y).d<330;
-Object.assign(H,{x:1650,y:440});
 
 OW.real={
   async load(say){
@@ -13,7 +12,7 @@ OW.real={
       t.wrapU=BABYLON.Texture.WRAP_ADDRESSMODE;t.wrapV=k==='sky'?BABYLON.Texture.CLAMP_ADDRESSMODE:BABYLON.Texture.WRAP_ADDRESSMODE;REAL.tex[k]=t;})));
     const raw=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);};
     for(const k in REAL_MODELS){const m=REAL_MODELS[k],q=m.s/32767*REAL.M;REAL.pr[k]={p:Array.from(raw(m.p,Int16Array),v=>v*q),n:Array.from(raw(m.n,Int8Array),v=>v/127),uv:Array.from(raw(m.u,Uint16Array),v=>v/65535),i:Array.from(raw(m.i,Uint16Array))};}
-    this.sky();
+    this.sky();this.build();
   },
   /* the photographed sky, turned so that its sun stands where the light comes from */
   sky(){
@@ -38,16 +37,16 @@ void main(){vec3 d=normalize(vDir);float el=asin(clamp(d.y,-1.0,1.0))/3.14159265
   /* the ground: gravelly sand where it lies flat, layered cliff where it is steep, both with their own relief */
   land(m){
     m.maxSimultaneousLights=2;const N=256,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),im=g.createImageData(N,N);
-    for(let j=0,k=0;j<N;j++)for(let i=0;i<N;i++,k+=4){const x=OW.x0+(i+.5)/N*OW.w,y=OW.y0+(j+.5)/N*OW.h,w=nearLine(OW.wadi,x,y);im.data[k]=255*smooth(.3,.62,Math.max(dryAt(x,y),x>1230?1-smooth(190,330,w.d):0,smooth(150,215,heightAt(x,y)))+fbm(x/90,y/90)*.12);im.data[k+1]=255*(x>1400?1-smooth(16,46,Math.abs(y-w.y-58-16*Math.sin(x/120))):0);im.data[k+3]=255;}
+    for(let j=0,k=0;j<N;j++)for(let i=0;i<N;i++,k+=4){const x=OW.x0+(i+.5)/N*OW.w,y=OW.y0+(j+.5)/N*OW.h,w=nearLine(OW.wadi,x,y);im.data[k]=255*smooth(.3,.62,Math.max(dryAt(x,y),x>1230?1-smooth(190,330,w.d):0,smooth(150,215,heightAt(x,y)))+fbm(x/90,y/90)*.12);im.data[k+1]=255*(x>1400?1-smooth(16,46,Math.abs(y-w.y-58-16*Math.sin(x/120))):0);im.data[k+2]=255*clamp(smooth(-180,-520,y+fbm(x/70,y/70+9)*160)*(1-smooth(1150,1560,x)),0,1);im.data[k+3]=255;}
     g.putImageData(im,0,0);const mk=new BABYLON.DynamicTexture('realmask',cv,GL.scene,false);mk.wrapU=mk.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;mk.update(true);REAL.mask=mk;
     class RealLand extends BABYLON.MaterialPluginBase{
       constructor(q){super(q,'RealLand',190,{REALLAND:false});this._enable(true);}
       prepareDefines(d){d.REALLAND=true;}
       getClassName(){return 'RealLand';}
-      getSamplers(s){s.push('rMask','rSand','rSandN','rRock','rRockN');}
-      getActiveTextures(a){a.push(mk,REAL.tex.sand,REAL.tex.sandN,REAL.tex.rock,REAL.tex.rockN);}
-      bindForSubMesh(u){u.setTexture('rMask',mk);u.setTexture('rSand',REAL.tex.sand);u.setTexture('rSandN',REAL.tex.sandN);u.setTexture('rRock',REAL.tex.rock);u.setTexture('rRockN',REAL.tex.rockN);}
-      getCustomCode(type){return type!=='fragment'?null:{CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef REALLAND\nuniform sampler2D rMask;uniform sampler2D rSand;uniform sampler2D rSandN;uniform sampler2D rRock;uniform sampler2D rRockN;\n#endif\n',
+      getSamplers(s){s.push('rMask','rSand','rSandN','rRock','rRockN','rGrass','rFloor','rStone');}
+      getActiveTextures(a){a.push(mk,REAL.tex.sand,REAL.tex.sandN,REAL.tex.rock,REAL.tex.rockN,REAL.tex.grass,REAL.tex.floor,REAL.tex.stone);}
+      bindForSubMesh(u){u.setTexture('rMask',mk);u.setTexture('rSand',REAL.tex.sand);u.setTexture('rSandN',REAL.tex.sandN);u.setTexture('rRock',REAL.tex.rock);u.setTexture('rRockN',REAL.tex.rockN);u.setTexture('rGrass',REAL.tex.grass);u.setTexture('rFloor',REAL.tex.floor);u.setTexture('rStone',REAL.tex.stone);}
+      getCustomCode(type){return type!=='fragment'?null:{CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef REALLAND\nuniform sampler2D rMask;uniform sampler2D rSand;uniform sampler2D rSandN;uniform sampler2D rRock;uniform sampler2D rRockN;uniform sampler2D rGrass;uniform sampler2D rFloor;uniform sampler2D rStone;\n#endif\n',
         CUSTOM_FRAGMENT_UPDATE_DIFFUSE:`#ifdef REALLAND
 {vec3 P=vPositionW,G=normalW;vec2 mu=vec2((P.x-(${OW.x0}.0))/${OW.w}.0,1.0-(-P.z-(${OW.y0}.0))/${OW.h}.0);vec4 mk=texture2D(rMask,mu);
  vec3 paint=baseColor.rgb;float far=length(vEyePosition.xyz-P);
@@ -65,13 +64,39 @@ void main(){vec3 d=normalize(vDir);float el=asin(clamp(d.y,-1.0,1.0))/3.14159265
  float hgt=dot(r1,vec3(0.33)),st=smoothstep(0.40,0.62,(1.0-G.y)*1.55+(hgt-0.35)*0.35);
  vec3 c=mix(sand,rock,st);vec3 nn=G+vec3(sn.x,0.0,sn.y)*(1.0-st);
  vec3 sideN=w>0.5?vec3(0.0,rn.y,rn.x):vec3(rn.x,rn.y,0.0);nn+=sideN*1.9*st*(1.0-smoothstep(700.0,2600.0,far)*0.6);
- // dry grass and earth outside the wadi: the painted colours, calmed, with the same grain
- float pl=dot(paint,vec3(0.3,0.59,0.11));vec3 gr=mix(vec3(pl),paint,0.62)*(0.45+1.5*dot(s1,vec3(0.33)))*vec3(1.0,0.96,0.84);
+ // the oasis and the forest: thin grass, fallen needles under the trees, trodden earth where the painting shows a path
+ vec2 ga=P.xz*0.0125,gb=mat2(0.6,0.8,-0.8,0.6)*P.xz*0.0021;vec3 g1=texture2D(rGrass,ga).rgb,g2=texture2D(rGrass,gb).rgb;
+ vec3 gr=mix(g1,g2,0.3+0.5*smoothstep(250.0,1300.0,far))*(0.5+1.05*dot(g2,vec3(0.4)))*vec3(0.92,0.90,0.76);
+ vec3 fl=mix(texture2D(rFloor,ga).rgb,texture2D(rFloor,gb).rgb,0.35)*vec3(0.92,0.86,0.74);gr=mix(gr,fl,mk.b*smoothstep(0.30,0.62,patchy+(g1.r-g1.g)*1.6));
+ gr*=0.74+patchy*0.6;
+ float path=smoothstep(-0.03,0.09,paint.r-paint.g+(s1.r-0.55)*0.12);gr=mix(gr,mix(vec3(dot(sand,vec3(0.36,0.5,0.14))),sand,0.72),path);
+ float pz=length(vec2(P.x-${Math.round(MAP.fountain.x)}.0,-P.z-${Math.round(MAP.fountain.y)}.0));gr=mix(gr,texture2D(rStone,P.xz*0.0125).rgb*vec3(1.22,1.13,0.98),path*(1.0-smoothstep(${MAP.fountain.pr||150}.0,${MAP.fountain.pr||150}.0+10.0,pz)));
+ gr=mix(gr,rock,st*smoothstep(0.3,0.45,1.0-G.y));
  baseColor.rgb=mix(gr,c,mk.r);normalW=normalize(mix(G+vec3(sn.x,0.0,sn.y)*0.6,nn,mk.r));}
 #endif
 `};}
     }
     try{new RealLand(m);}catch(err){console.warn('real land off',err);}
+  },
+  /* everything built: plaster with stones showing through on the walls, rough timber where the paint is brown, masonry where it is grey */
+  build(){
+    const m=GL.mats.solid,T=REAL.tex;for(const q of m.pluginManager._plugins)if(q.name==='Toon'){q.o={toon:0,rim:0};}
+    class RealBuild extends BABYLON.MaterialPluginBase{
+      constructor(q){super(q,'RealBuild',195,{RBUILD:false});this._enable(true);}prepareDefines(d){d.RBUILD=true;}getClassName(){return 'RealBuild';}
+      getSamplers(s){s.push('bWall','bWallN','bStone','bWood');}getActiveTextures(a){a.push(T.wall,T.wallN,T.stone,T.wood);}
+      bindForSubMesh(u){u.setTexture('bWall',T.wall);u.setTexture('bWallN',T.wallN);u.setTexture('bStone',T.stone);u.setTexture('bWood',T.wood);}
+      getCustomCode(type){return type!=='fragment'?null:{CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef RBUILD\nuniform sampler2D bWall;uniform sampler2D bWallN;uniform sampler2D bStone;uniform sampler2D bWood;\n#endif\n',CUSTOM_FRAGMENT_UPDATE_DIFFUSE:`#ifdef RBUILD
+{vec3 P=vPositionW,A=abs(normalize(cross(dFdx(P),dFdy(P))));float up=step(0.7,A.y),sd=step(A.z,A.x);vec2 q=up>0.5?P.xz:(sd>0.5?P.zy:P.xy);
+ vec3 c=baseColor.rgb;float br=c.b/max(c.r,0.01),lu=dot(c,vec3(0.3,0.59,0.11));
+ float gl=smoothstep(0.02,0.12,c.g-c.r)+smoothstep(0.02,0.12,c.b-c.r)+smoothstep(0.30,0.45,c.r-c.g),keep=clamp(gl,0.0,1.0);
+ float wood=(1.0-smoothstep(0.47,0.56,br))*(1.0-keep),stone=smoothstep(0.71,0.77,br)*(1.0-keep);
+ vec3 tw=texture2D(bWall,q*0.0088).rgb/vec3(0.60,0.52,0.41),ts=texture2D(bStone,q*0.022).rgb/vec3(0.58,0.54,0.49),td=texture2D(bWood,(A.y>0.7||sd>0.5?q.yx:q)*0.024).rgb/vec3(0.42,0.37,0.32);
+ vec3 plain=mix(vec3(lu),c,0.8);vec3 o=plain*mix(vec3(1.0),tw,0.95)*vec3(0.97,0.95,0.92);o=mix(o,plain*ts*0.95,stone);o=mix(o,mix(vec3(lu),c,0.6)*td,wood);baseColor.rgb=mix(o,c,keep);
+ vec2 n=(texture2D(bWallN,q*0.0088).xy-0.5)*1.5*(1.0-wood)*(1.0-stone)*(1.0-keep);normalW=normalize(normalW+(up>0.5?vec3(n.x,0.0,n.y):(sd>0.5?vec3(0.0,n.y,n.x):vec3(n.x,n.y,0.0))));}
+#endif
+`};}
+    }
+    try{new RealBuild(m);}catch(err){console.warn('real build off',err);}
   },
   // bark and stone get their grain from a photograph laid on by where the point stands
   grain(name,tex,scale,gain,wind,grey=0){
@@ -93,6 +118,7 @@ void main(){vec3 d=normalize(vDir);float el=asin(clamp(d.y,-1.0,1.0))/3.14159265
     if(REAL.mats.leafs)return REAL.mats.leafs;const src=leafMat(),m=new BABYLON.StandardMaterial('realleaf',GL.scene);m.diffuseTexture=src.diffuseTexture;m.alphaCutOff=.4;m.specularColor=new BABYLON.Color3(.05,.05,.04);m.specularPower=20;m.backFaceCulling=false;m.maxSimultaneousLights=2;m.emissiveColor=new BABYLON.Color3(.30,.29,.16);
     glWindPlugin(m);glSeeThrough(m);nearFade(m);return REAL.mats.leafs=m;
   },
+  pineMat(){return {solid:this.grain('pbark','pbark',.034,3.0,true,.75),leaf:this.leafs()};},
   plantMat(){return {solid:this.grain('bark','bark',.03,3.1,true,.25),leaf:this.leafs()};},
   scan(k,o={}){
     if(REAL.mats[k])return REAL.mats[k];const m=new BABYLON.StandardMaterial('scan'+k,GL.scene),shrub=/shrub/.test(k);m.diffuseTexture=REAL.tex[shrub?'shrub':k];m.specularColor=BABYLON.Color3.Black();m.maxSimultaneousLights=2;m.backFaceCulling=false;
@@ -107,22 +133,23 @@ void main(){vec3 d=normalize(vDir);float el=asin(clamp(d.y,-1.0,1.0))/3.14159265
   // nothing grows in the channel, trees stand apart, and the green thins out as the valley dries
   trees:[],
   kind(k,x,y){
-    if(!realAt(x,y))return k;const tree=k==='palm'||k==='acacia',S=OW.spring;
+    if(!realAt(x,y))return this.name(k,x,y);const tree=k==='palm'||k==='acacia',S=OW.spring;
     if(x>1400&&x<S.x-S.rx+20&&Math.abs(y-nearLine(OW.wadi,x,420).y-58-16*Math.sin(x/120))<(tree||k==='rockw'?40:26))return null;
     if(/^(grass|flower)/.test(k)&&h2(x*7.3,y*3.1)<.5)return null;
     if(tree){if(this.trees.some(t=>Math.hypot(t[0]-x,t[1]-y)<92))return null;this.trees.push([x,y]);}
     return this.name(k,x,y);
   },
-  sink:(k,x,y,s)=>k==='rockwR'?Math.min(14,Math.hypot(...slopeAt(x,y,16))*17)*s:0,
-  name:(k,x,y)=>realAt(x,y)?/^(grassb?|flower)$/.test(k)?'grassR':/^(palm|acacia|shrub|reeds|rockw|wheat)$/.test(k)?k+'R':k:k,
+  sink:(k,x,y,s)=>/rock/.test(k)?Math.min(14,Math.hypot(...slopeAt(x,y,16))*17)*s:0,
+  name:(k,x,y)=>realAt(x,y)?/^(grassb?|flower)$/.test(k)?'grassR':/^(palm|acacia|shrub|reeds|rockw|wheat)$/.test(k)?k+'R':k:/^grassb?$/.test(k)?'grassLR':k==='flower'?(h2(x*3.7,y*5.9)<.5?null:'flowerR'):/^(palm|acacia|shrub|reeds|oak|pine|bush|rockm)$/.test(k)?k+'R':k,
   defs(def){
-    const PM=this.plantMat();
+    const PM=this.plantMat(),PN=this.pineMat();
+    def.oakR=v=>[sidrReal(v),.6,PM];def.pineR=v=>[juniperReal(v),.45,PN];def.bushR=v=>[bushReal(v),.4,PM];def.grassLR=v=>[tuftReal('lawn',v),.8,PM];def.flowerR=v=>[tuftReal('bloom',v),.8,PM];
     def.palmR=v=>[palmReal(v),1,PM];def.acaciaR=v=>[samrReal(v),.6,PM];def.reedsR=v=>[tuftReal('reeds',v),.7,PM];def.grassR=v=>[tuftReal('green',v),.8,PM];def.wheatR=v=>[tuftReal('dry',v),.8,PM];
-    def.shrubR=v=>[REAL.pr[v%2?'shrubA':'shrubB'],0,this.scan(v%2?'shrubA':'shrubB')];def.rockwR=v=>{const k=['b1','b2','b3'][v%3];return [REAL.pr[k],0,this.scan(k)];};
+    def.shrubR=v=>[REAL.pr[v%2?'shrubA':'shrubB'],0,this.scan(v%2?'shrubA':'shrubB')];def.rockwR=v=>{const k=['b1','b2','b3'][v%3];return [REAL.pr[k],0,this.scan(k)];};def.rockmR=def.rockwR;
     // the scans are in metres; the first game's rocks and shrubs were not
     for(const k of ['b1','b2','b3','shrubA','shrubB']){const p=REAL.pr[k],w={b1:46,b2:48,b3:44,shrubA:30,shrubB:28}[k];if(p.fit)continue;p.fit=1;let mx=0;for(let i=0;i<p.p.length;i+=3)mx=Math.max(mx,Math.abs(p.p[i]),Math.abs(p.p[i+2]));for(let i=0;i<p.p.length;i++)p.p[i]*=w/2/mx;}
   },
-  far(k,v){return k==='palmR'?[palmReal(v,true),0,this.plantMat()]:k==='acaciaR'?[samrReal(v,true),0,this.plantMat()]:null;},
+  far(k,v){return k==='palmR'?[palmReal(v,true),0,this.plantMat()]:k==='acaciaR'?[samrReal(v,true),0,this.plantMat()]:k==='oakR'?[sidrReal(v,true),0,this.plantMat()]:k==='pineR'?[juniperReal(v,true),0,this.pineMat()]:null;},
   spring(S,base){const L=[];for(let i=0;i<30;i++){const a=i/30*TAU,j=h2(i,3);L.push([i%3,{x:S.x+Math.cos(a)*(S.rx+6+j*8),y:S.y+Math.sin(a)*(S.ry+6+j*8),h:base-4,s:.55+h2(i,9)*.65,a:i*1.7}]);}
     for(const k of [0,1,2]){const n=['b1','b2','b3'][k];OW.real.defs({});const ms=this.stamp(REAL.pr[n],L.filter(l=>l[0]===k).map(l=>l[1]),{mat:this.scan(n)});for(const m of ms)SCN.cast.push({m,x:S.x,y:S.y});}},
   water(){
@@ -173,5 +200,26 @@ function samrReal(i,far){const v=((i%3)+3)%3;return plantOf('samrR'+v+(far?'f':'
     P.clump(c*r*.92,y+1,s*r*.92,25,5,23,far?7:20,far?30:17,['acacia'],pal,[0,H,0],[62,14,60],false);}
   P.clump(0,H+7,0,27,5,25,far?7:20,far?30:17,['acacia'],pal,[0,H,0],[62,14,60],false);});}
 function tuftReal(kind,i){const v=((i%2)+2)%2;return plantOf('tuftR'+kind+v,461+v*3+kind.length,(P,R)=>{
-  if(kind==='reeds'){for(let k=0;k<5;k++)P.cross((R()-.5)*22,(R()-.5)*22,26+R()*8,38+R()*22,3,'reeds','#7a7a48','#b9b578',.14);}
+  if(kind==='lawn'){for(let k=0;k<3;k++)P.cross((R()-.5)*20,(R()-.5)*20,15+R()*6,7+R()*7,2,k%2?'grassB':'grass','#77793f',v?'#b4b56e':'#c2ba76',.3);}
+  else if(kind==='bloom'){P.cross(0,0,15,13,2,'flowers',['#a89a78','#9a86a0'][v],['#d8cfae','#c0a8c4'][v],.14);P.cross(5,3,14,9,2,'grass','#5f6638','#98a05e',.3);}
+  else if(kind==='reeds'){for(let k=0;k<5;k++)P.cross((R()-.5)*22,(R()-.5)*22,26+R()*8,38+R()*22,3,'reeds','#7a7a48','#b9b578',.14);}
   else for(let k=0;k<3;k++)P.cross((R()-.5)*16,(R()-.5)*16,17+R()*6,12+R()*8,3,k%2?'grassB':'grass',kind==='green'?'#6b6a40':'#8d7a52',kind==='green'?'#a3a368':'#c9b684',.3);});}
+// the sidr that gives the villages of Oman their shade: a short, leaning trunk and a full, uneven crown of small leaves
+function sidrReal(i,far){const v=((i%3)+3)%3;return plantOf('sidrR'+v+(far?'f':''),491+v*17,(P,R)=>{
+  const b='#5b4f41',bl='#8a7a66',pal=[['#434a2a','#6f7844','#9fa468'],['#4a4c2c','#7b7d48','#aeab6e'],['#3d4629','#66723f','#939b60']][v],ln=[3,-4,1][v];
+  P.tube([[0,-3,0],[ln*.3,7,0],[ln,20,1],[ln*1.4,30,0]],[8,5.8,4.8,4],far?4:9,b,bl,.14);
+  const B=[[-25,50,5],[24,53,-3],[-7,66,-20],[9,62,20],[-15,76,6],[15,78,-7],[0,90,1],[-32,64,-10],[33,66,9],[2,52,-28]];
+  B.forEach(([x,y,z],k)=>{x+=(R()-.5)*12;y+=(R()-.5)*10;z+=(R()-.5)*10;const r=14+R()*6;if(!far)P.tube([[ln*1.2,24+k,0],[x*.45,y*.5+12,z*.45],[x*.85,y-3,z*.85]],[2.8,1.8,.6],5,b,bl,.08);
+    if(far&&k>6)return;P.clump(x,y,z,far?r*1.35:r*1.1,far?r*1.1:r*.82,far?r*1.35:r*1.05,far?8:24,far?28:16,far?['broadB']:['small','broadA','small'],pal,[0,66,0],[40,30,40],!!far&&k===4);});});}
+// the juniper of the high mountain: a ragged cone, grey-green, its boughs lifting at the tips, dead wood showing below
+function juniperReal(i,far){const v=((i%3)+3)%3;return plantOf('juniR'+v+(far?'f':''),521+v*11,(P,R)=>{
+  const H=[104,118,92][v],W=[25,23,28][v],pal=[['#4c4c2c','#7f8250','#b0b078'],['#48482e','#787c52','#a4a678'],['#504c2a','#88854f','#b8b274']][v].map(hex3),ln=[3,-2,5][v];
+  P.tube([[0,-3,0],[ln*.4,H*.25,0],[ln,H*.6,1],[ln*1.2,H*.96,0]],[6.2,4.4,2.6,.5],far?4:8,'#5a4a3c','#87735e',.14);
+  if(!far)for(let k=0;k<6;k++){const a=k*2.1+v,y=9+k*2.4,L=9+R()*9;P.tube([[ln*.2,y,0],[Math.cos(a)*L,y+2+R()*4,Math.sin(a)*L]],[.9,.2],3,'#6e6050','#9a8a76');}
+  const n=far?34:150;for(let k=0;k<n;k++){const t=(k+.5)/n,q=Math.pow(t,.9),y=H*(.1+.9*q),a=k*2.39996+R()*.4,L=(W*Math.pow(1-q,.72)+4.5)*(.78+R()*.42)*(far?1.12:1),w=L*(far?1.4:1.05)+6,c=Math.cos(a),s=Math.sin(a),x0=ln*q,rise=L*(-.28+q*.75+R()*.2),sx=-s*w*.5,sz=c*w*.5,tw=(R()-.5)*w*.55;
+    const nr=v3n([c*.8,.55,s*.8]),hk=.25+R()*.45+q*.2,lo=v3m(pal[0],pal[1],hk),hi=v3m(pal[1],pal[2],hk);
+    P.card([x0+c*1.5-sx*.6,y-tw*.3,s*1.5-sz*.6],[x0+c*1.5+sx*.6,y+tw*.3,s*1.5+sz*.6],[x0+c*L+sx,y+rise+tw,s*L+sz],[x0+c*L-sx,y+rise-tw,s*L-sz],'pine',nr,lo,hi);}
+  for(let j=0;j<3;j++){const a=j/3*Math.PI,c=Math.cos(a)*7,s=Math.sin(a)*7,x=ln*1.2;P.card([x+c*.15,H+9,s*.15],[x-c*.15,H+9,-s*.15],[x-c,H-14,-s],[x+c,H-14,s],'pine',[0,1,0],pal[2],pal[1]);}
+});}
+function bushReal(i){const v=((i%3)+3)%3;return plantOf('bushR'+v,551+v*5,(P,R)=>{const pal=[['#454c2c','#727b47','#a0a56a'],['#4d4e2f','#7e7d4b','#b0ab70'],['#3f4a2f','#68774b','#96a26c']][v];
+  [[-9,8,3,11],[9,7,1,10],[1,14,-1,12],[1,7,-9,10]].forEach(([x,y,z,r])=>P.clump(x+(R()-.5)*5,y,z,r,r*.8,r,15,11,['small'],pal,[0,8,0],[18,12,16],false));});}

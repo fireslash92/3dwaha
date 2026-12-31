@@ -22,7 +22,7 @@ async function boot(){
     await say('نزرع الغابة والنخيل…',62);plantLand();if(OW.real)OW.real.cliffs();
     await say('ناصر يلبس حذاءه…',82);
     const ok=await waitFor(()=>['nasser_tunic','mon_wolf','mon_lizard','mon_scorpion'].every(k=>rigReady(k)||RIG.st[k]==='failed'),45000);if(!ok||RIG.st.nasser_tunic!=='ready')throw new Error('no-models');
-    H.h=heightAt(H.x,H.y);CAMR.yaw=H.back?CAMR.yaw:OW.real?1.45:0;H.yaw=CAMR.yaw+Math.PI;heroInit();fxInit();foeInit();
+    H.h=heightAt(H.x,H.y);CAMR.yaw=H.back?CAMR.yaw:0;H.yaw=CAMR.yaw+Math.PI;heroInit();fxInit();foeInit();
     await say('نفتح الطريق…',93);sceneryTick(true);step(1/60);draw(1/60);await frame();glDraw();
     OWT.ready=true;$('loadBar').style.width='100%';$('loading').classList.add('ready');$('start').disabled=false;$('start').textContent=H.back?'أكمل':'ابدأ';$('loadText').textContent='';
     let last=performance.now();const loop=now=>{requestAnimationFrame(loop);if(OWT.test||!GL.ok)return;const dt=clamp((now-last)/1000,0,.1);last=now;tick(dt);};requestAnimationFrame(loop);
@@ -43,7 +43,7 @@ function draw(dt){
 let _ft=0,_fn=0;function fpsTick(dt){_ft+=dt;_fn++;if(_ft>=1){OWT.fps=Math.round(_fn/_ft);_ft=_fn=0;if(!$('fps').hidden)$('fps').textContent=AR(OWT.fps)+' إطار/ث';}}
 
 /* ---------- start and menu ---------- */
-function startPlay(){if(!OWT.ready||STARTED)return;STARTED=true;soundStart();$('loading').classList.add('gone');setTimeout(()=>{$('loading').hidden=true;},500);if(!H.back)CAMR.yaw=OW.real?1.45:0;CAMR.snap=true;document.body.classList.add('playing');HUD.reg=null;
+function startPlay(){if(!OWT.ready||STARTED)return;STARTED=true;soundStart();$('loading').classList.add('gone');setTimeout(()=>{$('loading').hidden=true;},500);if(!H.back)CAMR.yaw=0;CAMR.snap=true;document.body.classList.add('playing');HUD.reg=null;
   toast(H.back?'حيّاك مرة ثانية':'العالم مفتوح قدّامك','الغابة شمال، ووادي الفلج شرق');}
 function openMenu(){if(PAUSED||!STARTED)return;PAUSED=true;$('menu').hidden=false;syncMenu();try{if(document.pointerLockElement)document.exitPointerLock();}catch(_){}saveOW();if(SND.ac)SND.ac.suspend().catch(()=>{});$('mBack').focus();}
 function closeMenu(){PAUSED=false;$('menu').hidden=true;soundStart();}

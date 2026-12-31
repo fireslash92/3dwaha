@@ -95,7 +95,20 @@ function bossExtras(m,def,e){
     ps.direction1=V3(-4,30,-4);ps.direction2=V3(4,60,4);ps.minLifeTime=.4;ps.maxLifeTime=.8;ps.minSize=14;ps.maxSize=30;ps.emitRate=GL.coarse?40:80;ps.blendMode=BABYLON.ParticleSystem.BLENDMODE_ADD;
     const c=col3(def.flame);ps.color1=new BABYLON.Color4(c.r,c.g,c.b,1);ps.color2=new BABYLON.Color4(1,.85,.4,1);ps.colorDead=new BABYLON.Color4(c.r*.5,c.g*.3,0,0);ps.start();m.ps=ps;}
 }
+// the sculpted bosses' own lights: a halo, the sultan's black sun, the ifrit's fire
+const BOSS_FX={owl:{glow:()=>'#ffe6a0',hot:()=>['#ffb000','#ff6a2a'],at:[80,230,.4]},serpent:{hot:()=>['#ffd36b','#ff6a2a']},yeti:{hot:p=>[hx(p.eye,'#5fd0ff'),'#ff6a4a']},hydra:{hot:p=>[hx(p.eye,'#ffe36a'),'#ff5a3a']},
+  ifrit:{glow:p=>hx(p.glow,'#ff7828'),hot:p=>[hx(p.eye,'#ffcc33'),'#ffa040'],at:[90,260,.5],flame:true},sultan:{glow:()=>'#ff6a5a',hot:p=>[hx(p.eye,'#ff5a5a'),'#ffe36a'],at:[150,230,.5],sun:true}};
+function bossGlbFx(m,sp){
+  const F=BOSS_FX[sp.kind];if(!F)return;const hot=F.hot(sp.p),sc=GL.scene;
+  bossExtras(m,{eyes:[],hot,sun:F.sun,flame:F.flame&&F.glow(sp.p)});
+  m.eyeTex=m.meshes.filter(x=>/_eye/.test(x.name)).map(x=>x.material);for(const k of m.eyeTex)k.emissiveColor.set(.55,.55,.55);   // shared between battles: start calm
+  if(F.glow){const c=F.glow(sp.p),gm=new BABYLON.StandardMaterial('mglow',sc);gm.emissiveColor=col3(c);gm.opacityTexture=GL.glowTex;gm.disableLighting=true;gm.alphaMode=BABYLON.Engine.ALPHA_ADD;gm.disableDepthWrite=true;gm.backFaceCulling=false;gm.fogEnabled=false;
+    const h=MB().CreatePlane('halo',{size:1},sc);h.material=gm;h.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;h.parent=m.lift;h.position.y=F.at[0];m.halo=h;m.gm=gm;m.glowCol=c;}
+  m.anim=(q,t)=>{if(m.halo){m.halo.scaling.setAll(F.at[1]*(.9+.1*Math.sin(t*(F.flame?10:2))));m.halo.visibility=F.at[2];}
+    if(m.sunMesh){const y=m.root.rotation.y,s=Math.sin(y),c=Math.cos(y);m.sunMesh.position.set(-s*44,152,c*44);m.sunMesh.rotation.y=-y;m.sunMesh.scaling.setAll(1.35);}};
+}
 function bossTick(m,e,t){
   if(!m.eyeMat)return;
+  if(m.eyeTex&&m.eyeTex.length){const h=!!(e&&e.enraged),k=h?1.05+.25*Math.sin(t*7):.5;for(const x of m.eyeTex)x.emissiveColor.set(k,h?k*.62:k,h?k*.42:k);}   // enraged: the eyes burn
   const hot=!!(e&&e.enraged);if(m.isHot!==hot){m.isHot=hot;m.eyeMat.emissiveColor=col3(m.hot[hot?1:0]);if(m.gm)m.gm.emissiveColor=col3(hot?m.hot[1]:m.glowCol||m.hot[0]);}
 }

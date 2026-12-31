@@ -76,7 +76,7 @@ function startEncounter(opts){
   if(state!=='play')return;
   opts=opts||{};
   state='fade';resetInput();hideToast();
-  const types=opts.types||enemyGroup(),count={},seen={};
+  const types=opts.types||enemyGroup(),count={},seen={};if(typeof monLoad==='function')monLoad(types);   // their models, while the screen turns
   types.forEach(t=>count[t]=(count[t]||0)+1);
   const enemies=types.map(t=>{seen[t]=(seen[t]||0)+1;return makeEnemy(t,count[t]>1?'أبجد'[seen[t]-1]:'');});
   SFX.play(opts.boss?'bossIntro':'encounter');

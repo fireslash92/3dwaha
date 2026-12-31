@@ -1,0 +1,27 @@
+<div id="game">
+  <canvas id="view3d" aria-label="العالم المفتوح"></canvas>
+  <div id="marks" aria-hidden="true"></div>
+  <div id="hurt" aria-hidden="true"></div>
+  <div id="touch"></div>
+  <div id="hud">
+    <div id="stats"><div id="lvl" title="المستوى">١</div><div class="bars"><b>ناصر</b><div class="bar hp"><i id="hpFill"></i><span id="hpText"></span></div><div class="bar xp"><i id="xpFill"></i></div></div></div>
+    <div id="corner"><canvas id="map" aria-label="خريطة صغيرة"></canvas><button id="bMenu" type="button" aria-label="القائمة"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="fps" hidden></div></div>
+    <div id="region" role="status"></div><div id="toast" role="status"></div>
+    <div id="pad"><i id="knob"></i></div>
+    <div id="btns">
+      <button id="bAtk" type="button" aria-label="اضرب"><svg viewBox="0 0 24 24"><path d="M4 20 15.5 8.500M17.500 9a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM4 12a8.500 8.500 0 0 1 7-8M14 20a8.500 8.500 0 0 0 6-6"/></svg></button>
+      <button id="bDodge" type="button" aria-label="تفادَ"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M19 3v5h-5"/></svg></button>
+      <button id="bJump" type="button" aria-label="اقفز"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button>
+    </div>
+    <div id="keys">WASD مشي · Shift جري · Space قفز · الزر الأيسر أو J ضربة · الزر الأيمن أو K تفادٍ · Esc القائمة</div>
+  </div>
+  <div id="menu" role="dialog" aria-label="القائمة" hidden><div class="card">
+    <h2>استراحة</h2>
+    <div class="row"><span>الجودة</span><div><button data-opt="quality" data-v="auto">كاملة</button><button data-opt="quality" data-v="saver">خفيفة</button></div></div>
+    <div class="row"><span>دوران الكاميرا</span><div><button data-opt="sens" data-v="0.7">هادئ</button><button data-opt="sens" data-v="1">عادي</button><button data-opt="sens" data-v="1.5">سريع</button></div></div>
+    <div class="row"><span>الصوت</span><div><button data-opt="sound" data-v="on">شغّال</button><button data-opt="sound" data-v="off">مطفأ</button></div></div>
+    <div class="row"><span>عدّاد الإطارات</span><div><button id="mFps">إظهار</button></div></div>
+    <button id="mHome" class="wide">ارجع للقرية</button><button id="mBack" class="wide main">كمّل اللعب</button>
+  </div></div>
+  <div id="loading"><div class="box"><h1>أسرار عين الوادي</h1><p>العالم المفتوح · تجربة أولى</p><div class="track"><i id="loadBar"></i></div><div id="loadText" role="status">لحظة…</div><button id="start" type="button" disabled>ابدأ</button></div></div>
+</div>

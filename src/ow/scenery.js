@@ -9,14 +9,14 @@
 
 const SCN={cells:[],cast:[],spin:[]};
 /* many copies of one plant or rock in a cell of the land: two draw calls whatever their number */
-function stampMesh(pr,list,o={}){
+function stampMesh(pr,list,o={}){if(pr.uv&&!pr.leaf)return OW.real.stamp(pr,list,o);
   const out=[],top=pr.leaf?plantTop(pr):60,t=o.tint||[1,1,1],sw=o.sway||0,M=new Float32Array(list.length*16),q=new BABYLON.Quaternion(),mt=new BABYLON.Matrix();
   list.forEach((l,i)=>{BABYLON.Quaternion.RotationYawPitchRollToRef(l.a||0,0,0,q);BABYLON.Matrix.ComposeToRef(V3(l.s,l.s*(l.sy||1),l.s),q,V3(l.x,l.h,-l.y),mt);mt.copyToArray(M,i*16);});
   const mk=(p,n,c,ix,uv,mat)=>{if(!ix.length)return;const m=new BABYLON.Mesh('stamp',GL.scene),vd=new BABYLON.VertexData(),col=new Float32Array(c.length);
     for(let k=0;k<c.length/4;k++){col[k*4]=c[k*4]*t[0];col[k*4+1]=c[k*4+1]*t[1];col[k*4+2]=c[k*4+2]*t[2];col[k*4+3]=sw?1-(o.foot?clamp(p[k*3+1]/top,0,1):swayOf(p[k*3+1],top))*sw:1;}
     vd.positions=p;vd.normals=n;vd.colors=col;vd.indices=ix;if(uv)vd.uvs=uv;vd.applyToMesh(m);m.hasVertexAlpha=false;m.material=mat;m.receiveShadows=!!o.recv;
     m.thinInstanceSetBuffer('matrix',M,16,true);m.thinInstanceRefreshBoundingInfo(false);m.freezeWorldMatrix();out.push(m);};
-  mk(pr.p,pr.n,pr.c,pr.i,null,GL.mats.solid);if(pr.leaf)mk(pr.leaf.p,pr.leaf.n,pr.leaf.c,pr.leaf.i,pr.leaf.u,leafMat());
+  const rm=o.mat;mk(pr.p,pr.n,pr.c,pr.i,null,rm?rm.solid:GL.mats.solid);if(pr.leaf)mk(pr.leaf.p,pr.leaf.n,pr.leaf.c,pr.leaf.i,pr.leaf.u,rm?rm.leaf:leafMat());
   return out;
 }
 // a far tree: a few simple shapes in the same colours
@@ -27,9 +27,9 @@ const farProto=kind=>protoOf('far'+kind,()=>kind==='pine'?[shp(cyl(24,5,7,5),'#5
 
 /* where everything grows: one seeded roll, so the land is the same every time */
 function plantLand(){
-  const C=560,cells=new Map(),R=mulberry(20261231),W=OW.wadi,put=(kind,x,y,s,o={})=>{const k=Math.floor(x/C)+','+Math.floor(y/C);(cells.get(k)||cells.set(k,{x:(Math.floor(x/C)+.5)*C,y:(Math.floor(y/C)+.5)*C,by:{}}).get(k)).by[kind]=(cells.get(k).by[kind]||[]).concat({x,y,s,a:R()*TAU,sy:.92+R()*.2,h:heightAt(x,y)-(o.sink||2)});};
-  const tree=(kind,x,y,s)=>{put(kind,x,y,s);addSolid({x,y,r:(kind==='oak'?8:6.5)*s,top:90*s});};
-  const rock=(kind,x,y,s)=>{put(kind,x,y,s,{sink:3});if(s>.55)addSolid({x,y,r:19*s,top:22*s,stand:true});};
+  const C=560,cells=new Map(),R=mulberry(20261231),W=OW.wadi,put=(kind,x,y,s,o={})=>{if(OW.real&&!(kind=OW.real.kind(kind,x,y))){R();R();return false;}const k=Math.floor(x/C)+','+Math.floor(y/C);(cells.get(k)||cells.set(k,{x:(Math.floor(x/C)+.5)*C,y:(Math.floor(y/C)+.5)*C,by:{}}).get(k)).by[kind]=(cells.get(k).by[kind]||[]).concat({x,y,s,a:R()*TAU,sy:.92+R()*.2,h:heightAt(x,y)-(o.sink||2)-(OW.real?OW.real.sink(kind,x,y,s):0)});};
+  const tree=(kind,x,y,s)=>{if(put(kind,x,y,s)===false)return;addSolid({x,y,r:(kind==='oak'?8:6.5)*s,top:90*s});};
+  const rock=(kind,x,y,s)=>{if(put(kind,x,y,s,{sink:3})===false)return;if(s>.55)addSolid({x,y,r:19*s,top:22*s,stand:true});};
   // the village keeps its own trees and bushes where they were
   for(const t of MAP.trees){if(Math.abs(t.x-576)<66&&t.y<120)continue;tree(t.kind,t.x,t.y,1.12);}
   for(const b of MAP.bushes)put('bush',b.x,b.y,1.1);
@@ -57,12 +57,13 @@ function plantLand(){
   for(let i=0;i<700;i++){const x=mix(1300,3600,R()),y=mix(-500,1000,R());if(dryAt(x,y)<.55||nearLine(W,x,y).d<46)continue;put('wheat',x,y,.6+R()*.6,{sink:.5});}
   const def={pine:v=>[pineProto(v),.8],oak:v=>[oakProto(v),.8],palm:v=>[palmProto(v),1],acacia:v=>[acaciaProto(v),.8],bush:v=>[bushProto(v),.5],shrub:v=>[tuftProto('shrub',v),.5],reeds:v=>[tuftProto('reeds',v),.7],
     rockw:v=>[rockProto('wadi',v),0],rockm:v=>[rockProto('mossrock',v),0],grass:()=>[grassProto(0),.9],grassb:()=>[grassProto(1),.9],flower:()=>[grassProto(2),.9],wheat:()=>[grassProto(3),.9]};
+  if(OW.real)OW.real.defs(def);
   let v=0;const FL=[[1,1,1],[1,.86,.36],[.98,.5,.62],[.74,.62,1]];
   for(const c of cells.values()){c.near=[];c.far=[];c.small=[];v++;
     const fo=smooth(-240,-500,c.y),gr=[mix(.62,.45,fo),mix(.75,.58,fo),mix(.34,.28,fo)];
-    for(const k in c.by){const [pr,sw]=def[k](v),L=c.by[k],small=/grass|flower|wheat/.test(k);
-      const ms=stampMesh(pr,L,{sway:sw,foot:small,recv:small||/rock/.test(k),tint:k==='flower'?FL[v%4]:k==='wheat'?[.92,.78,.48]:small?gr:null});
-      (small?c.small:c.near).push(...ms);if(/pine|oak|palm|acacia/.test(k))c.far.push(...stampMesh(farProto(k),L));else if(/rock/.test(k))c.far.push(...stampMesh(pr,L));}
+    for(const k in c.by){const [pr,sw,mat]=def[k](v),L=c.by[k],small=/grass|flower|wheat/.test(k);
+      const ms=stampMesh(pr,L,{sway:sw,foot:small,recv:small||/rock/.test(k),tint:k==='flower'?FL[v%4]:k==='wheat'?[.92,.78,.48]:small&&!k.endsWith('R')?gr:null,mat});
+      (small?c.small:c.near).push(...ms);if(/pine|oak|palm|acacia/.test(k)){const f=OW.real&&OW.real.far(k,v);c.far.push(...(f?stampMesh(f[0],L,{mat:f[2]}):stampMesh(farProto(k),L)));}else if(/rock/.test(k))c.far.push(...stampMesh(pr,L,{mat}));}
     for(const m of c.near)m.__cast=1;SCN.cells.push(c);delete c.by;}
 }
 /* a building made at the origin and set down on the land */
@@ -110,8 +111,8 @@ function buildLandmarks(){
     shp(boxm(24,44,4),'#4a2f1b',0,22,-39.5,{r:[.07,0,0]}),shp(boxm(30,5,6),sl,0,46,-39,{r:[.07,0,0]}),shp(boxm(7,20,3),'#2a1a10',0,92,-35.5),shp(boxm(3,20,7),'#2a1a10',35.5,92,0),shp(boxm(3,20,7),'#2a1a10',-35.5,92,0),shp(boxm(7,20,3),'#2a1a10',0,92,35.5),
     shp(cyl(56,2.4,3,6),'#6b4a2b',0,180,0),shp(boxm(30,16,1.4),'#a8322a',16,198,0)],true),0,0,0);});addSolid({x:H.x,y:H.y,r:42,top:160,wall:true});
   // the spring, and the falaj that runs from it down the wadi
-  const base=heightAt(S.x,S.y),pool=MB().CreateDisc('spring',{radius:1,tessellation:40},GL.scene);pool.rotation.x=Math.PI/2;pool.scaling.set(S.rx,S.ry,1);pool.position.set(S.x,base+5,-S.y);pool.material=waterMat('#4f9fb8',.82,1.2);pool.freezeWorldMatrix();OW.pool=pool;
-  setDown(S.x,S.y,g=>{for(let i=0;i<22;i++){const a=i/22*TAU;g.add(rockProto('wadi',i),Math.cos(a)*(S.rx+5),-3,-Math.sin(a)*(S.ry+5),i*1.7,.4+h2(i,3)*.2);}},true,base);
+  const base=heightAt(S.x,S.y),pool=MB().CreateDisc('spring',{radius:1,tessellation:40},GL.scene);pool.rotation.x=Math.PI/2;pool.scaling.set(S.rx,S.ry,1);pool.position.set(S.x,base+5,-S.y);pool.material=OW.real?OW.real.water():waterMat('#4f9fb8',.82,1.2);pool.freezeWorldMatrix();OW.pool=pool;
+  if(OW.real)OW.real.spring(S,base);else setDown(S.x,S.y,g=>{for(let i=0;i<22;i++){const a=i/22*TAU;g.add(rockProto('wadi',i),Math.cos(a)*(S.rx+5),-3,-Math.sin(a)*(S.ry+5),i*1.7,.4+h2(i,3)*.2);}},true,base);
   const L=[];for(let x=S.x-S.rx+4;x>1420;x-=26){const a=nearLine(OW.wadi,x,420);L.push([x,a.y+58+16*Math.sin(x/120)]);}
   const p=[],u=[],n=[],ix=[],kp=[],kn=[],kc=[],ki=[],W=13;L.forEach((q,i)=>{const a=L[Math.max(0,i-1)],b=L[Math.min(L.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),sx=-(b[1]-a[1])/l,sy=(b[0]-a[0])/l,h=Math.max(...[-1,0,1].map(k=>heightAt(q[0]+sx*W*k,q[1]+sy*W*k)))+1.6;
     for(const k of [-1,1]){p.push(q[0]+sx*W*k,h,-(q[1]+sy*W*k));n.push(0,1,0);u.push(i*.5,k*.4+.5);}
@@ -119,7 +120,7 @@ function buildLandmarks(){
     for(const k of [-1,1]){const b0=kp.length/3,c=hex3((i+k)%2?'#b8ab94':'#a89a82');for(const [o,e] of [[W-1,-7],[W-1,3.4],[W+6,3.4],[W+6,-7]]){kp.push(q[0]+sx*o*k,h+e,-(q[1]+sy*o*k));kn.push(sx*k*(o===W-1?-.4:.4),.9,-sy*k*(o===W-1?-.4:.4));kc.push(...c,1);}
       if(i<L.length-1)for(let e=0;e<3;e++)ki.push(b0+e,b0+e+1,b0+e+8,b0+e+1,b0+e+9,b0+e+8);}});
   const mesh=(P,N,U,C2,I,mat)=>{const m=new BABYLON.Mesh('falajbed',GL.scene),vd=new BABYLON.VertexData();vd.positions=P;vd.normals=N;if(U)vd.uvs=U;if(C2)vd.colors=C2;vd.indices=I;vd.applyToMesh(m);m.hasVertexAlpha=false;m.material=mat;m.receiveShadows=true;m.freezeWorldMatrix();return m;};
-  const wm=waterMat('#4f9fb8',.85,1);mesh(p,n,u,null,ix,wm);mesh(kp,kn,null,kc,ki,GL.mats.solid);
+  const wm=OW.real?OW.real.water():waterMat('#4f9fb8',.85,1);mesh(p,n,u,null,ix,wm);mesh(kp,kn,null,kc,ki,OW.real?OW.real.stone():GL.mats.solid);
 }
 /* near cells in full, far ones as simple shapes, the farthest not at all; only what is near throws a shadow */
 let scnAt=[1e9,1e9],scnQ=null;

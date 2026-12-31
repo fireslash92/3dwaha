@@ -2,7 +2,7 @@
 // يقيس المنطق بخطوات زمن ثابتة، فلا يدل على سرعة اللعبة في الجوال
 import {createRequire} from 'node:module';import http from 'node:http';import {existsSync,readFileSync,mkdirSync} from 'node:fs';import {dirname,join} from 'node:path';import {fileURLToPath} from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const D=join(dirname(fileURLToPath(import.meta.url)),'..','dist','openworld'),shots=process.argv[2];if(shots)mkdirSync(shots,{recursive:true});
+const D=join(dirname(fileURLToPath(import.meta.url)),'..','dist',process.env.REAL?'openworld-real':'openworld'),SAVE=process.env.REAL?'ayn-alwadi-openworld-real-v1':'ayn-alwadi-openworld-save-v1',shots=process.argv[2];if(shots)mkdirSync(shots,{recursive:true});
 const sv=http.createServer((q,r)=>{const f=join(D,q.url.split('?')[0].replace(/\/$/,'/index.html'));if(!f.startsWith(D)||!existsSync(f)){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript':'text/html'});r.end(readFileSync(f));}).listen(0);
 const url=`http://localhost:${sv.address().port}/`,b=await chromium.launch();let bad=0;const ok=(n,c,x='')=>{console.log((c?'✓ ':'✗ ')+n+(x!==''?'  ['+x+']':''));if(!c)bad++;};
 const open=async(ctx,q='?test')=>{const p=await ctx.newPage(),err=[];p.on('pageerror',e=>err.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|404/.test(m.text())||m.type()==='warning'&&/ off|unavailable|unable/i.test(m.text()))err.push(m.text().slice(0,300));});
@@ -34,7 +34,7 @@ async function logic(){
     T.fresh(576,640);return o;});
   ok('يمشي ويجري',m.walk>50&&m.walk<110&&m.run>170,Math.round(m.walk)+' ثم '+Math.round(m.run));ok('يقفز وينزل على الأرض',m.jump>35&&m.landed,Math.round(m.jump));ok('يتدحرج ويُحمى أول الحركة',m.inv&&m.dodge>90,Math.round(m.dodge));ok('الجبال توقفه عند الحد',m.edge>-935,m.edge);
   const c=await p.evaluate(()=>{const W=__ow,H=W.H,o={};
-    for(const f of W.FOES){T.park();const r=o[f.type]={};T.fresh(f.hx-40,f.hy,Math.PI/2);H.inv=1e9;const k0=W.P().kills[f.type]||0,xp=W.P().xp;let n=0,seen=new Set();while(!f.dead&&n<2400){W.heroAttack();W.CAMR.yaw=Math.atan2(f.x-H.x,-(f.y-H.y));W.KEY.KeyW=Math.hypot(f.x-H.x,f.y-H.y)>60;W.step(1,1/60,false);if(H.act==='atk')seen.add(H.combo);n++;}r.kill=+(n/60).toFixed(1);r.combo=seen.size;r.count=(W.P().kills[f.type]||0)-k0;r.xp=W.P().xp-xp;W.KEY.KeyW=false;
+    for(const f of W.FOES){T.park();const r=o[f.type]={};T.fresh(f.hx-40,f.hy,Math.PI/2);H.inv=1e9;const k0=W.P().kills[f.type]||0,xp=W.P().xp;let n=0,seen=new Set();const rnd=Math.random;Math.random=()=>.5;/* no lucky blow: the whole chain must land */while(!f.dead&&n<2400){W.heroAttack();W.CAMR.yaw=Math.atan2(f.x-H.x,-(f.y-H.y));W.KEY.KeyW=Math.hypot(f.x-H.x,f.y-H.y)>60;W.step(1,1/60,false);if(H.act==='atk')seen.add(H.combo);n++;}Math.random=rnd;r.kill=+(n/60).toFixed(1);r.combo=seen.size;r.count=(W.P().kills[f.type]||0)-k0;r.xp=W.P().xp-xp;W.KEY.KeyW=false;
       // it comes back when he is far
       T.fresh(576,640);W.step(60*26,1/60,false);r.back=!f.dead&&f.hp===f.d.hp;
       // left standing, he is seen, chased and hurt, and the warning comes first
@@ -46,7 +46,7 @@ async function logic(){
   for(const k of ['lizard','wolf','scorpion']){const r=c[k];ok(k+': ينهزم بالضربات المتتابعة',r.count===1&&r.combo===3&&r.xp>0,r.kill+' ث');ok(k+': ينتبه ويلاحق وينذر ويهجم',/^(wander>)?notice>chase>wind>strike/.test(r.states)&&r.dmg>0&&r.warn>=.5,r.states+' · ضرر '+r.dmg+' · إنذار '+r.warn+'ث');ok(k+': التدحرج ينجي منه',r.rollHit<=1,(6-r.rollHit)+'/6');ok(k+': يرجع إذا ابتعد، ويعود بعد هزيمته',r.leash==='back'&&r.near&&r.back,r.leash+' '+r.back);}
   ok('إذا وقع ناصر يصحى عند النافورة',c.fell&&c.home);
   await p.evaluate(()=>{T.off();T.fresh(576,-300,.7);__ow.step(20,1/60,false);window.dispatchEvent(new Event('pagehide'));window.dispatchEvent(new Event('pagehide'));});const s=await p.evaluate(()=>({k:Object.keys(localStorage).sort(),o:localStorage.getItem('ayn-alwadi-save-v1')}));
-  ok('الحفظ بمفتاحه، ومفاتيح اللعبة الأولى كما هي',s.k.includes('ayn-alwadi-openworld-save-v1')&&s.k.length===3&&s.o==='OLD',s.k.join(' '));
+  ok('الحفظ بمفتاحه، ومفاتيح اللعبة الأولى كما هي',s.k.includes(SAVE)&&s.k.length===3&&s.o==='OLD',s.k.join(' '));
   await p.close();const [p2,e2]=await open(ctx),r=await p2.evaluate(()=>[Math.round(__ow.H.x),Math.round(__ow.H.y),__ow.P().xp,document.querySelector('#start').textContent]);ok('يكمل من حيث وقف',Math.abs(r[0]-576)<4&&Math.abs(r[1]+300)<4&&r[2]>0&&r[3]==='أكمل',r.join(' '));
   ok('بلا أخطاء',!err.length&&!e2.length,[...err,...e2].slice(0,3).join(' | '));await ctx.close();
 }
@@ -65,7 +65,7 @@ async function phone(name,w,h){
 async function desk(){
   // here the game runs on its own clock, as a player would see it
   const ctx=await b.newContext({viewport:{width:640,height:360}}),[p,err]=await open(ctx,'');await p.click('#start');await p.waitForTimeout(900);const y=()=>p.evaluate(()=>({y:__ow.H.y,yaw:__ow.CAMR.yaw,act:__ow.H.act,n:__ow.OWT.frames,lock:!!document.pointerLockElement,paused:!document.querySelector('#menu').hidden}));
-  const a=await y();await p.keyboard.down('ShiftLeft');await p.keyboard.down('KeyW');await p.waitForTimeout(1500);await p.keyboard.up('KeyW');await p.keyboard.up('ShiftLeft');const c=await y();ok('الكمبيوتر: الدورة الحيّة ولوحة المفاتيح',c.y<a.y-15&&c.n>a.n,Math.round(a.y-c.y)+' وحدة، '+(c.n-a.n)+' إطار');
+  const a=await y();await p.keyboard.down('ShiftLeft');await p.keyboard.down('KeyW');await p.waitForFunction(n=>__ow.OWT.frames>n+24,a.n,{timeout:25000});await p.keyboard.up('KeyW');await p.keyboard.up('ShiftLeft');const c=await y();ok('الكمبيوتر: الدورة الحيّة ولوحة المفاتيح',c.y<a.y-15&&c.n>a.n,Math.round(a.y-c.y)+' وحدة، '+(c.n-a.n)+' إطار');
   await p.mouse.move(300,200);await p.mouse.down();await p.mouse.move(380,200,{steps:4});await p.waitForTimeout(200);await p.mouse.up();await p.mouse.move(460,210,{steps:4});await p.waitForTimeout(300);const d=await y();ok('الكمبيوتر: الفأرة تدوّر الكاميرا',Math.abs(d.yaw-c.yaw)>.05,(d.yaw-c.yaw).toFixed(2)+(d.lock?' والمؤشر ممسوك':' بالسحب'));
   await p.keyboard.press('Escape');await p.waitForTimeout(300);const q=await y();ok('الكمبيوتر: Esc يوقف اللعب',q.paused);ok('الكمبيوتر: بلا أخطاء',!err.length,err.slice(0,2).join(' | '));await ctx.close();
 }

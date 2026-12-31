@@ -8,7 +8,9 @@ function glSkyProbe(){
   // its cube goes when a scene's materials are disposed with their textures (water reflects it): then catch the sky afresh
   if(LIGHT.probe&&!LIGHT.probe.cubeTexture.getInternalTexture()){try{LIGHT.probe.dispose();}catch(_){}LIGHT.probe=null;}
   if(LIGHT.probe||!LOOK.sky)return LIGHT.probe;
-  try{const p=new BABYLON.ReflectionProbe('skyprobe',64,GL.scene,true);p.renderList.push(LOOK.sky);p.refreshRate=BABYLON.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;LIGHT.probe=p;}catch(err){console.warn('sky probe off',err);}
+  try{const p=new BABYLON.ReflectionProbe('skyprobe',64,GL.scene,true);p.renderList.push(LOOK.sky);p.refreshRate=BABYLON.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
+    // shared by the water and all the metal: a material thrown away with its textures must not take it along (the frame would fail on the water, and the game stop)
+    p.cubeTexture.dispose=()=>{};LIGHT.probe=p;}catch(err){console.warn('sky probe off',err);}
   return LIGHT.probe;
 }
 function skyReflect(m,level,fres){
@@ -18,7 +20,7 @@ function skyReflect(m,level,fres){
 // copper, brass and silver: a bright highlight and a little of the sky in it
 function glMetal(){
   // rebuilt when the sky (and the cube it is caught in) has been rebuilt with a new scene
-  if(LIGHT.metal&&LIGHT.metal.getScene()===GL.scene&&(glSkyProbe(),!LIGHT.probe||LIGHT.metal.reflectionTexture===LIGHT.probe.cubeTexture))return LIGHT.metal;
+  if(LIGHT.metal&&LIGHT.metal.getScene()===GL.scene&&GL.scene.materials.includes(LIGHT.metal)&&(glSkyProbe(),!LIGHT.probe||LIGHT.metal.reflectionTexture===LIGHT.probe.cubeTexture))return LIGHT.metal;
   const m=new BABYLON.StandardMaterial('metal',GL.scene);m.specularColor=new BABYLON.Color3(.9,.78,.6);m.specularPower=48;skyReflect(m,.32,[.25,1.4]);
   if(typeof glToonPlugin==='function')glToonPlugin(m,{toon:.5,rim:.4});return LIGHT.metal=m;
 }

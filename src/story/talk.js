@@ -169,9 +169,11 @@ function askTopic(q){
   dotsEl.innerHTML=talkShow.map(()=>'<i></i>').join('');dotsEl.style.visibility='visible';renderPage();
 }
 let speakerShown=null;
-function showSpeaker(n){
+function showSpeaker(n,text){
+  // the picture follows the speaker's mood from line to line (src/gl/portraits.js); null: it comes in a moment, on an empty ground
+  const live=portraitAsk(n,text||'');if(live===null&&speakerShown!==n)portraitGround();
   if(speakerShown===n&&page)return;speakerShown=n;dlgName.textContent=n.name;dlg.classList.toggle('ours',n===TALKERS.hero||n===TALKERS.aisha&&talkNpc!==n);
-  drawPortrait(n.face?{portrait:n.face}:n);
+  if(live===false)drawPortrait(n.face?{portrait:n.face}:n);
 }
 function renderTopics(){
   const box=$('dlgAsk'),last=page===talkShow.length-1,T=last&&talkNpc?topicsFor(talkNpc).slice(0,3):[];box.hidden=!T.length;dlg.classList.toggle('asking',!!T.length);box.replaceChildren();

@@ -99,7 +99,7 @@ function openDialog(n){
 }
 function renderPage(first){
   // the words arrive one after another, as they are spoken (the whole line is there at once for screen readers and quick thumbs)
-  const now=talkShow[page],who=now.n;showSpeaker(who);speakLine(who,now.t||'');
+  const now=talkShow[page],who=now.n;showSpeaker(who,now.t||'');speakLine(who,now.t||'');
   dlgText.replaceChildren(...String(now.t||'').split(/(\s+)/).map((w,i)=>{if(!w.trim())return document.createTextNode(w);const s=document.createElement('span');s.textContent=w;s.style.animationDelay=(i*32)+'ms';return s;}));
   if(!first||talkNpc&&!talkNpc.portrait)setTimeout(()=>SFX.voice(who,now.t||''),first?120:40);
   dlgNext.textContent=page===talkShow.length-1?'إغلاق':'التالي';

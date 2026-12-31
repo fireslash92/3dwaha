@@ -86,6 +86,7 @@
  "src/gl/omani.js",
  "src/gl/props3d.js",
  "src/gl/cinema.js",
+  "src/gl/portraits.js",
  "src/gl/world.js",
  "src/gl/monsters3d.js",
  "src/gl/bosses3d.js",

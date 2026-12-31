@@ -103,13 +103,18 @@ function drawBubble(g,tg,t){
   else if(tg.kind==='spring'){g.fillStyle='#2f7896';g.beginPath();g.moveTo(x,by-8);g.quadraticCurveTo(x+5,by-1,x+4,by+1);g.arc(x,by+1,4,0,Math.PI);g.quadraticCurveTo(x-5,by-1,x,by-8);g.fill();}
   else{g.fillStyle='#a9472a';const s=tg.kind==='door'?1:-1,c=by-2;poly(g,[x,c-5*s,x+5,c+.5*s,x+2,c+.5*s,x+2,c+5*s,x-2,c+5*s,x-2,c+.5*s,x-5,c+.5*s]);}
 }
-function drawPortrait(n){
-  const pc=$('portrait'),px=pc.getContext('2d'),d=Math.min(window.devicePixelRatio||1,3),size=66;
+// the warm paper behind every portrait
+function portraitGround(){
+  const pc=$('portrait'),px=pc.getContext('2d'),d=Math.min((window.devicePixelRatio||1)*1.35,4),size=66;
   pc.width=size*d;pc.height=size*d;
   px.setTransform(d,0,0,d,0,0);
   const bg=px.createRadialGradient(size*.4,size*.35,4,size/2,size/2,size*.7);bg.addColorStop(0,'#fbe6b8');bg.addColorStop(1,'#d9a85c');
   px.fillStyle=bg;px.fillRect(0,0,size,size);
   px.fillStyle='rgba(255,255,255,.25)';circ(px,size*.22,size*.2,10);
+  return [px,size];
+}
+function drawPortrait(n){
+  const [px,size]=portraitGround();
   if(typeof n.portrait==='function'){n.portrait(px,size);return;}
   if(n.portrait==='rock'){px.save();px.translate(size/2,size-4);px.scale(1.5,1.5);drawSign(px,0,0,time);px.restore();return;}
   if(n.portrait==='pool'){const gr=px.createRadialGradient(size/2,size/2,4,size/2,size/2,size*.6);gr.addColorStop(0,'#8fd0e6');gr.addColorStop(1,'#2f6f86');px.fillStyle=gr;px.fillRect(0,0,size,size);px.strokeStyle='rgba(255,255,255,.5)';px.lineWidth=1.5;for(let i=1;i<4;i++){px.beginPath();px.ellipse(size/2,size/2,i*9,i*5,0,0,TAU);px.stroke();}return;}

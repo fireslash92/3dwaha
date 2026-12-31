@@ -22,7 +22,7 @@ function setupPet(){ // called when a battle begins
 function petSaveBack(){if(B&&B.pet){B.pet.ref.hp=B.pet.hp>=B.pet.s.hp?null:Math.max(0,B.pet.hp);}}
 const healPets=()=>(P.pets||[]).forEach(p=>p.hp=null);
 async function petAction(){
-  const pt=B.pet,es=aliveEnemies();if(!pt||pt.hp<=0||!es.length)return;
+  const pt=B.pet,es=aliveEnemies();if(!pt||pt.hp<=0||!es.length)return;if(petHolds())return;
   const e=es.slice().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0],d=pt.d,special=Math.random()<d.move[1],mag=d.ai==='magic'||d.ai==='sleep';
   pt.actT=time;SFX.play(mag?'eMagic':'swing');await wait(260);
   let dmg=mag?rollDmg((pt.s.mag*1.5-eDef(e)*.3)*(special?1.3:1)):rollDmg((pt.s.atk*1.9-eDef(e))*(special?d.move[2]:1));

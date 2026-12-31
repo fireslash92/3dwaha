@@ -511,3 +511,8 @@ button.row{cursor:pointer}
 @media (max-width:700px),(orientation:portrait){.treebox{grid-template-columns:minmax(0,1fr)}.formtop{align-items:flex-start}.mpic.big{width:104px;height:88px}.mstats{grid-template-columns:minmax(0,1fr)}.fcard .mpic{width:62px;height:50px}.paths p{font-size:12px;min-height:4.4em}}
 @media (max-width:700px),(orientation:portrait){.treeinfo{order:-1}.treeinfo>.muted:last-child{display:none}.treeinfo .quest{margin-bottom:0}.treeinfo>p{display:inline-block;margin:0 0 6px;margin-inline-end:10px!important}}
 #game.mon #dlgNext{background:linear-gradient(180deg,#7a5cc8,#573c9c);border-color:#9a80e0;box-shadow:0 2px 0 #2e1f5a}
+/* talking to monsters, and the treaties */
+.b-cmds .talkcap{grid-column:1/-1;font-size:.94em;line-height:1.55;text-align:start;padding:2px 4px 6px}
+.b-cmds .talkcap .hearts{color:#5a4a78;letter-spacing:2px}.b-cmds .talkcap .hearts i{font-style:normal}.b-cmds .talkcap .hearts i.on{color:#ff8ab0}
+.b-cmds .tone.wide{grid-column:1/-1;white-space:normal;line-height:1.35}
+.skill.treaty.on{border-color:#5fb89a!important}.tbar{display:block;height:6px;border-radius:9px;background:rgba(0,0,0,.35);margin:6px 0 8px;overflow:hidden}.tbar b{display:block;height:100%;background:#8fe0d0;border-radius:9px}

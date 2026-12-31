@@ -94,6 +94,7 @@ const SFX=(()=>{
     dlgNext:()=>tone({f:1046,type:'triangle',dur:.04,v:.07}),
     dlgClose:()=>tone({f:880,f2:520,dur:.1,v:.08}),
     quest:()=>arp([1046,1318,1568],.07,{dur:.28,v:.08}),
+    note:o=>{tone({f:o.f||440,type:'triangle',dur:.9,v:.15});tone({f:(o.f||440)*2,dur:.5,v:.05});},
     itemGet:o=>arp([784,988,1175,1568],.08,{type:'triangle',dur:.2,v:.1,d:o.d||0}),
     levelUp:o=>{const d=o.d||0;arp([523,659,784,1046],.07,{type:'square',lp:2400,dur:.12,v:.05,d});[523,659,784,1046].forEach(f=>tone({f,type:'triangle',dur:.8,v:.05,d:d+.32}));},
     fanfare:()=>{arp([392,523,659],.1,{type:'square',lp:2200,dur:.12,v:.05});tone({f:784,type:'square',lp:2200,dur:.7,v:.06,d:.3});[392,523,659].forEach(f=>tone({f,type:'triangle',dur:.9,v:.04,d:.3}));arp([880,988,1046],.12,{type:'triangle',dur:.3,v:.06,d:1.05});},

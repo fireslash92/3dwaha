@@ -123,4 +123,4 @@ const TOWN=[
 const townOf=id=>TOWN.find(b=>b.id===id);
 const TOWN_MAX=5,townTrainCap=l=>3+l*3;
 // how far the great fire may grow in each chapter; the rest may stand one level above it
-const fireCap=()=>P.flags.c10boss?3:2;
+const fireCap=()=>P.flags.c11boss?4:P.flags.c10boss?3:2;

@@ -146,6 +146,7 @@ function showCmds(mode){
     html=battleItems().map(id=>`<button type="button" data-it="${id}"${ITEMS[id].use==='revive'&&!fallen?' disabled':''}>${ITEMS[id].name}<small>×${AR(P.inv[id])}</small></button>`).join('')+`<button type="button" class="back wide" data-c="back">رجوع</button>`;
   }else if(mode==='target'){
     html=`<div class="cap">اختر الهدف، أو المسه في الساحة</div>`+B.enemies.map((e,i)=>e.alive?`<button type="button" data-tg="${i}">${e.name}</button>`:'').join('')+`<button type="button" class="back wide" data-c="back">رجوع</button>`;
+  }else if(mode==='tone'){html=toneList();
   }else if(mode==='ally'){
     const want=B.pending.sp.target;
     html=`<div class="cap">على من؟</div>`+members().filter(id=>want==='fallen'?!alive(id):alive(id)).map(id=>`<button type="button" data-al="${id}">${NAMES[id]}<small>${AR(Math.max(0,mHP(id)))} / ${AR(mStat(id,'hp'))}</small></button>`).join('')+`<button type="button" class="back wide" data-c="back">رجوع</button>`;
@@ -153,7 +154,7 @@ function showCmds(mode){
     html=`<button type="button" class="wide" data-c="continue" style="grid-column:1/-1;min-height:52px">متابعة</button>`;
   }
   bCmds.className='b-box b-cmds'+(mode==='main'||mode==='end'?'':' list');
-  bCmds.innerHTML=(mode==='target'||mode==='ally'||mode==='end'?'':cap)+html;
+  bCmds.innerHTML=(mode==='target'||mode==='tone'||mode==='ally'||mode==='end'?'':cap)+html;
   if(busy)bCmds.querySelectorAll('button').forEach(b=>b.disabled=true);
   if(lastInputKeyboard){const f=bCmds.querySelector('button:not(:disabled)');if(f)f.focus({preventScroll:true});}
   renderParty();
@@ -176,6 +177,8 @@ bCmds.addEventListener('click',e=>{
   if(d.c==='attack'){B.pending={kind:'attack'};chooseTarget();return;}
   if(d.c==='skills'||d.c==='magic'||d.c==='items'||d.c==='spells'){showCmds(d.c);return;}
   if(d.c==='tame'){B.pending={kind:'tame'};chooseTarget();return;}
+  if(d.c==='talk'){B.pending={kind:'talk'};chooseTarget();return;}
+  if(d.tone!=null){B.pending.tone=+d.tone;commit(B.pending);return;}
   if(d.c==='defend'){commit({kind:'defend'});return;}
   if(d.c==='flee'){commit({kind:'flee'});return;}
   if(d.c==='special'){commit({kind:'special'});return;}
@@ -183,21 +186,22 @@ bCmds.addEventListener('click',e=>{
   if(d.sp){const s=ALLY_SPELLS.find(q=>q.id===d.sp);B.pending={kind:'spell',sp:s};if(s.target==='party')commit(B.pending);else{const opts=members().filter(id=>s.target==='fallen'?!alive(id):alive(id));if(opts.length===1){B.pending.ally=opts[0];commit(B.pending);}else showCmds('ally');}return;}
   if(d.al){B.pending.ally=d.al;commit(B.pending);return;}
   if(d.it){commit({kind:'item',id:d.it});return;}
-  if(d.tg!=null){B.pending.target=+d.tg;commit(B.pending);}
+  if(d.tg!=null){B.pending.target=+d.tg;aimed();}
 });
-function chooseTarget(){const live=aliveEnemies();if(live.length===1){B.pending.target=B.enemies.indexOf(live[0]);commit(B.pending);}else showCmds('target');}
+function chooseTarget(){const live=aliveEnemies();if(live.length===1){B.pending.target=B.enemies.indexOf(live[0]);aimed();}else showCmds('target');}
+function aimed(){if(B.pending.kind==='talk')showCmds('tone');else commit(B.pending);}   // a word needs one more choice than a blow
 canvas.addEventListener('pointerdown',e=>{
   if(state!=='battle'||!B||B.mode!=='target'||B.busy)return;
   const r=canvas.getBoundingClientRect(),{sc,ox,oy}=stageDims(),x=(e.clientX-r.left-ox)/sc,y=(e.clientY-r.top-oy)/sc;
   let best=-1,bd=60;B.enemies.forEach((en,i)=>{if(!en.alive)return;const dd=Math.hypot(x-en.x,y-eMid(en))*(en.d.boss?.6:1);if(dd<bd){bd=dd;best=i;}});
-  if(best>=0){SFX.play('tap');B.pending.target=best;commit(B.pending);}
+  if(best>=0){SFX.play('tap');B.pending.target=best;aimed();}
 });
 function rollDmg(base){return Math.max(1,Math.round(base*(.9+Math.random()*.2)));}
 async function runRound(){
   if(!B||B.busy)return;
   B.busy=true;showCmds('main');B.round++;
   const cm=B.cmds;
-  members().forEach(id=>{B.m[id].guard=!!cm[id]&&cm[id].kind==='defend';});
+  members().forEach(id=>{B.m[id].guard=!!cm[id]&&(cm[id].kind==='defend'||cm[id].kind==='talk');});   // he talks from behind his paws
   const order=[];
   members().forEach(id=>{if(alive(id)&&(cm[id]||B.st[id].sleep>0))order.push({id,agi:mStat(id,'agi')+Math.random()*4+(cm[id]&&['flee','defend'].includes(cm[id].kind)?99:0)});});
   if(B.pet&&B.pet.hp>0)order.push({pet:1,agi:B.pet.s.agi+Math.random()*4});
@@ -213,7 +217,7 @@ async function runRound(){
   }
   if(!B||B.ended)return;
   for(const id of members()){if(!alive(id)||!(B.st[id].poison>0))continue;const dmg=Math.max(1,Math.round(mStat(id,'hp')*.06));setHP(id,Math.max(1,mHP(id)-dmg));B.st[id].poison--;const pp=mPos(id);popup(pp.x,pp.y-80,AR(dmg),'#b5e07b');renderParty();await say(`السمّ يؤلم ${NAMES[id]} — ${AR(dmg)} ضررًا.`,700);}
-  members().forEach(id=>B.m[id].guard=false);if(B.palm>0)B.palm--;if(B.weave>0)B.weave--;
+  members().forEach(id=>B.m[id].guard=false);if(B.palm>0)B.palm--;if(B.mute>0)B.mute--;if(B.weave>0)B.weave--;
   if(B.tutor&&!P.flags.tut2){P.flags.tut2=1;await say('شريط العزيمة يمتلئ كلما ضربت أو تلقيت ضربة. حين يكتمل يُفتح زر «خاصة».',3400);
     if(aliveEnemies().length>1)await say('حين يكون أمامك أكثر من عدو، المس العدو نفسه في الساحة لتختاره.',3000);}
   startTurn();
@@ -269,6 +273,7 @@ async function memberAction(id,cmd){
 }
 async function heroAction(cmd){
   if(cmd.kind==='tame'){await (isMon()?monCall:tameAction)(retarget(cmd.target));for(const e of B.enemies)await killCheck(e);return;}
+  if(cmd.kind==='talk')return monTalk(cmd);
   if(cmd.kind==='attack'){await strike('hero',retarget(cmd.target),1);return;}
   if(cmd.kind==='flee'){
     const avg=aliveEnemies().reduce((s,e)=>s+e.d.agi,0)/Math.max(1,aliveEnemies().length);
@@ -310,6 +315,7 @@ function pickTarget(){if(B&&B.pet&&B.pet.hp>0&&Math.random()<.25)return 'pet';co
 function hurt(id,dmg){if(id==='hero'&&hasNode('r3'))dmg=Math.max(1,Math.round(dmg*.85));SFX.play('hurt');shake(dmg>=mStat(id,'hp')*.18?6:3,.24);buzz(dmg>=mStat(id,'hp')*.18?45:20);if(B.st[id].sleep>0){B.st[id].sleep=0;}setHP(id,mHP(id)-dmg);B.m[id].hitT=time;const p=mPos(id);popup(p.x,p.y-(id==='hero'?86:72),AR(dmg),'#ff8a7a');if(id==='hero')P.gauge=Math.min(100,(P.gauge||0)+dmg*.8);renderParty();}
 async function fallenCheck(id){if(alive(id))return;await say(`${id==='aisha'?'سقطت عائشة!':'سقط '+NAMES[id]+'!'}`,900);if(id==='pet'&&isMon())await monPetFell();}
 async function enemyAction(e){
+  if(isMon()&&await monHush(e))return;if(!B)return;
   if(e.d.art&&e.d.boss)return genBossAction(e);
   if(e.type==='serpent')return serpentAction(e);
   if(e.type==='golem')return golemAction(e);
@@ -402,7 +408,7 @@ async function checkEnd(){
     B.ended=true;B.result='win';members().forEach(id=>{anim(id,'win');if(!alive(id))setHP(id,1);});
     const before=levelOf(P.xp);P.xp+=B.xp;const after=levelOf(P.xp);
     B.drops.forEach(id=>{P.inv[id]=(P.inv[id]||0)+1;});
-    SFX.play('victory');await say(B.boss?(isMon()?`انتصرت على ${ENEMIES[B.bossType].name}!`:ENEMIES[B.bossType].art?`انتصرتم على ${ENEMIES[B.bossType].name}!`:B.bossType==='golem'?'انتصرتم على عملاق الحصن!':B.bossType==='serpent'?'انتصرتم على حيّة العين!':'انتصرتم على حارس النور!'):'انتصرت!',900);
+    SFX.play('victory');await say(B.peace&&B.peace===B.enemies.length?'انتهت المعركة بسلام.':B.boss?(isMon()?`انتصرت على ${ENEMIES[B.bossType].name}!`:ENEMIES[B.bossType].art?`انتصرتم على ${ENEMIES[B.bossType].name}!`:B.bossType==='golem'?'انتصرتم على عملاق الحصن!':B.bossType==='serpent'?'انتصرتم على حيّة العين!':'انتصرتم على حارس النور!'):'انتصرت!',900);
     P.money+=B.money;
     let msg=isMon()?monSpoils(before,after):`حصلت على ${AR(B.xp)} خبرة و${baisa(B.money)}.`;
     if(B.drops.length)msg+=' وجدت: '+B.drops.map(id=>ITEMS[id].name).join('، ')+'.';

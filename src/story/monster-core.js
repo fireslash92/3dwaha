@@ -28,6 +28,7 @@ function monStatOf(form,k){
   let v=(MON_BASE[k]+MON_GROW[k]*(levelOf(P.xp)-1))*FORMS[form].k[k];
   for(const n of TREE)if(n.bonus&&n.bonus[k]&&P.mon.nodes[n.id])v+=n.bonus[k];
   if(k==='atk'||k==='def')v+=townLv('craft')*2;
+  if(P.mon.treaty)v+=treatyBonus(k);
   if(P.mon.nodes.c5)v*=1.08;
   return Math.max(1,Math.floor(v));
 }
@@ -35,7 +36,7 @@ const monStat=k=>monStatOf(P.mon.form,k);
 
 /* ---------- sparks and the tree ---------- */
 function monSpark(n){P.mon.sparks+=n;P.mon.total+=n;updateHud(true);}
-const nodeState=n=>P.mon.nodes[n.id]?'own':(n.req||[]).every(r=>P.mon.nodes[r])?'open':'shut';
+const nodeState=n=>P.mon.nodes[n.id]?'own':(!n.need||P.flags[n.need])&&(n.req||[]).every(r=>P.mon.nodes[r])?'open':'shut';
 function buyNode(id){
   const n=nodeOf(id);if(!n||nodeState(n)!=='open'||P.mon.sparks<n.cost)return false;
   P.mon.sparks-=n.cost;P.mon.nodes[id]=1;updateHud(true);saveGame();return true;
@@ -90,7 +91,7 @@ function townDaily(){
   if(f)P.inv.shroom=(P.inv.shroom||0)+f;if(s)monSpark(s);
   notify(`رزق القرية<small>${[f?`${AR(f)} حبّة فطر من الحقل`:'',s?`${AR(s)} شرارة من الحجر`:''].filter(Boolean).join('، و')}</small>`,3);
 }
-const MON_CRAFT=[['gberry',1,{shroom:3,moss:1}],['dewcup',1,{shroom:3,moss:2}],['mossbalm',1,{moss:4}]];
+const MON_CRAFT=[['gberry',1,{shroom:3,moss:1}],['dewcup',1,{shroom:3,moss:2}],['mossbalm',1,{moss:4}],['reedtea',1,{reed:2,shroom:4},'m11_jars']],craftNow=()=>MON_CRAFT.filter(r=>!r[3]||P.flags[r[3]]);
 
 /* ---------- the pack ---------- */
 const packCap=()=>3+townLv('den')*2,PACK_RANK=['','المخلب الأول','المخلب الثاني','المخلب الثالث','الناب الذهبي'];
@@ -104,6 +105,7 @@ function packAdd(type,lv,name){P.pets=P.pets||[];P.pets.push({type,lv,rank:0,nam
    ========================================================= */
 async function monAbility(a,cmd){
   const g=a.gen;
+  if(g.shout)return monShout(a,g);
   if(g.selfHeal){anim('hero','cast');SFX.play('heal');const b=curHP();setHP('hero',b+stat('hp')*.35+stat('wis')*2);healPop('hero',curHP()-b);renderParty();await say(`${NAMES.hero} يلعق جراحه، فتعود إليه ${AR(curHP()-b)} من الصحة.`,850);return;}
   if(g.shell){anim('hero','cast');SFX.play('buff');B.palm=3;fx('palm',B.hx,B.hy);await say('قشرة صلبة تكسو جلده: ارتفع دفاعه ثلاث جولات.',900);return;}
   if(g.drain){const e=retarget(cmd.target),b=e.hp;await strike('hero',e,g.drain,a.name,.05);const got=Math.max(0,Math.round((b-Math.max(0,e.hp))*.5));if(got&&B&&alive('hero')){setHP('hero',curHP()+got);healPop('hero',got);renderParty();}}

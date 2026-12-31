@@ -113,13 +113,13 @@ const BLD3={
     gvMesh(f,[shp(cyl(8,120,126,10),GV.dk,0,1,0)],at(5));
   }};
 function monFeature3D(sc,f,geo){
-  const z=-f.y,k=f.kind;
+  const z=-f.y,k=f.kind;if(MARSH3D[k]){MARSH3D[k](f,geo,z);return;}
   if(k==='bld'){BLD3[f.b](f,l=>()=>townLv(f.b)>=l);return;}
   if(k==='glow'){geo.add(crystalProto('mushroom',f.v),f.x,0,z,f.x,1.25*f.s);return;}
   if(k==='ember'){const m=gvGlow(MB().CreatePolyhedron('ember',{type:1,size:3.6},GL.scene),'#ffd98a',f.x,14,z,null,f.on,t=>{m.rotation.y=t*1.6;m.position.y=14+Math.sin(t*2.6+f.x)*3;});
     const h=gvGlow(MB().CreatePlane('eh',{size:34},GL.scene),'#ffb060',f.x,14,z,null,f.on,t=>{h.visibility=.42+.18*Math.sin(t*4+f.x);h.position.y=m.position.y;});if(!GV.halo||GV.halo.getScene()!==GL.scene){const q=GV.halo=new BABYLON.StandardMaterial('eh',GL.scene);q.emissiveColor=col3('#ffb060');q.opacityTexture=GL.glowTex;q.disableLighting=true;q.alphaMode=BABYLON.Engine.ALPHA_ADD;q.disableDepthWrite=true;q.fogEnabled=false;}h.material=GV.halo;h.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;return;}
   if(k==='heap'){const I={moss:()=>[0,1,2,3].flatMap(i=>[shp(sph(1,7),i%2?'#5fae7a':'#7fd09a',Math.cos(i*1.7)*9,4,Math.sin(i*1.7)*7,{s:[16,9,14]})]),bone:()=>[...boneItem(-3,5,0,30,{r:[0,.4,1.45]}),...boneItem(4,9,2,26,{r:[0,-.6,1.7]}),shp(sph(1,8),GV.bn,8,7,-7,{s:[14,12,12]}),shp(sph(1,5),'#2a2036',5,8,-12.4,{s:[3.6,4,2]}),shp(sph(1,5),'#2a2036',11,8,-12.4,{s:[3.6,4,2]})],
-      bstone:()=>[0,1,2,3].map(i=>shp(ico(8-i,1),i%2?'#4a4660':'#6a6488',Math.cos(i*1.9)*9,4+(i===3?8:0),Math.sin(i*1.9)*6)),shroom:()=>[...shroomItems(-7,0,14,7,GV.cap),...shroomItems(8,3,18,8,GV.cap2),...shroomItems(1,-8,9,5,'#d8889a')]}[f.res]();   // only the one shape is made: an unused one would stay in the scene
+      bstone:()=>[0,1,2,3].map(i=>shp(ico(8-i,1),i%2?'#4a4660':'#6a6488',Math.cos(i*1.9)*9,4+(i===3?8:0),Math.sin(i*1.9)*6)),reed:()=>[-8,-4,0,4,8].map((x,i)=>shp(cyl(30-i%2*5,2.6,3.4,6),i%2?MSH.reed:'#b0b06a',x*.6,6+i%2*4,x*.4,{r:[0,.2*i,1.35]})).concat([shp(tor(15,2.6,10),MSH.reed2,0,8,0,{r:[0,0,Math.PI/2]})]),shroom:()=>[...shroomItems(-7,0,14,7,GV.cap),...shroomItems(8,3,18,8,GV.cap2),...shroomItems(1,-8,9,5,'#d8889a')]}[f.res]();   // only the one shape is made: an unused one would stay in the scene
    gvMesh(f,I,f.on);return;}
   if(k==='mirror'){geo.add(protoOf('gvmirror',()=>Array.from({length:14},(_,i)=>shp(ico(9+i%3*2,1),i%2?GV.st:GV.st2,Math.cos(i/14*TAU)*44,5,Math.sin(i/14*TAU)*30)).concat([shp(cyl(3,80,84,18),'#1e2a4a',0,1.5,0,{s:[1,1,.68]})]),true),f.x,0,z,0,1);
     const w=gvGlow(MB().CreateDisc('mw',{radius:38,tessellation:28},GL.scene),'#7fb8e8',f.x,3.6,z,null,null,t=>{w.visibility=.72+.14*Math.sin(t*1.3);});w.rotation.x=Math.PI/2;w.scaling.y=.68;return;}
@@ -129,7 +129,7 @@ function monFeature3D(sc,f,geo){
 }
 // the flat world's drawings: simple shapes, for devices without 3D
 function monFeature2D(g,f){
-  const x=f.x,y=f.y,on=!f.on||f.on(),l=f.b?townLv(f.b):0;
+  const x=f.x,y=f.y,on=!f.on||f.on(),l=f.b?townLv(f.b):0;if(MARSH2D[f.kind]){MARSH2D[f.kind](g,x,y,f);return;}if(f.b&&f.on&&!f.on())return;
   if(f.kind==='ember'){if(!on)return;g.fillStyle='rgba(255,190,100,.35)';circ(g,x,y-10,11);g.fillStyle='#ffd98a';drawStar(g,x,y-10,5);return;}
   if(f.kind==='heap'){if(!on)return;g.fillStyle=ITEMS[f.res].col;[[-7,0],[6,1],[0,-6]].forEach(([a,b])=>{ell(g,x+a,y+b-4,8,6);g.fill();});return;}
   if(f.kind==='glow'){g.fillStyle='#d8e8dc';g.fillRect(x-1.5,y-14,3,14);g.fillStyle=['#7be0c0','#9ad0ff','#c8a0ff'][f.v];ell(g,x,y-15,10*f.s,6*f.s);g.fill();return;}

@@ -18,7 +18,7 @@ function makeMonster(id,o){
     hp:Math.round((16+6*L)*R.hp*(o.hpK||1)*(o.boss?1:1+L/80)),atk:Math.round((3+1.45*L)*R.atk),mag:Math.round((4+1.15*L)*R.mag),def:Math.round((1+1.15*L)*R.def),agi:Math.round((5+.45*L)*R.agi),
     xp:Math.round((.55*Math.pow(L,1.78)+8)*3*(o.boss?12:1)),gold:Math.round((4+1.6*L)*(o.boss?20:1)),
     evade:R.evade||0,fly:!!o.fly,boss:!!o.boss,weak:o.weak,resist:o.resist,ai:o.ai||'phys',move:o.move||['هجمة قوية',.25,1.35],drop:o.drop,status:o.ai==='poison'?'poison':o.ai==='sleep'?'sleep':undefined,
-    sfx:o.sfx,intro:o.intro,onWin:o.onWin,after:o.after,moves:o.moves,
+    sfx:o.sfx,intro:o.intro,onWin:o.onWin,after:o.after,moves:o.moves,talk:o.talk,
   },o.extra||{});
   if(!BEAST_ORDER.includes(id))BEAST_ORDER.push(id);
   return ENEMIES[id];
@@ -123,6 +123,7 @@ function artYeti(g,t,p,o,e){
 async function genBossAction(e){
   e.turn=(e.turn||0)+1;const d=e.d,ms=members().filter(alive).concat(B.pet&&B.pet.hp>0?['pet']:[]);if(!ms.length)return;
   if(!e.enraged&&e.hp<e.max*.5){e.enraged=true;e.atkK=1.25;SFX.play('growl');shake(10,.7);await say(d.moves.rage||`${e.name} يغضب، وتشتد ضرباته!`,1300);}
+  if(d.moves.mute&&await monMute(e))return;
   const pw=e.atkK||1;e.actT=time;
   const big=d.moves.big,every=d.moves.every||3;
   if(big&&e.turn%every===0){
@@ -151,7 +152,7 @@ ALLY_SPELLS.push(
   {id:'dawn',name:'فجر جديد',mp:30,lv:35,target:'party',icon:'heart',gen:{heal:5,add:60,revive:true},desc:'يعيد الساقطين ويملأ صحة الفريق.'},
 );
 async function genAbility(id,a,cmd){
-  const g=a.gen,w=mStat(id,'wis');if(g.selfHeal||g.shell||g.drain)return monAbility(a,cmd);
+  const g=a.gen,w=mStat(id,'wis');if(g.selfHeal||g.shell||g.drain||g.shout)return monAbility(a,cmd);
   if(g.heal){SFX.play('heal');for(const m of members()){if(!alive(m)){if(!g.revive)continue;setHP(m,mStat(m,'hp')*.3);}const b=mHP(m);setHP(m,b+w*g.heal+g.add);healPop(m,mHP(m)-b);}renderParty();await say(`${a.name} ${g.revive?'يعيد الفريق كله إلى المعركة':'تعيد للفريق صحته'}!`,950);return;}
   if(g.strike){await strike(id,retarget(cmd.target),g.strike,a.name,.12);return;}
   if(g.strikeAll){for(const e of aliveEnemies())await strike(id,e,g.strikeAll,a.name,.05);return;}

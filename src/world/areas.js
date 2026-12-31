@@ -274,7 +274,7 @@ function buildAreaGround(sc,S){
   for(const p of sc.paths){g.strokeStyle=B0.pathEdge;g.lineWidth=p.w+8;g.beginPath();p.pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();
     g.strokeStyle=B0.path;g.lineWidth=p.w;g.stroke();
     if(!B0.plank){g.strokeStyle=sc.biome==='snow'?'rgba(255,255,255,.35)':'rgba(255,240,220,.14)';g.lineWidth=p.w*.35;g.stroke();}
-    else if(p.boards){g.strokeStyle='#8a6440';g.lineWidth=p.w-6;g.stroke();g.strokeStyle='rgba(50,35,20,.5)';g.lineWidth=1.2;g.setLineDash([2,9]);g.lineWidth=p.w-8;g.stroke();g.setLineDash([]);}}
+    else if(p.boards){g.strokeStyle=B0.board||'#8a6440';g.lineWidth=p.w-6;g.stroke();g.strokeStyle='rgba(50,35,20,.5)';g.lineWidth=1.2;g.setLineDash([2,9]);g.lineWidth=p.w-8;g.stroke();g.setLineDash([]);}}
   if(cfg.plaza){const z=cfg.plaza;g.fillStyle=B0.path;ell(g,z.x,z.y,z.rx,z.ry);g.fill();g.strokeStyle='rgba(100,90,75,.35)';g.lineWidth=1;
     if(B0.plaza==='tiles'){g.save();ell(g,z.x,z.y,z.rx,z.ry);g.clip();for(let y=z.y-z.ry;y<z.y+z.ry;y+=16)for(let x=z.x-z.rx+((y/16)&1)*12;x<z.x+z.rx;x+=24){g.strokeRect(x,y,24,16);}g.restore();}
     else for(let r=20;r<z.rx;r+=18){ell(g,z.x,z.y,r,r*z.ry/z.rx);g.stroke();}}
@@ -353,6 +353,7 @@ function areaAct(tg){
 }
 function areaEncOk(){
   const sc=scene;if(!sc.enc||sc.safe)return false;
+  if((sc.area.quiet||[]).some(q=>Math.hypot(hero.x-q[0],hero.y-q[1])<q[2]))return false;
   if(sc.area.kind==='dungeon'){if(Math.hypot(hero.x-sc.start.x,hero.y-sc.start.y)<120)return false;if(sc.area.bossRoom&&Math.hypot(hero.x-sc.end.x,hero.y-sc.end.y)<140)return false;return true;}
   return !(sc.area.exits||[]).some(e=>Math.hypot(hero.x-e.x,hero.y-e.y)<120);
 }

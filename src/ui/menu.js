@@ -55,11 +55,11 @@ const chipsOf=st=>st?Object.keys(st).map(k=>`<span class="chip">${STAT_NAMES[k]}
 const TITLES=['مسافر غريب','ضيف القرية','صديق الوادي','ابن عين الوادي','حارس الطريق','محارب الغابة','فارس الوادي','حامي النبع','سيف عين الوادي','أسطورة الوادي'];
 let menuTab='status',eqSel=null,confirmNew=false,bagMsg='',saveMsg='',soundMsg='';
 
-const menuTabs_=()=>isMon()?MON_TABS:TABS;   // a beast has menus of its own
+const menuTabs_=()=>isMon()?MON_TABS.filter(t=>!t.flag||P.flags[t.flag]):TABS;   // a beast has menus of its own
 function openMenu(tab){
   if(state!=='play')return;
   state='menu';resetInput();if(tab)menuTab=tab;if(!menuTabs_().some(t=>t.id===menuTab))menuTab=menuTabs_()[0].id;monMsg='';eqSel=null;confirmNew=false;bagMsg='';saveMsg='';
-  $('menuDot').hidden=true;SFX.play('menuOpen');renderMenu(true);menuEl.hidden=false;gameEl.classList.add('talking');
+  $('menuDot').hidden=true;SFX.play('menuOpen');renderMenu(true);menuEl.hidden=false;gameEl.classList.add('talking');showTab();
   if(toastKey==='hint'||toastKey==='door')hideToast();
   setTimeout(()=>{const b=menuTabs.querySelector('[aria-selected="true"]');if(b&&lastInputKeyboard)b.focus({preventScroll:true});},30);
 }
@@ -77,10 +77,12 @@ function renderHead(){
   const bg=x.createRadialGradient(40,34,4,54,54,70);bg.addColorStop(0,'#fbe6b8');bg.addColorStop(1,'#d9a85c');x.fillStyle=bg;x.fillRect(0,0,108,108);
   x.setTransform(4.4,0,0,4.4,54,54+31.5*4.4-.5);drawHero(x,0,0,'down',0,false,0,false);
 }
+// the chosen tab slides into view; measured only once the menu is on screen
+function showTab(){const sel=menuTabs.querySelector('[aria-selected="true"]');if(sel&&menuTabs.scrollWidth>menuTabs.clientWidth+4){const r=sel.getBoundingClientRect(),c=menuTabs.getBoundingClientRect();if(r.left<c.left||r.right>c.right)sel.scrollIntoView({block:'nearest',inline:'center'});}}
 function renderMenu(resetScroll){
   renderHead();
   menuTabs.innerHTML=menuTabs_().map(t=>`<button type="button" role="tab" data-tab="${t.id}" aria-selected="${t.id===menuTab}"><svg viewBox="0 0 24 24" aria-hidden="true">${t.ic}</svg>${t.name}</button>`).join('');
-  {const sel=menuTabs.querySelector('[aria-selected="true"]');if(sel&&menuTabs.scrollWidth>menuTabs.clientWidth+4){const r=sel.getBoundingClientRect(),c=menuTabs.getBoundingClientRect();if(r.left<c.left||r.right>c.right)sel.scrollIntoView({block:'nearest',inline:'center'});}}
+  showTab();
   const top=menuBody.scrollTop;
   if(isMon())menuBody.innerHTML=MON_TAB_FN[menuTab]();
   else menuBody.innerHTML={pets:tabPets,ach:tabAch,beasts:tabBeasts,status:tabStatus,gear:tabGear,bag:tabBag,skills:tabSkills,quests:tabQuests,settings:tabSettings,...(typeof MENU_TABS_EXTRA!=='undefined'?MENU_TABS_EXTRA:{})}[menuTab]();

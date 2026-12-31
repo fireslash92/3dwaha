@@ -24,7 +24,7 @@ function crystalProto(kind,v){return protoOf('cr'+kind+v%3,()=>{
 
 function treeProto(kind,v){
   return kind==='pine'?pineProto(v):kind==='snowpine'?pineProto(v,true):kind==='palm'?palmProto(v):kind==='acacia'?acaciaProto(v):
-    kind==='frank'?frankProto(v):kind==='mangrove'?mangroveProto(v):kind==='dead'?deadProto():kind==='gdead'?deadProto(true):oakProto(v);
+    kind==='frank'?frankProto(v):kind==='mangrove'?mangroveProto(v):kind==='dead'?deadProto():kind==='gdead'?deadProto(true):kind==='pencil'?pencilProto(v):oakProto(v);
 }
 
 /* ---------- houses: the painted front is kept, the body and roof are built around it ---------- */

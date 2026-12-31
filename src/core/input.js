@@ -51,7 +51,7 @@ window.addEventListener('keydown',e=>{
   if(state==='shop'&&(e.code==='Escape'||e.code==='KeyM')){e.preventDefault();closeShop();return;}
   if(state==='fish'&&(e.code==='Escape'||e.code==='KeyM')){e.preventDefault();endFishing('أعدت السنارة',1.4);return;}
   if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();if(state==='menu')closeMenu();else if(state==='play')openMenu();return;}
-  if(state==='menu'||state==='battle'||state==='shop')return;
+  if(state==='menu'||state==='battle'||state==='shop'||state==='auction')return;
   const k=KEYMAP[e.code];
   if(k){e.preventDefault();if(state==='play'||state==='race'||state==='dive'||state==='bull'||state==='anbar'||state==='tila'||state==='falcon')keys[k]=true;return;}
   if(e.code==='KeyE'||e.code==='Space'||e.code==='Enter'||e.code==='NumpadEnter'){

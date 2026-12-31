@@ -185,6 +185,7 @@ function glGround(sc,gm){
   const s=6,cw=Math.ceil(sc.W/s),ch=Math.ceil(sc.H/s),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const g=cv.getContext('2d');g.drawImage(sc.ground,0,0,cw,ch);
   const px=g.getImageData(0,0,cw,ch).data,at=(x,y)=>{const i=((Math.min(ch-1,y/s|0))*cw+Math.min(cw-1,x/s|0))*4;return [px[i],px[i+1],px[i+2]];};
   const houses=(sc.area?sc.area.houses:sc.id==='village'?MAP.houses:[])||[],inHouse=(x,y)=>houses.some(h=>x>h.x-6&&x<h.x+h.w+6&&y>h.base-120&&y<h.base+8);
+  if(sc.area&&(BIOMES[sc.biome]||{}).clean)return;   // boards and carpets are swept
   const R=mulberry(sc.W*3+sc.H),grass=new Geo(),area=Math.min(1.6,sc.W*sc.H/1e6),n=Math.round((lookTier()>1?3400:1600)*Math.max(.7,area)),peb=pebbleProto(),snowy=sc.biome==='snow';grass.foot=true;
   const petals=[[1,1,1],[1,.86,.36],[.98,.5,.62],[.74,.62,1],[1,.62,.4]];
   let placed=0,pebs=0,flw=0;

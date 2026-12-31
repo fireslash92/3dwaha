@@ -42,6 +42,7 @@ let ASPR=null;
 function areaSprites(){
   const S=view.S;if(ASPR&&ASPR.S===S)return ASPR;
   const R=mulberry(9090),A={S,houses:{}};
+  A.pencil=[0,1,2].map(i=>makeSprite(S,40,124,20,118,g=>{const c=['#e0584a','#3aa0a0','#ffcf5a'][i];g.fillStyle=c;g.fillRect(-9,-84,18,86);g.fillStyle='#f0cfa0';g.beginPath();g.moveTo(-9,-84);g.lineTo(0,-108);g.lineTo(9,-84);g.fill();g.fillStyle=c;g.beginPath();g.moveTo(-3,-99);g.lineTo(0,-108);g.lineTo(3,-99);g.fill();g.fillStyle='#fff0d0';g.fillRect(-9,-28,18,7);}));
   A.gdead=[0,1,2].map(i=>makeSprite(S,90,112,45,104,g=>{   // a bare tree of the land of mist
     g.strokeStyle='#3a2a30';g.lineCap='round';const br=(x,y,a,l,w,n)=>{const x2=x+Math.cos(a)*l,y2=y+Math.sin(a)*l;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();if(n)for(const d of [-.62,.1,.58])br(x2,y2,a+d+((i*7+n*3)%5-2)*.07,l*(.6+((i+n)%3)*.06),w*.6,n-1);};br(0,0,-Math.PI/2+(i-1)*.08,34,8,3);}));
   A.snowpine=[0,1,2].map(i=>makeSprite(S,76,104,38,98,g=>{drawPineTrunk(g);g.translate(0,-12);drawPineCanopy(g,PINE_PAL[i%2]);g.translate(0,12);snowOnPine(g,i);}));
@@ -279,6 +280,7 @@ function buildAreaGround(sc,S){
     else if(p.boards){g.strokeStyle=B0.board||'#8a6440';g.lineWidth=p.w-6;g.stroke();g.strokeStyle='rgba(50,35,20,.5)';g.lineWidth=1.2;g.setLineDash([2,9]);g.lineWidth=p.w-8;g.stroke();g.setLineDash([]);}}
   if(cfg.plaza){const z=cfg.plaza;g.fillStyle=B0.path;ell(g,z.x,z.y,z.rx,z.ry);g.fill();g.strokeStyle='rgba(100,90,75,.35)';g.lineWidth=1;
     if(B0.plaza==='tiles'){g.save();ell(g,z.x,z.y,z.rx,z.ry);g.clip();for(let y=z.y-z.ry;y<z.y+z.ry;y+=16)for(let x=z.x-z.rx+((y/16)&1)*12;x<z.x+z.rx;x+=24){g.strokeRect(x,y,24,16);}g.restore();}
+    else if(B0.plaza==='deck'){g.save();ell(g,z.x,z.y,z.rx,z.ry);g.clip();g.strokeStyle='rgba(50,28,20,.55)';g.lineWidth=1.6;for(let y=z.y-z.ry,k=0;y<z.y+z.ry;y+=15,k++){if(k%2){g.fillStyle='rgba(60,30,16,.12)';g.fillRect(z.x-z.rx,y,z.rx*2,15);}g.beginPath();g.moveTo(z.x-z.rx,y);g.lineTo(z.x+z.rx,y);for(let x=z.x-z.rx+(k*47)%90;x<z.x+z.rx;x+=90){g.moveTo(x,y);g.lineTo(x,y+15);}g.stroke();}g.restore();}
     else for(let r=20;r<z.rx;r+=18){ell(g,z.x,z.y,r,r*z.ry/z.rx);g.stroke();}}
   if(cfg.rails)cfg.rails.forEach(r=>{g.strokeStyle='#6b4a2b';g.lineWidth=2;g.beginPath();r.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.strokeStyle='#7d7f82';g.lineWidth=1.4;[-5,5].forEach(o=>{g.beginPath();r.forEach((q,i)=>i?g.lineTo(q[0],q[1]+o):g.moveTo(q[0],q[1]+o));g.stroke();});});
   for(let i=0;i<sc.W*sc.H/14000;i++){const x=R()*sc.W,y=R()*sc.H;if(onPathList(sc.paths,x,y,4))continue;g.strokeStyle=B0.grass;g.lineWidth=1;g.beginPath();for(let k=-1;k<=1;k++){g.moveTo(x,y);g.lineTo(x+k*3,y-6);}g.stroke();}

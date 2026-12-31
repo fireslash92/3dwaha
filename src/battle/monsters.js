@@ -123,7 +123,7 @@ function artYeti(g,t,p,o,e){
 async function genBossAction(e){
   e.turn=(e.turn||0)+1;const d=e.d,ms=members().filter(alive).concat(petsUp());if(!ms.length)return;
   if(!e.enraged&&e.hp<e.max*.5){e.enraged=true;e.atkK=1.25;SFX.play('growl');shake(10,.7);await say(d.moves.rage||`${e.name} يغضب، وتشتد ضرباته!`,1300);}
-  if(d.moves.mute&&await monMute(e))return;if(d.moves.copy&&await shadeCopy(e))return;
+  if(d.moves.mute&&await monMute(e))return;if(d.moves.copy&&await shadeCopy(e))return;if(d.moves.buy&&await souqBuy(e))return;
   const pw=e.atkK||1;e.actT=time;
   const big=d.moves.big,every=d.moves.every||3;
   if(big&&e.turn%every===0){

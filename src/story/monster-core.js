@@ -28,7 +28,7 @@ function monStatOf(form,k){
   let v=(MON_BASE[k]+MON_GROW[k]*(levelOf(P.xp)-1))*FORMS[form].k[k];
   for(const n of TREE)if(n.bonus&&n.bonus[k]&&P.mon.nodes[n.id])v+=n.bonus[k];
   if(k==='atk'||k==='def')v+=townLv('craft')*2;
-  if(P.mon.treaty)v+=treatyBonus(k);
+  if(P.mon.treaty)v+=treatyBonus(k);v+=beadBonus(k);
   if(P.mon.nodes.c5)v*=1.08;
   return Math.max(1,Math.floor(v));
 }
@@ -43,7 +43,7 @@ function buyNode(id){
 }
 
 /* ---------- forms ---------- */
-const monChapter=()=>P.flags.m12_told?12:P.flags.c10boss?11:10;
+const monChapter=()=>P.flags.m13_told?13:P.flags.m12_told?12:P.flags.c10boss?11:10;
 const formBefore=f=>f.tier===1?null:f.tier===2?FORMS.dabling:Object.values(FORMS).find(q=>q.path===f.path&&q.tier===f.tier-1);
 function formState(id){
   const f=FORMS[id],nd=TIER_NEED[f.tier],pv=formBefore(f);
@@ -101,11 +101,12 @@ function rankPack(i){const p=P.pets[i],r=(p&&p.rank||0)+1;if(!p||r>4||townLv('ri
 function packAdd(type,lv,name){P.pets=P.pets||[];P.pets.push({type,lv,rank:0,name:name||null,hp:null});if(P.petActive==null)P.petActive=P.pets.length-1;else if(duoOn()&&!activePet2())P.petActive2=P.pets.length-1;}
 // who walks beside him: a touch takes one along or leaves him home
 function packPick(i){
+  if(P.pets[i]&&P.pets[i].trip)return false;
   if(P.petActive===i){P.petActive=activePet2()?P.petActive2:null;P.petActive2=null;}
   else if(duoOn()&&P.petActive2===i)P.petActive2=null;
   else if(P.petActive==null||!duoOn())P.petActive=i;else P.petActive2=i;
 }
-function packFreeAt(i){P.pets.splice(i,1);for(const k of ['petActive','petActive2'])P[k]=P[k]===i||P[k]==null?null:P[k]>i?P[k]-1:P[k];if(P.petActive==null&&P.petActive2!=null){P.petActive=P.petActive2;P.petActive2=null;}}
+function packFreeAt(i){if(P.pets[i]&&P.pets[i].trip)return;P.pets.splice(i,1);for(const k of ['petActive','petActive2'])P[k]=P[k]===i||P[k]==null?null:P[k]>i?P[k]-1:P[k];if(P.petActive==null&&P.petActive2!=null){P.petActive=P.petActive2;P.petActive2=null;}}
 
 /* =========================================================
    BATTLE RULES OF HIS OWN

@@ -217,7 +217,7 @@ async function runRound(){
   }
   if(!B||B.ended)return;
   for(const id of members()){if(!alive(id)||!(B.st[id].poison>0))continue;const dmg=Math.max(1,Math.round(mStat(id,'hp')*.06));setHP(id,Math.max(1,mHP(id)-dmg));B.st[id].poison--;const pp=mPos(id);popup(pp.x,pp.y-80,AR(dmg),'#b5e07b');renderParty();await say(`السمّ يؤلم ${NAMES[id]} — ${AR(dmg)} ضررًا.`,700);}
-  members().forEach(id=>B.m[id].guard=false);if(B.palm>0)B.palm--;if(B.mute>0)B.mute--;if(B.weave>0)B.weave--;
+  members().forEach(id=>B.m[id].guard=false);if(B.palm>0)B.palm--;if(B.mute>0)B.mute--;if(B.sold&&B.sold.n>0)B.sold.n--;if(B.weave>0)B.weave--;
   if(B.tutor&&!P.flags.tut2){P.flags.tut2=1;await say('شريط العزيمة يمتلئ كلما ضربت أو تلقيت ضربة. حين يكتمل يُفتح زر «خاصة».',3400);
     if(aliveEnemies().length>1)await say('حين يكون أمامك أكثر من عدو، المس العدو نفسه في الساحة لتختاره.',3000);}
   startTurn();
@@ -228,7 +228,7 @@ async function strike(id,e,mult,label,critBonus=0){
   lean((e.x+mPos(id).x)/2,eMid(e));const tq=await timedBlow('hit',e.x,eMid(e),220,()=>{anim(id,'lunge');SFX.play('swing');});if(!B)return;
   const who=label||`${NAMES[id]} ${id==='hero'?'يهاجم':'تهاجم'}`;
   if(Math.random()>hitChance){SFX.play('miss');popup(e.x,eTop(e),'خطأ','#e9dcc5');await say(`${who}… لكن الضربة أخطأت ${e.name}.`,700);return;}
-  const crit=Math.random()<.05+mStat(id,'luk')*.006+critBonus+(id==='hero'&&hasNode('f4')?.12:0);
+  const crit=Math.random()<.05+mStat(id,'luk')*.006+critBonus+(id==='hero'&&hasNode('f4')?.12:0)+(id==='hero'&&hasNode('f6')&&!B.first6&&(B.first6=1)?1:0);
   const dmg=rollDmg((mStat(id,'atk')*2-eDef(e))*mult*HIT_K[tq]*(crit?1.6:1)*(e.veil>0?.5:1)*elemMult(e,'phys'));
   e.hp-=dmg;e.hitT=time;SFX.play(crit?'crit':'hit');fx('slash',e.x,eMid(e),{big:crit});popup(e.x,eTop(e),AR(dmg),crit?'#ffd36b':'#ffffff');
   if(crit){shake(7,.32);buzz(35);await hitStop(95);}else{shake(2.5,.14);await hitStop(55);}
@@ -313,7 +313,7 @@ async function allyAction(cmd){
 }
 function pickTarget(){const pu=petsUp();if(pu.length&&Math.random()<(pu.length>1?.38:.25))return pu[(Math.random()*pu.length)|0];const ms=members().filter(alive);if(ms.length<2)return ms[0];return Math.random()<.55?'hero':'aisha';}
 function hurt(id,dmg){if(id==='hero'&&hasNode('r3'))dmg=Math.max(1,Math.round(dmg*.85));SFX.play('hurt');shake(dmg>=mStat(id,'hp')*.18?6:3,.24);buzz(dmg>=mStat(id,'hp')*.18?45:20);if(B.st[id].sleep>0){B.st[id].sleep=0;}setHP(id,mHP(id)-dmg);B.m[id].hitT=time;const p=mPos(id);popup(p.x,p.y-(id==='hero'?86:72),AR(dmg),'#ff8a7a');if(id==='hero')P.gauge=Math.min(100,(P.gauge||0)+dmg*.8);renderParty();}
-async function fallenCheck(id){if(alive(id))return;await say(`${id==='aisha'?'سقطت عائشة!':'سقط '+NAMES[id]+'!'}`,900);if(isPet(id)&&isMon())await monPetFell(id);}
+async function fallenCheck(id){if(alive(id)||await monRemember(id))return;await say(`${id==='aisha'?'سقطت عائشة!':'سقط '+NAMES[id]+'!'}`,900);if(isPet(id)&&isMon())await monPetFell(id);}
 async function enemyAction(e){
   if(isMon()&&await monHush(e))return;if(!B)return;
   if(e.d.art&&e.d.boss)return genBossAction(e);

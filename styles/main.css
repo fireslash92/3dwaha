@@ -523,3 +523,12 @@ button.row{cursor:pointer}
 .pm.pet.duo{padding:1px 6px}.pm.pet.duo .nm{font-size:13px}.pm.pet.duo .bar span{font-size:10px}
 @media (max-width:640px) and (orientation:portrait){.b-party:has(.duo){display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}.b-party:has(.duo)>:not(.duo){grid-column:1/-1}}
 @media (max-width:640px) and (orientation:portrait){#heat{top:calc(66px + env(safe-area-inset-top));left:12px;transform:none;padding:6px 11px}#heat i{width:78px}}
+/* the dream market: choosing a caravan, and the auction */
+.tpicks{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:4px 0 10px}
+.tpick{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;padding:8px;border-radius:12px;border:1.5px solid rgba(190,170,255,.28);background:rgba(255,255,255,.05);color:inherit;font:600 14px/1.35 var(--font-body);cursor:pointer}
+.tpick b{font-size:14.5px}.tpick small{font-size:12px;opacity:.82}.tpick .mpic{width:64px;height:auto}.tpick.on{border-color:#ff9ad0;background:rgba(255,154,208,.16)}.tpick:disabled{opacity:.42;cursor:default}.tpick:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
+#auction{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:12px;background:radial-gradient(circle at 50% 40%,rgba(60,40,110,.55),rgba(14,10,32,.86))}#auction[hidden]{display:none}
+.aucbox{width:min(560px,100%);max-height:100%;overflow:auto;padding:16px 18px;border-radius:18px;border:2px solid #ff9ad0;background:linear-gradient(#3a2a66,#241a46);color:#fff4ff;text-align:center;font:500 16px/1.6 var(--font-body)}.aucbox p{margin:8px 0}.aucbox .muted{color:#cfc2ec}
+.auctop{display:flex;justify-content:space-between;align-items:center;gap:10px}.auctop canvas{width:clamp(72px,22vw,112px);height:auto;border-radius:14px;border:2px solid rgba(255,255,255,.3)}
+.aucjar{display:flex;flex-direction:column;align-items:center;gap:2px}.aucjar i{width:44px;height:52px;border-radius:44% 44% 48% 48%;background:radial-gradient(circle at 35% 30%,#fff,#ff9ad0 45%,#8a4ac0);box-shadow:0 0 26px #ff9ad0aa}.aucjar b{font:700 30px/1.1 var(--font-display);color:#ffe08a}.aucbox .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.aucbox .btn{min-height:44px;min-width:92px}
+.list.trl .row{width:auto;box-sizing:border-box;margin:0}

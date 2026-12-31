@@ -10,6 +10,7 @@ function hideToast(){toastEl.classList.remove('show');toastKey=null;toastGap=tim
 const toastQ=[];let toastGap=0;
 function notify(html,dur=2.4){if(toastKey&&toastKey!=='hint')toastQ.push([html,dur]);else showToast('note',html,dur);}
 function updateHud(bump){
+  if(isMon()){hud.hidden=false;hud.classList.remove('done');hudLabel.textContent='الشرر';hudCount.hidden=false;hudCount.textContent=AR(P.mon.sparks);if(bump){hud.classList.remove('bump');void hud.offsetWidth;hud.classList.add('bump');}return;}
   hud.hidden=!questStarted;
   const all=met.size>=VILLAGERS.length;
   hud.classList.toggle('done',all);
@@ -23,7 +24,7 @@ function startGame(resume){
   state='play';gameEl.classList.remove('title');titleEl.classList.add('leaving');
   setTimeout(()=>{if(state!=='title')titleEl.hidden=true;},520);
   updateHud(false);SFX.play('start');
-  if(resume){showToast('note','أهلًا بعودتك إلى عين الوادي',2.4);return;}
+  if(resume){showToast('note',isMon()?'عاد الضباب يلتف حولك':'أهلًا بعودتك إلى عين الوادي',2.4);return;}
   saveGame();
   const desktop=matchMedia('(hover:hover) and (pointer:fine)').matches;
   showToast('hint','تحرّك بالعصا، واقترب من سالم للتحدث معه'+(desktop?'<small>على الحاسوب: الأسهم أو WASD، وزر E للتفاعل</small>':''),6.5);
@@ -50,6 +51,7 @@ function act(){
   else if(target.kind==='fish')startFishing(target.w);
   else if(target.kind==='area')areaAct(target);
   else if(target.kind==='pickup'){takePickup(target.p);talkCooldown=.2;}
+  else if(target.kind==='spring'&&!scene.fort&&monPool()){}
   else if(target.kind==='spring'){const full=curHP()>=stat('hp')&&curMP()>=stat('mp')&&(!P.flags.aisha||allyHP()>=allyStat('hp')&&allyMP()>=allyStat('mp'));P.hp=null;P.mp=null;P.ally={hp:null,mp:null};SFX.play('water');showToast('note',scene.fort?'شربتم من بئر الحصن<small>عادت إليكم الصحة والطاقة</small>':dryVillage()?'بقي في الحوض قليل من الماء…<small>شربتم فعادت إليكم الصحة والطاقة</small>':full?'ماء النافورة بارد وعذب':'شربت من ماء النافورة<small>عادت إليك صحتك وطاقتك كاملتين</small>',2.6);saveGame();talkCooldown=.5;}
 }
 function face(from,to){const dx=to.x-from.x,dy=to.y-from.y;return Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');}
@@ -58,6 +60,7 @@ function remainingLine(left){
   return `بقي ${who} بعد. بعضهم داخل البيوت، فلا تتردد في طرق الأبواب.`;
 }
 function linesFor(n){
+  if(n===SALEM){const l=salemArc();if(l)return l;}
   if(n.linesFn){const l=n.linesFn();if(l)return l;}
   if(n===SIGN)return SIGN_LINES;
   if(n===ALTAR)return P.flags.boss3?['المنصة فارغة الآن. أخذتم الشظية الثالثة.']:['على المنصة تتوهج الشظية الثالثة.','تمتد أيديكما إليها… فتهتز الأرض وتتحرك الجدران!'];
@@ -150,8 +153,8 @@ function giveGift(n){
 function gainXP(n){
   const before=levelOf(P.xp);P.xp+=n;const after=levelOf(P.xp);
   if(after>before){
-    P.hp=null;P.mp=null;P.ally={hp:null,mp:null};SFX.play('levelUp',{d:.9});
-    const learned=SKILLS.filter(s=>s.lv&&s.lv>before&&s.lv<=after).map(s=>s.name);
+    P.hp=null;P.mp=null;P.ally={hp:null,mp:null};SFX.play('levelUp',{d:.9});if(isMon())monSpark((after-before)*3);
+    const learned=isMon()?[]:SKILLS.filter(s=>s.lv&&s.lv>before&&s.lv<=after).map(s=>s.name);
     notify(`ارتفع مستواك إلى ${AR(after)}${learned.length?'<small>تعلّمت: '+learned.join('، ')+'</small>':''}`,3);
     $('menuDot').hidden=false;
   }

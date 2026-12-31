@@ -79,7 +79,7 @@ const festOn=(F,d=dayNow())=>(d+F.off)%FEST_EVERY===0&&(!F.need||!!P.flags[F.nee
 const festOf=(town,d=dayNow())=>FESTS.find(F=>F.town===town&&festOn(F,d))||null;
 const townMarketDay=(town,d=dayNow())=>{const i=townIdx(town);return i>=0&&((d+i)%TM_EVERY===0||!!festOf(town,d));};
 const townMarketOpen=town=>{const h=hourNow();return townMarketDay(town)&&h>=7&&h<(festOf(town)?23:18);};
-const townStallsUp=town=>{const h=hourNow();return townMarketDay(town)&&h>=6.2&&h<(festOf(town)?23.5:18.5);};
+const townStallsUp=town=>{if(!TOWNS.some(T=>T.id===town))return false;const h=hourNow();return townMarketDay(town)&&h>=6.2&&h<(festOf(town)?23.5:18.5);};
 function nextFest(){let best=null;for(const F of FESTS){if(F.need&&!P.flags[F.need])continue;const d=dayNow(),h=hourNow();let k=0;while(!festOn(F,d+k)||(k===0&&h>=23))k++;if(!best||k<best.k)best={F,k};}return best;}
 function calendarLine(){
   const d=dayNow(),today=TOWNS.filter(T=>placeOpen({id:T.id})&&townMarketDay(T.id,d)).map(T=>AREAS[T.id].name);

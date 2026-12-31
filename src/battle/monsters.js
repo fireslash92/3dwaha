@@ -151,7 +151,7 @@ ALLY_SPELLS.push(
   {id:'dawn',name:'فجر جديد',mp:30,lv:35,target:'party',icon:'heart',gen:{heal:5,add:60,revive:true},desc:'يعيد الساقطين ويملأ صحة الفريق.'},
 );
 async function genAbility(id,a,cmd){
-  const g=a.gen,w=mStat(id,'wis');
+  const g=a.gen,w=mStat(id,'wis');if(g.selfHeal||g.shell||g.drain)return monAbility(a,cmd);
   if(g.heal){SFX.play('heal');for(const m of members()){if(!alive(m)){if(!g.revive)continue;setHP(m,mStat(m,'hp')*.3);}const b=mHP(m);setHP(m,b+w*g.heal+g.add);healPop(m,mHP(m)-b);}renderParty();await say(`${a.name} ${g.revive?'يعيد الفريق كله إلى المعركة':'تعيد للفريق صحته'}!`,950);return;}
   if(g.strike){await strike(id,retarget(cmd.target),g.strike,a.name,.12);return;}
   if(g.strikeAll){for(const e of aliveEnemies())await strike(id,e,g.strikeAll,a.name,.05);return;}

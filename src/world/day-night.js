@@ -7,12 +7,13 @@
 const DAY_RATE=4; // game minutes per real second (a full day lasts 6 minutes)
 const hourNow=()=>state==='title'&&GL.ok?16.9:((P.clock??540)%1440)/60;   // the title waits in the golden hour
 function nightAmount(h=hourNow()){
+  if(scene.area&&scene.area.twilight!=null)return scene.area.twilight;   // Ghabash has no sun and no midnight
   if(h>=6&&h<17)return 0;
   if(h>=17&&h<19.5)return (h-17)/2.5;
   if(h>=4.5&&h<6)return 1-(h-4.5)/1.5;
   return 1;
 }
-function duskAmount(h=hourNow()){return h>=16.5&&h<19.5?Math.sin((h-16.5)/3*Math.PI):h>=5&&h<6.5?Math.sin((h-5)/1.5*Math.PI)*.6:0;}
+function duskAmount(h=hourNow()){return scene.area&&scene.area.twilight!=null?0:h>=16.5&&h<19.5?Math.sin((h-16.5)/3*Math.PI):h>=5&&h<6.5?Math.sin((h-5)/1.5*Math.PI)*.6:0;}
 function phaseName(h=hourNow()){return h<5?'الليل':h<6.5?'الفجر':h<11.5?'الصباح':h<14.5?'الظهيرة':h<17?'العصر':h<19.5?'المغرب':'الليل';}
 const isNight=()=>nightAmount()>.6;
 let nightCv=null;

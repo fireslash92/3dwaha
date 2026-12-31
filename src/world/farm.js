@@ -66,6 +66,7 @@ function farmBullResult(won){const F=farm(),a=F&&F.herd.find(q=>q.id===F.champ);
 function farmCamelResult(place){const F=farm(),a=F&&F.herd.find(q=>q.id===F.ride);if(a&&place===1)a.s.spd=Math.min(1.45,a.s.spd+.01);}
 // calves born overnight
 function farmTick(){
+  if(isMon())return;   // the calf waits until he is himself again
   const F=farm();if(!F||!F.births||!F.births.length)return;
   const now=(P.clock??540);for(let i=F.births.length-1;i>=0;i--){const b=F.births[i];if(now<b.ready)continue;F.births.splice(i,1);
     if(herdOf(b.sp).length>=FARM_MAX){notify(`وُلد ${SPECIES[b.sp].name} في المزرعة<small>لكن الحظيرة ممتلئة، فباعه مسلّم بـ${baisa(SPECIES[b.sp].price)}</small>`,3.6);P.money+=SPECIES[b.sp].price;continue;}

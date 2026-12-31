@@ -290,16 +290,16 @@ function areaStatics(sc){
   const A=areaSprites(),L=[],add=(x,y,w,h,draw)=>L.push({y,x,b:[x-w/2,y-h,x+w/2,y+10],draw});
   for(const p of sc.props){
     const B0=BIOMES[sc.biome];
-    if(p.kind==='tree'){const k=B0.tree||'snowpine';add(p.x,p.y,k==='palm'?100:120,k==='palm'?160:110,g=>blit(g,ASPR[k][p.v%3],p.x,p.y));}
+    if(p.kind==='tree'){const k=B0.tree||'snowpine';add(p.x,p.y,k==='palm'?100:120,k==='palm'?160:110,g=>blit(g,(ASPR[k]||ASPR.snowpine)[p.v%3],p.x,p.y));}
     else if(p.kind==='rock'){const k=B0.rock||'snowrock';add(p.x,p.y,56,46,g=>blit(g,ASPR[k][p.v%2],p.x,p.y));}
     else if(p.kind==='bare'){if(B0.bare==='fern')add(p.x,p.y,44,36,g=>blit(g,ASPR.fern[p.v%2],p.x,p.y));else if(B0.bare==='shrub')add(p.x,p.y,40,30,g=>blit(g,ASPR.shrub[p.v%2],p.x,p.y));else if(B0.bare==='reeds')add(p.x,p.y,40,46,g=>blit(g,ASPR.reeds[p.v%2],p.x,p.y));else add(p.x,p.y,60,80,g=>blit(g,ASPR.dead,p.x,p.y));}
     else if(p.kind==='torch')add(p.x,p.y-1,20,40,(g,t)=>{blit(g,ASPR.torch,p.x,p.y-12);const f=.8+.2*Math.sin(t*9+p.x);g.fillStyle=`rgba(255,180,90,${.18*f})`;circ(g,p.x,p.y-44,14);});
-    else if(p.kind==='crystal'){const k=BIOMES[sc.biome].crystal||'crystal';add(p.x,p.y,44,60,g=>blit(g,ASPR[k][p.v%3],p.x,p.y));}
+    else if(p.kind==='crystal'){const k=BIOMES[sc.biome].crystal||'crystal';add(p.x,p.y,44,60,g=>blit(g,(ASPR[k]||ASPR.snowpine)[p.v%3],p.x,p.y));}
   }
   (sc.area.houses||[]).forEach(h=>{const key=sc.id+h.x;if(!A.houses[key])A.houses[key]=makeSprite(view.S,h.w+48,h.wallH+h.roofH+40,24,h.wallH+h.roofH+32,g=>{if(h.arish)drawArish(g,h);else drawHouseStatic(g,h);if(h.snow)snowRoof(g,h);});
     L.push({y:h.base,x:h.x+h.w/2,b:[h.x-30,h.base-h.wallH-h.roofH-40,h.x+h.w+30,h.base+10],draw:g=>blit(g,ASPR.houses[key],h.x,h.base)});});
   (sc.area.lamps||[]).forEach(l=>add(l[0],l[1],24,70,g=>blit(g,SPR.lamp,l[0],l[1])));
-  (sc.area.features||[]).forEach(f=>{
+  (sc.area.features||[]).forEach(f=>{if(f.mon){L.push({y:f.y,x:f.x,b:[f.x-70,f.y-110,f.x+70,f.y+16],draw:(g,t)=>monFeature2D(g,f,t)});return;}
     const spr=f.spr||{post:'post',stairs:'stairs',stairsUp:'stairsUp',observatory:'observatory',heart:'heart',dhow:'dhow',festival:'festival',boat:'dhow',tomb:'tomb',arena:'arena',mine:'mine',cart:'cart',column:'pillar',expo:'expo',cave:'cave',camp:'camp',castle:'castle',pen:'pen'}[f.kind];
     if(spr){const sp=Array.isArray(ASPR[spr])?ASPR[spr][f.v||0]:ASPR[spr];L.push({y:f.kind==='stairs'||f.kind==='stairsUp'?f.y-40:f.y,x:f.x,b:[f.x-100,f.y-200,f.x+100,f.y+20],draw:g=>blit(g,sp,f.x,f.y)});}
     if(f.kind==='waterfall')L.push({y:f.y,x:f.x,b:[f.x-60,f.y-160,f.x+60,f.y+20],draw:(g,t)=>drawWaterfall(g,f,t)});
@@ -336,13 +336,13 @@ function enterArea(id,at,dir){
 function areaTarget(){
   const sc=scene;
   for(const f of sc.area.features||[]){
-    const d=Math.hypot(hero.x-f.x,hero.y-f.y);
+    const d=Math.hypot(hero.x-f.x,hero.y-f.y);if(f.mon){if(f.r&&d<f.r&&(!f.on||f.on()))return {kind:'area',f,x:f.x,y:f.y-20};continue;}
     if((f.kind==='boat'&&d<90)||(f.kind==='festival'&&d<56)||(f.kind==='arena'&&d<70)||(f.kind==='expo'&&d<56)||(f.kind==='cave'&&d<64)||(f.kind==='camp'&&d<80)||(f.kind==='castle'&&d<90)||(f.kind==='pen'&&d<80)||(f.kind==='tomb'&&f.onAct&&d<64)||(f.kind==='post'&&d<42)||(f.kind==='chest'&&d<36&&!P.flags['chest_'+f.id])||((f.kind==='stairs'||f.kind==='stairsUp')&&d<44)||(f.kind==='heart'&&d<60)||(f.kind==='sign'&&d<40))return {kind:'area',f,x:f.x,y:f.y-(f.kind==='post'?40:20)};
   }
   return null;
 }
 function areaAct(tg){
-  const f=tg.f;talkCooldown=.5;
+  const f=tg.f;talkCooldown=.5;if(f.mon){f.onAct();return;}
   if(f.kind==='post'){openWorldMap();return;}
   if(f.kind==='chest'){P.flags['chest_'+f.id]=1;const got=[];for(const [id,n] of f.loot){P.inv[id]=(P.inv[id]||0)+n;got.push(ITEMS[id].name+(n>1?` ×${AR(n)}`:''));}if(f.money){P.money+=f.money;got.push(baisa(f.money));}
     SFX.play('doorOpen');SFX.play('itemGet',{d:.15});showToast('note',`فتحت الصندوق<small>${got.join('، ')}</small>`,3);$('menuDot').hidden=false;saveGame();return;}
@@ -357,7 +357,9 @@ function areaEncOk(){
   return !(sc.area.exits||[]).some(e=>Math.hypot(hero.x-e.x,hero.y-e.y)<120);
 }
 function areaGroup(){
-  const E=scene.enc,pool=isNight()&&E.night&&Math.random()<.45?E.night:E.groups;
+  const E=scene.enc;let pool=isNight()&&E.night&&Math.random()<.45?E.night:E.groups;
+  if(isMon()&&levelOf(P.xp)<3)pool=pool.filter(g=>g.length===1&&ENEMIES[g[0]].lv<3);   // the smallest beast meets them one at a time at first
+  if(!pool.length)pool=E.groups;
   return pool[(Math.random()*pool.length)|0].slice();
 }
 function areaLose(boss){
@@ -365,6 +367,7 @@ function areaLose(boss){
   const town=SCENES[P.lastTown]||SCENES.village,sp=town.area?town.area.inn:{x:576,y:530};
   scene=town;ensureScene(scene);hero.x=sp.x;hero.y=sp.y;hero.dir='down';snapCamera();resetTrail();
   state='play';talkCooldown=.4;fadeEl.classList.remove('on');
+  if(isMon()){notify(`استيقظت في ${town.area.innName}<small>${boss?'خصمك قوي. افتح مهارات جديدة، وقوِّ قريتك وقطيعك، ثم عد إليه':'لُعقت جراحك وأنت نائم، وعادت صحتك كاملة'}</small>`,4);return;}
   notify(`استيقظتم في ${town.area?town.area.innName:'عين الوادي'}<small>${boss?'الخصم قوي. ارفعوا مستواكم وجدّدوا عتادكم، ثم عودوا':'عادت إليكم صحتكم كاملة'}</small>`,4);
 }
 function drawAreaMini(g,sc){

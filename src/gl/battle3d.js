@@ -60,9 +60,9 @@ function glBattleBuild(){
   GL.matSink=sink;
   // the party
   // Nasser is the Blender model when it is in use, the built figure otherwise
-  GLB.rig=typeof rigBattleMake==='function'?rigBattleMake():null;
+  GLB.rig=!isMon()&&typeof rigBattleMake==='function'?rigBattleMake():null;
   GLB.rigA=GLB.rig&&members().includes('aisha')?rigBattleMake('aisha'):null;
-  members().forEach(id=>{if(id==='hero'&&GLB.rig||id==='aisha'&&GLB.rigA)return;const f=id==='hero'?heroFigure():makeFigure(LOOKS.aisha,'','b_aisha');f.yaw=DIR_YAW.left;f.root.scaling.scaleInPlace(1.82);GLB.figs[id]=f;});
+  members().forEach(id=>{if(id==='hero'&&(GLB.rig||isMon())||id==='aisha'&&GLB.rigA)return;const f=id==='hero'?heroFigure():makeFigure(LOOKS.aisha,'','b_aisha');f.yaw=DIR_YAW.left;f.root.scaling.scaleInPlace(1.82);GLB.figs[id]=f;});
 }
 function battleSprite(key,L,Rr,up,dn){
   let sp=GLB.en.get(key);
@@ -143,6 +143,7 @@ function glBattle(t,so,z,fx0,fy0){
     const boss=!!e.d.boss,sp=battleSprite('e'+i+(boss?'b':''),boss?150:90,boss?160:110,boss?230:140,boss?26:16);
     seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,e.x,e.y,SW,g=>drawEnemy(g,e,t));
   });
+  if(isMon()){const me=model('me',{type:P.mon.form,d:ENEMIES[P.mon.form]}),h=B.m.hero,p=mPos('hero');if(me){place(me,p.x,p.y,-1,P.mon.form==='dabling'?1.12:.95,h.actT,h.hitT,null,false);if(curHP()<=0){me.root.rotation.z=1.35;me.root.position.y=10;}else if(h.act==='win')me.root.position.y=Math.abs(Math.sin((time-h.actT)*6))*12*Math.max(0,1-(time-h.actT)/2.5);}}
   const pm=B.pet?model('pet',{type:B.pet.type,d:B.pet.d}):null;
   if(pm){const on=B.pet.hp>0||time-B.m.pet.hitT<.6;if(on)place(pm,B.px,B.py,-1,.85,B.pet.actT,B.m.pet.hitT,null,false);else pm.root.setEnabled(false);}
   else if(B.pet&&(B.pet.hp>0||time-B.m.pet.hitT<.6)){const sp=battleSprite('pet',90,90,130,16);seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,B.px,B.py,SW,g=>drawPetStage(g,t));}

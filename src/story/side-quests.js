@@ -63,6 +63,7 @@ function applyQuest(qa){
   }
 }
 function questMark(n){
+  if(n.mark){const m=n.mark();if(m)return m;}if(isMon())return null;
   if(!chapterDone)return null;
   for(const id in SIDEQ){const q=SIDEQ[id],s=qState(id);
     if(q.giver===n.id&&s===0)return '!';

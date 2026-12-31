@@ -182,7 +182,7 @@ const MON_GLB_KIND={frog:'mon_bullfrog',crab:'mon_mudcrab',insect:'mon_wasp',mus
   beast:(o,e)=>/oryx|curl|antler/.test(o.horns||'')||e.type==='gazelle'?'mon_ibex':MON_CATS.has(e.type)?'mon_leopard':'mon_wolf',   // the horned ones (ibex, gazelle, oryx, the first stag): the painted ibex   // every wolf, hound and big cat; the horned ones keep their own build
   flyer:(o,e)=>o.bat||/bat/.test(e.type)?'mon_bat':'mon_bird'};   // hawks, vultures and owls: the painted eagle   // the wolf without horns or frost spikes; bats, and the other flyers as birds
 // the big cats: the painted leopard (its spots smoothed away on the kinds that have none)
-const MON_CATS=new Set(['leopard','frostleopard','caracal','wildcat','cavelynx','arenalion']);
+const MON_CATS=new Set(['leopard','frostleopard','caracal','wildcat','cavelynx','arenalion','gleopard']);
 const MON_GLOW=new Set(['glow','core']);   // parts that give their own light (the spirits)
 const MON_TINT_DEFAULT={eye:'#e0a830',stalk:'#e6f0e8'};
 // the sculpted ones are painted in their own monster's colours: that monster keeps the picture as it is, its cousins (the frost king, the deep mother...) are turned from it

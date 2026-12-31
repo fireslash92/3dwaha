@@ -163,11 +163,11 @@ function mangroveProto(i){const v=((i%3)+3)%3;return plantOf('mangrove'+v,211+v*
   for(let k=0;k<9;k++){const a=k/9*TAU+R()*.3,r=15+R()*6;P.tube([[Math.cos(a)*2,28,Math.sin(a)*2],[Math.cos(a)*r*.65,22,Math.sin(a)*r*.6],[Math.cos(a)*r,8,Math.sin(a)*r*.85],[Math.cos(a)*r*1.08,-2,Math.sin(a)*r*.92]],[1.7,1.6,1.3,1],5,b,bl);}
   P.tube([[0,22,0],[1,38,0],[0,54,0]],[4.4,3.6,2.2],7,b,bl,.1);
   [[-21,58,3,17],[21,60,2,17],[0,66,-15,17],[1,64,15,17],[-9,80,-2,16],[13,79,-5,14]].forEach(([x,y,z,r])=>{P.tube([[0,40,0],[x*.8,y-3,z*.8]],[2,.8],5,b,bl);P.clump(x,y,z,r*1.1,r*.8,r,12,r*1.5,['small','broadB'],pal,[0,66,0],[36,24,30]);});});}
-function deadProto(){return plantOf('dead',251,(P,R)=>{const b='#4a382c',bl='#7d6654';
+function deadProto(dry){return plantOf(dry?'deaddry':'dead',251,(P,R)=>{const b='#4a382c',bl='#7d6654';
   P.tube([[0,-2,0],[0,5,0],[2,20,0],[0,34,1]],[6,3.6,2.8,2.2],7,b,bl,.14);
   [[-16,58,2],[18,60,-3],[4,66,-8],[-5,54,10],[24,44,4],[-24,42,-3]].forEach(([x,y,z],k)=>{const s=[k%2?1:0,20+k*2.4,0],m=[x*.55,(s[1]+y)*.52,z*.6];P.tube([s,m,[x,y,z]],[2.2,1.4,.35],5,b,bl);
     for(let j=0;j<3;j++){const q=v3m(m,[x,y,z],.2+j*.3);P.tube([q,[q[0]+(R()-.5)*18,q[1]+7+R()*8,q[2]+(R()-.5)*14]],[.8,.2],4,b,bl);}
-    P.core(m[0],m[1]+1.8,m[2],5.5,1.6,3.4,'#e9f1f6');});});}
+    if(!dry)P.core(m[0],m[1]+1.8,m[2],5.5,1.6,3.4,'#e9f1f6');});});}
 const BLOOMS=['#e23d86','#f2f0ea','#e8622c','#c23fd0','#f0b52e'];
 function bushProto(v){const k=((v%5)+5)%5;return plantOf('bush'+k,281+k*5,(P,R)=>{const pal=k%2?['#24502a','#46803a','#8ab552']:['#2c5524','#558a34','#a2c258'];
   [[-9,8,2,11],[9,8,1,11],[0,14,0,12],[0,8,-8,10]].forEach(([x,y,z,r])=>P.clump(x,y,z,r,r*.85,r*.95,10,r*1.5,['small'],pal,[0,8,0],[18,12,14]));

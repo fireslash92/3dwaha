@@ -156,7 +156,7 @@ const canSpeak=w=>w!=='aisha'||!!P.flags.aisha;
 function stageTalk(n,ls){
   const L=[];talkAsked=[];
   // an ordinary chat opens with a remark about the day; never over a quest, a story beat or a shopkeeper's counter
-  const calm=n.look&&!n.portrait&&n.talked>1&&n.talked%2===0&&!n.shop&&!(questAct&&questAct.n===n)&&(ls===n.repeat||ls.length<=2);
+  const calm=n.look&&!n.look.mon&&!isMon()&&!n.portrait&&n.talked>1&&n.talked%2===0&&!n.shop&&!(questAct&&questAct.n===n)&&(ls===n.repeat||ls.length<=2);
   if(calm)L.push({n,t:remarkFor(n)});
   for(const l of ls){L.push({n,t:l});if(!n.portrait&&n.id!=='aisha'||ls===AISHA_JOIN)for(const [w,t] of REPLIES[l]||[])if(canSpeak(w)||ls===AISHA_JOIN)L.push({n:TALKERS[w],t});}
   return talkShow=L;
@@ -173,7 +173,7 @@ function showSpeaker(n,text){
   // the picture follows the speaker's mood from line to line (src/gl/portraits.js); null: it comes in a moment, on an empty ground
   const live=portraitAsk(n,text||'');if(live===null&&speakerShown!==n)portraitGround();
   if(speakerShown===n&&page)return;speakerShown=n;dlgName.textContent=n.name;dlg.classList.toggle('ours',n===TALKERS.hero||n===TALKERS.aisha&&talkNpc!==n);
-  if(live===false)drawPortrait(n.face?{portrait:n.face}:n);
+  if(live===false)drawPortrait(n.face&&!monFace(n)?{portrait:n.face}:n);
 }
 function renderTopics(){
   const box=$('dlgAsk'),last=page===talkShow.length-1,T=last&&talkNpc?topicsFor(talkNpc).slice(0,3):[];box.hidden=!T.length;dlg.classList.toggle('asking',!!T.length);box.replaceChildren();

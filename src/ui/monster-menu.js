@@ -1,0 +1,134 @@
+// قوائم الوحش: تحل محل قوائم ناصر كلها من الفصل العاشر — الهيئة، والشجرة، والقرية، والقطيع، والزاد، والرحلة، والموسوعة
+'use strict';
+
+const MON_TABS=[
+  {id:'form',name:'الهيئة',ic:'<path d="M5 4c1 3 2 4 3 5M19 4c-1 3-2 4-3 5"/><path d="M12 7c-5 0-7 4-7 7 0 4 3 7 7 7s7-3 7-7c0-3-2-7-7-7z"/><path d="M9 13h.01M15 13h.01M10 17h4"/>'},
+  {id:'tree',name:'الشجرة',ic:'<circle cx="12" cy="4" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><path d="M11 6 7 10M13 6l4 4M7 14l4 4M17 14l-4 4"/>'},
+  {id:'town',name:'القرية',ic:'<path d="M3 20c0-7 4-11 9-11s9 4 9 11z"/><path d="M9 20c0-3 1-5 3-5s3 2 3 5"/><path d="M12 3v3"/>'},
+  {id:'pack',name:'القطيع',ic:'<circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="7" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M12 12c-4 0-6 3-6 5s2 3 6 3 6-1 6-3-2-5-6-5z"/>'},
+  {id:'mbag',name:'الزاد',ic:'<path d="M8 4h8l-2 4h-4z"/><path d="M10 8c-5 2-6 6-6 8 0 3 3 5 8 5s8-2 8-5c0-2-1-6-6-8"/>'},
+  {id:'journey',name:'الرحلة',ic:'<path d="M5 20c4-2 1-6 5-8s4-6 9-8"/><circle cx="5" cy="20" r="1.6"/><path d="m16 3 4 1-1 4"/>'},
+  {id:'wild',name:'وحوش الغبش',ic:'<path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3"/><path d="M20 4v14h-6"/>'},
+  {id:'settings',name:'الإعدادات',ic:TABS.find(t=>t.id==='settings').ic}];
+let treeSel=null,monMsg='';
+const resName=r=>(MON_RES.find(q=>q[0]===r)||['',ITEMS[r].name])[1];
+const costChips=c=>Object.keys(c).map(r=>`<span class="chip ${(P.inv[r]||0)>=c[r]?'up':'down'}">${resName(r)} ${AR(P.inv[r]||0)} / ${AR(c[r])}</span>`).join('');
+const sparkChip=n=>`<span class="chip ${P.mon.sparks>=n?'up':'down'}">${AR(n)} شرارة</span>`;
+const note=()=>monMsg?`<p class="quest" role="status" style="padding:8px 12px">${monMsg}</p>`:'';
+const resBar=()=>`<div class="resbar">${MON_RES.map(([r,n])=>`<span>${icon(ITEMS[r].icon,ITEMS[r].col)}<b>${AR(P.inv[r]||0)}</b><small>${n}</small></span>`).join('')}</div>`;
+const monPicTag=(type,cls='')=>`<img class="mpic ${cls}" data-mpic="${type}" src="${monPic(type)}" alt="">`;
+
+/* ---------- the shape he wears, and the shapes ahead ---------- */
+function tabForm(){
+  const f=FORMS[P.mon.form],ks=['hp','mp','atk','def','agi','wis','luk'],best={hp:60,mp:30,atk:20,def:16,agi:14,wis:14,luk:12},g=1+(levelOf(P.xp)-1)/10;
+  const col=path=>[2,3,4,5].map(t=>FORM_ORDER.map(id=>FORMS[id]).find(q=>q.path===path&&q.tier===t)).map(q=>{
+    const st=formState(q.id),hid=st.s==='later';
+    return `<button type="button" class="fcard ${st.s}" data-form="${q.id}"${st.s==='ready'||st.s==='own'?'':' aria-disabled="true"'}>${monPicTag(q.id,hid?'dark':'')}<b>${hid?'؟؟؟':q.name}</b><small>${st.s==='now'?'هيئتك الآن':st.s==='own'?'البس هذه الهيئة':st.s==='ready'?`تطوّر بـ${AR(st.cost)} شرارة`:st.why}</small></button>`;}).join('');
+  return `${note()}<div class="formtop">${monPicTag(f.id,'big')}<div class="grow"><h3>${f.name} <span class="chip">الدرجة ${AR(f.tier)} من ٥</span></h3><p>${f.desc}</p>
+    <div class="mstats">${ks.map(k=>`<span><small>${STAT_NAMES[k]}</small><i><b style="width:${Math.min(100,monStat(k)/(best[k]*g)*100)}%"></b></i><em>${AR(monStat(k))}</em></span>`).join('')}</div></div></div>
+  <h3>سلّم التطوّر</h3><p class="muted">ثلاثة مسارات تبدأ من الضُّبيب. كل هيئة تفتحها تبقى لك، وتبدّل بينها متى شئت.</p>
+  <div class="paths">${Object.keys(PATHS).map(p=>`<section style="--pc:${PATHS[p].col}"><h4>${PATHS[p].name}</h4><p class="muted">${PATHS[p].note}</p>${col(p)}</section>`).join('')}</div>
+  ${P.mon.form==='dabling'?'':`<div class="actions" style="margin-top:10px"><button type="button" class="btn ghost" data-form="dabling">العودة إلى هيئة الضُّبيب</button></div>`}`;
+}
+
+/* ---------- the tree: drawn as a real tree of light, one touch to read a node, one to open it ---------- */
+function tabTree(){
+  const CX=x=>40+x*54,CY=y=>420-y*88,s=treeSel&&nodeOf(treeSel)||TREE.find(n=>nodeState(n)==='open')||TREE[0],st=nodeState(s);treeSel=s.id;
+  let lines='',dots='';
+  for(const n of TREE)for(const r of n.req||[]){const q=nodeOf(r),on=P.mon.nodes[r],own=P.mon.nodes[n.id];
+    lines+=`<path d="M${CX(q.x)} ${CY(q.y)}C${CX(q.x)} ${CY(q.y)-44} ${CX(n.x)} ${CY(n.y)+44} ${CX(n.x)} ${CY(n.y)}" stroke="${TREE_BR[n.br][1]}" class="${own?'own':on?'open':''}"/>`;}
+  for(const n of TREE){const k=nodeState(n),c=TREE_BR[n.br][1],can=k==='open'&&P.mon.sparks>=n.cost;
+    dots+=`<g class="node ${k}${can?' can':''}${n.id===s.id?' sel':''}" data-node="${n.id}" role="button" tabindex="0" aria-label="${n.name}، ${k==='own'?'مفتوحة':AR(n.cost)+' شرارة'}" style="--c:${c}" transform="translate(${CX(n.x)} ${CY(n.y)})"><circle r="26" class="hit"/><circle r="19" class="disc"/><svg x="-11" y="-11" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">${ICONS[n.icon]||ICONS.empty}</svg>${k==='own'?'':`<text y="32">${AR(n.cost)}</text>`}</g>`;}
+  const names=[['fang',0.9],['rock',2],['core',3],['pack',4],['wing',5.2]].map(([b,x])=>`<text x="${CX(x)}" y="474" class="br" fill="${TREE_BR[b][1]}">${TREE_BR[b][0]}</text>`).join('');
+  const own=TREE.filter(n=>P.mon.nodes[n.id]).length;
+  return `<div class="treebox"><svg class="tree" viewBox="0 0 404 484" role="group" aria-label="شجرة المهارات"><path class="trunk" d="M202 484C196 430 206 380 202 300S198 120 202 40"/>${lines}${dots}${names}</svg>
+  <aside class="treeinfo"><p class="big"><b>${AR(P.mon.sparks)}</b> شرارة</p><p class="muted">فتحت ${AR(own)} من ${AR(TREE.length)}</p>
+    <div class="quest"><h4 style="margin-top:0">${s.name} <span class="chip">${TREE_BR[s.br][0]}</span></h4><p>${s.desc}</p>${s.ab?`<p class="muted">تكلّف ${AR(s.ab.mp)} طاقة في المعركة.</p>`:''}
+    ${st==='own'?'<span class="chip up">مفتوحة</span>':st==='shut'?`<p class="muted">افتح قبلها: ${s.req.filter(r=>!P.mon.nodes[r]).map(r=>nodeOf(r).name).join('، ')}</p>`:`<button type="button" class="btn" data-buy="${s.id}"${P.mon.sparks<s.cost?' disabled':''}>افتح بـ${AR(s.cost)} شرارة</button>`}</div>
+    <p class="muted">الشرر يأتي من كل وحش تهزمه، ومن الجمرات المضيئة في الطريق (تعود كل يوم)، وثلاث شرارات مع كل مستوى${townLv('shrine')?'، ومن حجر الشرر في القرية':''}.</p></aside></div>`;
+}
+
+/* ---------- the village ---------- */
+function tabTown(){
+  if(!P.flags.m_town)return '<h3>القرية</h3><p class="muted">تسمع أصواتًا خافتة من الشرق. لم تصل إلى أي قرية بعد.</p>';
+  const sum=TOWN.reduce((a,b)=>a+townLv(b.id),0);
+  return `<h3>قرية المنسيّين <span class="chip">${sum<3?'أطلال':sum<8?'قرية صغيرة':sum<15?'قرية عامرة':sum<26?'بلدة':'مدينة الوحوش'}</span></h3>${note()}${resBar()}
+  <div class="skills tgrid">${TOWN.map(b=>{const l=townLv(b.id),st=townState(b.id),c=l<TOWN_MAX?townCost(b.id):{};
+    return `<div class="skill bld${l?'':' none'}" style="--c:${b.col}">${icon(b.icon,b.col)}<div class="grow"><b>${b.name}</b> <span class="pips" aria-label="الدرجة ${AR(l)} من ٥">${[1,2,3,4,5].map(i=>`<i class="${i<=l?'on':''}"></i>`).join('')}</span>
+      <p class="muted">${l?'الآن: '+b.eff(l):b.eff(0)}</p>${st.s==='max'?'<span class="chip up">اكتمل</span>':`${l?`<p class="muted">بعدها: ${b.eff(l+1)}</p>`:''}<div class="chips">${costChips(c)}</div>
+      <button type="button" class="btn" data-build="${b.id}"${st.s==='ok'?'':' disabled'}>${st.s==='ok'?(l?'ارفع الدرجة':'ابنِ'):st.why}</button>`}</div></div>`;}).join('')}</div>
+  <p class="muted" style="margin-top:10px">المواد من الوحوش التي تهزمها، ومن أكوام الطحلب والعظم والحصى في الطريق.</p>`;
+}
+
+/* ---------- the pack ---------- */
+function tabPack(){
+  const ps=P.pets||[],ring=townLv('ring'),cap=townTrainCap(ring);
+  return `<h3>القطيع <span class="chip">${AR(ps.length)} من ${AR(packCap())}</span></h3>${note()}<p class="muted">أضعف وحشًا في المعركة ثم اختر «نداء» لينضم إليك. واحد منهم يقاتل معك، والبقية يحرسون القرية.</p>${resBar()}
+  ${ps.length?`<div class="skills">${ps.map((p,i)=>{const s=petStats(p),on=P.petActive===i,tc=trainCost(p),r=(p.rank||0)+1,rc=rankCost(p);
+    return `<div class="skill pk${on?' on':''}">${monPicTag(p.type)}<div class="grow"><b>${p.name||ENEMIES[p.type].name}</b> ${p.rank?`<span class="chip up">${PACK_RANK[p.rank]}</span>`:''}
+      <div class="meta"><span class="chip">المستوى ${AR(p.lv)}</span><span class="chip">الصحة ${AR(p.hp==null?s.hp:p.hp)} / ${AR(s.hp)}</span><span class="chip">الهجوم ${AR(s.atk)}</span><span class="chip">الدفاع ${AR(s.def)}</span></div>
+      <div class="actions"><button type="button" class="btn${on?'':' ghost'}" data-pk="${i}">${on?'معك الآن':'خذه معك'}</button>
+      ${ring?`<button type="button" class="btn" data-train="${i}"${p.lv<cap&&hasRes(tc)?'':' disabled'}>${p.lv>=cap?'بلغ سقف الساحة':`درّبه (${AR(tc.shroom)} فطر)`}</button>`:''}
+      ${ring>1&&r<=4?`<button type="button" class="btn" data-rank="${i}"${ring>r&&hasRes(rc)&&P.mon.sparks>=5*r?'':' disabled'}>${ring>r?'رقِّه':'الرتبة التالية بساحة أكبر'}</button>`:''}
+      ${p.name?'':`<button type="button" class="btn ghost" data-free="${i}">${packFree===i?'تأكيد: أطلقه':'أطلقه'}</button>`}</div>
+      ${ring>r&&r<=4?`<div class="chips">الترقية: ${costChips(rc)}${sparkChip(5*r)}</div>`:''}</div></div>`;}).join('')}</div>`:'<p class="muted">لا أحد معك بعد.</p>'}
+  ${ring?'':'<p class="muted" style="margin-top:8px">ابنِ ساحة التدريب في القرية لتقوّي القطيع.</p>'}`;
+}
+let packFree=null;
+
+/* ---------- food, the road so far, and the book of this world ---------- */
+function tabMbag(){
+  const ids=Object.keys(P.inv).filter(id=>P.inv[id]>0&&ITEMS[id]),row=(id,x)=>`<div class="row">${icon(ITEMS[id].icon,ITEMS[id].col)}<span class="grow"><span class="val">${ITEMS[id].name}${P.inv[id]>1?' ×'+AR(P.inv[id]):''}</span><span class="lbl">${ITEMS[id].desc}</span></span>${x||''}</div>`;
+  const use=ids.filter(id=>ITEMS[id].use),key=ids.filter(id=>ITEMS[id].key),mats=ids.filter(id=>ITEMS[id].mat),none='<p class="muted">لا شيء بعد.</p>';
+  return `<h3>الزاد</h3>${bagMsg?`<p class="quest" role="status" style="padding:8px 12px">${bagMsg}</p>`:''}<div class="list">${use.map(id=>row(id,`<button type="button" class="btn" data-use="${id}">كُلْه</button>`)).join('')||none}</div>
+  <h4>ورشة العظم</h4>${townLv('craft')?`<div class="list">${MON_CRAFT.map(([id,n,c])=>`<div class="row">${icon(ITEMS[id].icon,ITEMS[id].col)}<span class="grow"><span class="val">${ITEMS[id].name}</span><span class="chips">${costChips(c)}</span></span><button type="button" class="btn" data-craft="${id}"${hasRes(c)?'':' disabled'}>اصنع</button></div>`).join('')}</div>`:'<p class="muted">ابنِ الورشة في القرية لتصنع الزاد بنفسك.</p>'}
+  <h4>المواد</h4><div class="list">${mats.map(id=>row(id)).join('')||none}</div>
+  ${key.length?`<h4>ما استرددته</h4><div class="list">${key.map(id=>row(id)).join('')}</div>`:''}`;
+}
+function tabJourney(){
+  const Q=monQuest(),back=MON_ARC.map(([n,t,got],i)=>{const done=i===0&&P.flags.c10boss,now=i===0&&!done;return `<li class="${done?'done':''}"><i>${done?'✓':''}</i><span class="grow"><b>${done||now?t:'؟؟؟'}</b><br><span class="muted">الفصل ${n}${done||now?` · ${done?'عاد إليك':'تبحث عن'}: ${got}`:''}</span></span></li>`;}).join('');
+  return `<h3>الفصل العاشر: الضُّبيب</h3><div class="quest${P.flags.c10boss?' done':''}"><ul class="check one">${Q.map(([ok,t])=>`<li class="${ok?'done':''}"><i>${ok?'✓':''}</i><span class="grow"><b>${t}</b></span></li>`).join('')}</ul></div>
+  <h3>الطريق إلى وجهك</h3><p class="muted">عشرة فصول، وفي كل فصل يعود إليك شيء مما فقدته.</p><ul class="check">${back}</ul>`;
+}
+function tabWild(){
+  const seen=MON_WILD.filter(k=>P.kills[k]).length;
+  return `<h3>وحوش الغبش <span class="chip">${AR(seen)} من ${AR(MON_WILD.length)}</span></h3><div class="skills">${MON_WILD.map(k=>{const d=ENEMIES[k],n=P.kills[k]||0,lore=(P.lore||{})[k]||{};
+    if(!n)return `<div class="skill locked">${monPicTag(k,'dark')}<div class="grow"><b>؟؟؟</b><p class="muted" style="margin:0">لم تهزمه بعد.</p></div></div>`;
+    const weak=d.weak&&lore[d.weak]?`<span class="chip up">ضعيف أمام ${EL_NAMES[d.weak]}</span>`:'',res=d.resist&&lore[d.resist]?`<span class="chip down">يقاوم ${EL_NAMES[d.resist]}</span>`:'';
+    return `<div class="skill">${monPicTag(k)}<div class="grow"><b>${d.name}</b>${d.boss?' <span class="chip">زعيم</span>':''}<div class="meta"><span class="chip">المستوى ${AR(d.lv)}</span><span class="chip">الصحة ${AR(d.hp)}</span><span class="chip">الشرر ${AR(d.sparks)}</span><span class="chip">هزمته ${AR(n)}</span></div><div class="meta">${weak}${res}${d.drop?`<span class="chip">يترك ${ITEMS[d.drop[0]].name}</span>`:''}</div></div></div>`;}).join('')}</div>`;
+}
+const MON_TAB_FN={form:tabForm,tree:tabTree,town:tabTown,pack:tabPack,mbag:tabMbag,journey:tabJourney,wild:tabWild,settings:()=>tabSettings()+monSettings()};
+
+/* ---------- the head of the menu ---------- */
+function monHead(){
+  const l=levelOf(P.xp),f=FORMS[P.mon.form];
+  $('heroLvl').textContent=`المستوى ${AR(l)}`;$('heroTitle').textContent=P.flags.c10boss?f.name:'بلا اسم';
+  $('heroMoney').innerHTML=`<span class="sparks">${icon('gem','#bfa8ff')}<b>${AR(P.mon.sparks)}</b> شرارة</span>`;
+  const c=$('heroFace'),x=c.getContext('2d'),im=new Image();x.setTransform(1,0,0,1,0,0);
+  const bg=x.createRadialGradient(40,34,4,54,54,70);bg.addColorStop(0,'#6a5a9a');bg.addColorStop(1,'#241c3e');x.fillStyle=bg;x.fillRect(0,0,108,108);
+  im.onload=()=>{if(isMon())x.drawImage(im,2,8,104,104*im.height/im.width);};im.src=monPic(P.mon.form);
+}
+/* ---------- what the buttons do ---------- */
+menuEl.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.node){e.preventDefault();treeSel=e.target.dataset.node;SFX.play('tap');renderMenu();}});
+menuEl.addEventListener('click',e=>{
+  if(state!=='menu')return;const nd=e.target.closest('[data-node]');if(nd){SFX.play('tap');treeSel=nd.dataset.node;renderMenu();return;}
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset,ok=(v,snd,msg)=>{SFX.play(v?snd:'error');monMsg=v&&msg||'';renderMenu();};
+  if(d.arc){monArcButton(d.arc);return;}
+  if(!isMon())return;if(d.tab)monMsg='';if(d.free==null)packFree=null;
+  if(d.form){const st=formState(d.form);if(st.s==='ready'||st.s==='own')morph(d.form);else SFX.play(st.s==='now'?'tap':'error');return;}
+  if(d.buy)return ok(buyNode(d.buy),'levelUp');
+  if(d.build){const l=townLv(d.build);return ok(buildTown(d.build),'confirm',`${townOf(d.build).name}: ${l?'ارتفعت الدرجة إلى '+AR(l+1):'اكتمل البناء'}.`);}
+  if(d.pk!=null){P.petActive=P.petActive===+d.pk?null:+d.pk;return ok(true,'equip');}
+  if(d.train!=null)return ok(trainPack(+d.train),'confirm');
+  if(d.rank!=null)return ok(rankPack(+d.rank),'levelUp');
+  if(d.free!=null){const i=+d.free;if(packFree!==i){packFree=i;return ok(true,'tap');}const was=P.petActive;P.pets.splice(i,1);P.petActive=was===i?null:was>i?was-1:was;packFree=null;return ok(true,'unequip','عاد إلى الغبش حرًّا.');}
+  if(d.craft){const r=MON_CRAFT.find(q=>q[0]===d.craft);if(!hasRes(r[2]))return ok(false);payRes(r[2]);P.inv[r[0]]=(P.inv[r[0]]||0)+r[1];bagMsg=`صنعت ${ITEMS[r[0]].name}.`;saveGame();return ok(true,'confirm');}
+});
+
+/* ---------- battle buttons ---------- */
+function monCmds(items){
+  const full=(P.gauge||0)>=100,sk=ABILITIES.filter(a=>a.mon&&abilityOpen(a)).length;
+  return `<button type="button" data-c="attack">انقضاض</button><button type="button" data-c="skills"${sk?'':' disabled'}>قدرات</button><button type="button" data-c="tame"${B.boss||B.arena?' disabled':''}>نداء</button><button type="button" data-c="defend">تكوّر</button>
+    <button type="button" data-c="items"${items?'':' disabled'}>زاد</button><button type="button" data-c="flee"${B.boss||B.arena?' disabled':''}>فرار</button>
+    <button type="button" class="special" data-c="special"${full?'':' disabled'} style="grid-column:span 2">غضبة<small>${full?'غضبة الوحش':'الغضب '+AR(Math.floor(P.gauge||0))+'٪'}</small></button>`;
+}

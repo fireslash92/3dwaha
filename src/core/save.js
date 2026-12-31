@@ -32,10 +32,10 @@ function applySave(d){
   questStarted=!!d.quest;chapterDone=!!d.chapter;if(questStarted)SALEM.talked=Math.max(SALEM.talked,1);
   scene=SCENES[d.scene]||SCENES.village;ensureScene(scene);
   if(typeof d.x==='number'){const p=resolve(d.x,d.y,HERO_R,scene.colliders,scene.W,scene.H);hero.x=p.x;hero.y=p.y;hero.dir=d.dir||'down';}
-  syncAisha();snapCamera();resetTrail();updateHud(false);
+  monSkin();syncAisha();snapCamera();resetTrail();updateHud(false);
 }
 function resetWorld(){
-  P=freshProgress();met.clear();questStarted=false;chapterDone=false;doorHintShown=false;toastQ.length=0;
+  P=freshProgress();monSkin();met.clear();questStarted=false;chapterDone=false;doorHintShown=false;toastQ.length=0;
   NPCS.forEach(n=>{n.x=n.home.x;n.y=n.home.y;n.dir=n.home.dir;n.scene=n.home.scene;n.talked=0;n.target=null;n.moving=false;n.slotKey=null;n.route=null;});lifeReady=false;
   scene=SCENES.village;ensureScene(scene);hero.x=MAP.heroSpawn.x;hero.y=MAP.heroSpawn.y;hero.dir='up';
   store(SAVE_KEY,null);savedData=null;updateHud(false);$('menuDot').hidden=true;

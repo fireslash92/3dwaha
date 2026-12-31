@@ -181,10 +181,12 @@ function glPeople(dt,t){
   W3.hero.root.setEnabled(show);
   const tn=state==='dialog'&&talkNpc&&talkNpc.look?talkNpc:null;
   poseFigure(W3.hero,hero.x,hero.y,hero.dir,hero.moving,hero.phase,dt,t,0,tn?{look:tn}:null);
-  {const rigOn=show&&typeof rigHero==='function'&&rigHero(dt,t,false,tn);if(rigOn)W3.hero.root.setEnabled(false);}
+  if(isMon()){W3.hero.root.setEnabled(false);if(RIG.inst&&!RIG.inst.root.isDisposed())RIG.inst.root.setEnabled(false);}   // he walks as a beast: src/gl/monster3d.js
+  else{const rigOn=show&&typeof rigHero==='function'&&rigHero(dt,t,false,tn);if(rigOn)W3.hero.root.setEnabled(false);}
+  if(isMon()||MW.sc&&MW.m.size||inGhabash())monWorld(dt,t,show,tn);
   const seen=new Set(),rigSeen=new Set();
   for(const n of NPCS){
-    if(n.scene!==scene.id||!n.look)continue;
+    if(n.scene!==scene.id||!n.look||n.look.mon)continue;
     const near=!n.moving&&state!=='title'&&Math.hypot(hero.x-n.x,hero.y-n.y)<95;
     // those who have a Blender model stand in it
     if(tn&&n!==tn&&n!==SPEAK.n&&cineBlocks(n.x,n.y)){const f0=W3.people.get(n.id);if(f0)f0.root.setEnabled(false);continue;}

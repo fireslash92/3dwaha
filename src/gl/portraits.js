@@ -7,7 +7,7 @@ const portFig=n=>n===TALKERS.hero?RIG.inst:sameOne(n,TALKERS.aisha)&&RIG.slots.f
 const portKey=(n,I,mood)=>n.id+'/'+I.key+'/'+(I.look0?JSON.stringify(I.look0):'')+'/'+mood;
 // asked by showSpeaker: true when the picture is here or on its way; false leaves the drawn one (old look, stones, springs)
 function portraitAsk(n,text){
-  PORT.want=null;if(!GL.ok||!n||n.portrait||!n.look&&n!==TALKERS.hero)return false;
+  PORT.want=null;if(n&&monFace(n))return false;if(!GL.ok||!n||n.portrait||!n.look&&n!==TALKERS.hero)return false;
   // someone whose model is still loading is waited for
   const I=portFig(n),here=I&&!I.root.isDisposed(),key=here?I.key:rigHas('nasser')&&n.look&&rigModelFor(n.look);if(here?!I.fx:!key||!rigHas(key)||!FACES[key])return false;
   const mood=moodOf(text),old=here&&PORT.seen.get(portKey(n,I,mood));if(old){portPut(old);return true;}

@@ -7,16 +7,16 @@
    ========================================================= */
 const PET_MAX=8;
 const tameable=e=>!!e.d.art&&e.d.art!=='warrior'&&!e.d.boss;
-function petLevel(p){return clamp(Math.max(ENEMIES[p.type].lv,levelOf(P.xp)-2),1,MAX_LEVEL);}
+function petLevel(p){return isMon()?p.lv:clamp(Math.max(ENEMIES[p.type].lv,levelOf(P.xp)-2),1,MAX_LEVEL);}
 function petStats(p){
-  const d=ENEMIES[p.type],L=petLevel(p),R=ROLES[d.role||'brute'],gk=1+.06*(p.gen||0);
+  const d=ENEMIES[p.type],L=petLevel(p),R=ROLES[d.role||'brute'],gk=(1+.06*(p.gen||0))*(1+.12*(p.rank||0));
   return {hp:Math.round((16+6*L)*R.hp*(1+L/60)*.8*gk),atk:Math.round((3+1.45*L)*R.atk*.95*gk),def:Math.round((1+1.15*L)*R.def*.9*gk),mag:Math.round((4+1.15*L)*R.mag*gk),agi:Math.round((5+.45*L)*R.agi),wis:Math.round((4+1.15*L)*R.mag*.6),luk:3,mp:0};
 }
 const activePet=()=>P.pets&&P.pets[P.petActive]||null;
 function setupPet(){ // called when a battle begins
   const p=activePet();if(!p||p.hp===0)return null;
   const s=petStats(p),hp=p.hp==null?s.hp:Math.min(p.hp,s.hp);
-  NAMES.pet=ENEMIES[p.type].name;
+  NAMES.pet=p.name||ENEMIES[p.type].name;
   return {ref:p,type:p.type,d:ENEMIES[p.type],s,hp,ph:Math.random()*TAU,hitT:-9,actT:-9};
 }
 function petSaveBack(){if(B&&B.pet){B.pet.ref.hp=B.pet.hp>=B.pet.s.hp?null:Math.max(0,B.pet.hp);}}
@@ -26,10 +26,11 @@ async function petAction(){
   const e=es.slice().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0],d=pt.d,special=Math.random()<d.move[1],mag=d.ai==='magic'||d.ai==='sleep';
   pt.actT=time;SFX.play(mag?'eMagic':'swing');await wait(260);
   let dmg=mag?rollDmg((pt.s.mag*1.5-eDef(e)*.3)*(special?1.3:1)):rollDmg((pt.s.atk*1.9-eDef(e))*(special?d.move[2]:1));
-  if(e.veil>0)dmg=Math.ceil(dmg/2);
+  if(e.veil>0)dmg=Math.ceil(dmg/2);if(hasNode('p1'))dmg=Math.round(dmg*1.2);
   SFX.play('hit');e.hp-=dmg;e.hitT=time;fx(mag?'orb':'slash',e.x,eMid(e),mag?{tx:e.x,ty:eMid(e)}:{});popup(e.x,eTop(e),AR(dmg),'#ffe1a8');
   if(d.ai==='drain'){const h=Math.ceil(dmg*.35);pt.hp=Math.min(pt.s.hp,pt.hp+h);}
   await say(`${NAMES.pet} ${special?'يستخدم '+d.move[0]+' على':'يهاجم'} ${e.name} — ${AR(dmg)} ضررًا.`,800);
+  if(isMon())await monPetHit(dmg);
   await killCheck(e);
 }
 async function tameAction(e){

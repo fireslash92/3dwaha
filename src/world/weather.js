@@ -56,7 +56,7 @@ function weatherTick(dt){
   wxNotices(T);
 }
 function wxNotices(T){
-  if(state!=='play')return;
+  if(state!=='play'||isMon())return;
   const day=Math.floor((P.clock??540)/1440),say=(kind,html)=>{const key=kind+day;if(WX.told[key])return;WX.told[key]=1;notify(html,3.6);};
   if(T.rain>.1&&!scene.interior)say('rain','بدأ المطر يهطل<small>أهل القرية يحتمون في بيوتهم، وسحر النار أضعف تحت المطر</small>');
   if(T.sand>.15)say('sand','عاصفة رملية!<small>المشي أبطأ، وسحر الرمل أقوى في المعارك</small>');

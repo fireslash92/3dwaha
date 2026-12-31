@@ -131,7 +131,7 @@ function thickCut(spr,x,y,depth,slices){
 }
 const PR_BIG={observatory:[70,6],festival:[40,5],expo:[40,5],tomb:[60,6],arena:[70,6],mine:[50,5],cave:[50,5],camp:[50,5],castle:[90,7],pen:[30,4],dhow:[40,5],boat:[40,5]};
 function areaFeature3D(sc,f,geo){
-  const k=f.kind;
+  const k=f.kind;if(f.mon){monFeature3D(sc,f,geo);return true;}
   if(k==='chest'){chest3D(f);return true;}
   if(k==='post'){post3D(geo,f);return true;}
   if(k==='stairs'||k==='stairsUp'){stairs3D(geo,f,k==='stairsUp');return true;}

@@ -55,9 +55,10 @@ const chipsOf=st=>st?Object.keys(st).map(k=>`<span class="chip">${STAT_NAMES[k]}
 const TITLES=['مسافر غريب','ضيف القرية','صديق الوادي','ابن عين الوادي','حارس الطريق','محارب الغابة','فارس الوادي','حامي النبع','سيف عين الوادي','أسطورة الوادي'];
 let menuTab='status',eqSel=null,confirmNew=false,bagMsg='',saveMsg='',soundMsg='';
 
+const menuTabs_=()=>isMon()?MON_TABS:TABS;   // a beast has menus of its own
 function openMenu(tab){
   if(state!=='play')return;
-  state='menu';resetInput();if(tab)menuTab=tab;eqSel=null;confirmNew=false;bagMsg='';saveMsg='';
+  state='menu';resetInput();if(tab)menuTab=tab;if(!menuTabs_().some(t=>t.id===menuTab))menuTab=menuTabs_()[0].id;monMsg='';eqSel=null;confirmNew=false;bagMsg='';saveMsg='';
   $('menuDot').hidden=true;SFX.play('menuOpen');renderMenu(true);menuEl.hidden=false;gameEl.classList.add('talking');
   if(toastKey==='hint'||toastKey==='door')hideToast();
   setTimeout(()=>{const b=menuTabs.querySelector('[aria-selected="true"]');if(b&&lastInputKeyboard)b.focus({preventScroll:true});},30);
@@ -71,16 +72,18 @@ function renderHead(){
   $('heroBars').innerHTML=`<div class="bar hp"><span>الصحة<em>${AR(hp)} / ${AR(hpM)}</em></span><i><b style="width:${hp/hpM*100}%"></b></i></div>`+
     `<div class="bar mp"><span>الطاقة<em>${AR(mp)} / ${AR(mpM)}</em></span><i><b style="width:${mp/mpM*100}%"></b></i></div>`+
     `<div class="bar xp"><span>الخبرة<em>${xpTxt}</em></span><i><b style="width:${xpPct}%"></b></i></div>`;
+  document.querySelector('.who .hname').textContent=NAMES.hero;if(isMon()){monHead();return;}
   const c=$('heroFace'),x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,108,108);
   const bg=x.createRadialGradient(40,34,4,54,54,70);bg.addColorStop(0,'#fbe6b8');bg.addColorStop(1,'#d9a85c');x.fillStyle=bg;x.fillRect(0,0,108,108);
   x.setTransform(4.4,0,0,4.4,54,54+31.5*4.4-.5);drawHero(x,0,0,'down',0,false,0,false);
 }
 function renderMenu(resetScroll){
   renderHead();
-  menuTabs.innerHTML=TABS.map(t=>`<button type="button" role="tab" data-tab="${t.id}" aria-selected="${t.id===menuTab}"><svg viewBox="0 0 24 24" aria-hidden="true">${t.ic}</svg>${t.name}</button>`).join('');
+  menuTabs.innerHTML=menuTabs_().map(t=>`<button type="button" role="tab" data-tab="${t.id}" aria-selected="${t.id===menuTab}"><svg viewBox="0 0 24 24" aria-hidden="true">${t.ic}</svg>${t.name}</button>`).join('');
   {const sel=menuTabs.querySelector('[aria-selected="true"]');if(sel&&menuTabs.scrollWidth>menuTabs.clientWidth+4){const r=sel.getBoundingClientRect(),c=menuTabs.getBoundingClientRect();if(r.left<c.left||r.right>c.right)sel.scrollIntoView({block:'nearest',inline:'center'});}}
   const top=menuBody.scrollTop;
-  menuBody.innerHTML={pets:tabPets,ach:tabAch,beasts:tabBeasts,status:tabStatus,gear:tabGear,bag:tabBag,skills:tabSkills,quests:tabQuests,settings:tabSettings,...(typeof MENU_TABS_EXTRA!=='undefined'?MENU_TABS_EXTRA:{})}[menuTab]();
+  if(isMon())menuBody.innerHTML=MON_TAB_FN[menuTab]();
+  else menuBody.innerHTML={pets:tabPets,ach:tabAch,beasts:tabBeasts,status:tabStatus,gear:tabGear,bag:tabBag,skills:tabSkills,quests:tabQuests,settings:tabSettings,...(typeof MENU_TABS_EXTRA!=='undefined'?MENU_TABS_EXTRA:{})}[menuTab]();
   menuBody.scrollTop=resetScroll?0:top;
 }
 function tabStatus(){
@@ -124,7 +127,7 @@ function tabSkills(){
   const l=levelOf(P.xp);
   const card=(name,ic,got,chips,desc)=>`<div class="skill${got?'':' locked'}">${icon(ic,got?'#a9472a':'#9a8466')}<div class="grow"><b>${name}</b><div class="meta">${chips}</div><p class="muted" style="margin:0">${desc}</p></div></div>`;
   const req=(got,lv)=>`<span class="chip${got?' up':''}">${got?'مكتسبة':'عند المستوى '+AR(lv)}</span>`;
-  const ab=t=>ABILITIES.filter(a=>a.type===t).map(a=>{const got=l>=a.lv;return card(a.name,a.icon,got,`<span class="chip">${AR(a.mp)} طاقة</span>${req(got,a.lv)}`,a.desc);}).join('');
+  const ab=t=>ABILITIES.filter(a=>a.type===t&&!a.mon).map(a=>{const got=l>=a.lv;return card(a.name,a.icon,got,`<span class="chip">${AR(a.mp)} طاقة</span>${req(got,a.lv)}`,a.desc);}).join('');
   const full=(P.gauge||0)>=100;
   return `<h3>المهارات</h3>
   <h4>مهارات القتال</h4><div class="skills">${ab('skill')}</div>
@@ -188,7 +191,7 @@ const SETS=[
 function tabSettings(){
   return `<h3>الإعدادات</h3>${SETS.map(s=>`<div class="set"><div class="grow"><b>${s.name}</b>${s.note?`<div class="muted">${s.note}</div>`:''}</div><div class="seg" role="group" aria-label="${s.name}">${s.opts.map(([v,l])=>`<button type="button" data-opt="${s.k}" data-val="${v}" aria-pressed="${OPT[s.k]===v}">${l}</button>`).join('')}</div></div>`).join('')}
   <div class="set"><div class="grow"><b>تجربة الصوت</b><div class="muted" role="status">${soundMsg||'تُشغّل نغمة قصيرة لتتأكد أن الصوت يعمل.'}</div></div><div class="actions"><button type="button" class="btn" data-act="testsound">تشغيل نغمة</button></div></div>
-  <div class="set"><div class="grow"><b>حفظ الرحلة</b><div class="muted" role="status">${saveMsg||'تُحفظ رحلتك تلقائيًا في هذا المتصفح.'}</div></div><div class="actions"><button type="button" class="btn" data-act="save">حفظ الآن</button><button type="button" class="btn ${confirmNew?'warn':'ghost'}" data-act="new">${confirmNew?'تأكيد: مسح التقدم':'رحلة جديدة'}</button></div></div><h4>شكر وحقوق</h4><p class="muted" style="font-size:13px;line-height:1.7">العرض ثلاثي الأبعاد بمحرّك Babylon.js (رخصة Apache 2.0). صور الدخان والنار والشرر والقطرات من مستودع BabylonJS/Assets برخصة CC BY 4.0. المؤثرات والموسيقى بمحرّكي ZzFX لفرانك فورس وZzFXM لكيث كلارك وفرانك فورس (رخصة MIT). الألحان والرسوم والقصة أصلية لعين الوادي.</p>`;
+  ${isMon()?'':monSettings()}<div class="set"><div class="grow"><b>حفظ الرحلة</b><div class="muted" role="status">${saveMsg||'تُحفظ رحلتك تلقائيًا في هذا المتصفح.'}</div></div><div class="actions"><button type="button" class="btn" data-act="save">حفظ الآن</button><button type="button" class="btn ${confirmNew?'warn':'ghost'}" data-act="new">${confirmNew?'تأكيد: مسح التقدم':'رحلة جديدة'}</button></div></div><h4>شكر وحقوق</h4><p class="muted" style="font-size:13px;line-height:1.7">العرض ثلاثي الأبعاد بمحرّك Babylon.js (رخصة Apache 2.0). صور الدخان والنار والشرر والقطرات من مستودع BabylonJS/Assets برخصة CC BY 4.0. المؤثرات والموسيقى بمحرّكي ZzFX لفرانك فورس وZzFXM لكيث كلارك وفرانك فورس (رخصة MIT). الألحان والرسوم والقصة أصلية لعين الوادي.</p>`;
 }
 menuEl.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||state!=='menu')return;

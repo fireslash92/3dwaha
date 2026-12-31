@@ -94,6 +94,7 @@ function haggleOffer(o){
    ========================================================= */
 let chatterT=2;
 function marketTick(dt){
+  if(isMon())return;
   if(!stallsUp()||state!=='play'&&state!=='dialog')return;
   const day=dayNow();
   if(marketOpen()&&state==='play'&&WX.rain<.12&&!(WX.told['market'+day])){WX.told['market'+day]=1;notify('اليوم يوم السوق!<small>البسطات في ساحة النافورة حتى الواحدة ظهرًا</small>',3.4);}

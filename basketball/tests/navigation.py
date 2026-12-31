@@ -1,0 +1,35 @@
+import sys
+sys.path.insert(0,".")
+from probe import *
+err=[]
+p.on('pageerror',lambda e:err.append(str(e)))
+ev('window.manual=true;window.run=n=>{for(let j=0;j<n;j++)update(1/120);cam.ready=false;travelAt=-5;cycle(.012)};explore();run(3)')
+def select(kind,index=None):
+ q=ev("markers.find(x=>x.q.kind==='"+kind+"'"+('' if index is None else '&&x.q.index==='+str(index))+")")
+ assert q
+ p.mouse.click(q['x'],q['y'])
+ ev('run(600)')
+select('lane')
+assert ev("town().where==='lane'")
+select('door',0)
+assert ev("town().room===0&&town().where==='room'")
+select('action')
+assert ev("page===T(places[0])")
+p.keyboard.press('Escape')
+ev('run(1)')
+select('exit')
+assert ev("town().where==='lane'")
+p.keyboard.press('b')
+assert ev('page===destination()')
+p.keyboard.press('Escape')
+ev("transit('lane',3)")
+assert ev('game.area===0')
+ev("game.culture=80;game.hour=9;game.step=5;findFriend(7);run(600)")
+assert ev("town().room===4&&near.id===7")
+ev("advance();advance();findFriend(7);run(600)")
+assert ev("town().room===0&&near.id===7")
+ev("play(1);for(let i=0;i<30000&&mode==='play';i++)update(1/120);document.querySelector('#veil .primary').click();run(2)")
+assert ev("mode==='explore'&&town().room===0&&town().where==='room'")
+assert not err,err
+print('Pointer court > street > home > action > exit, keyboard B, locked travel, schedules and match return passed.')
+browser.close()

@@ -1,0 +1,93 @@
+{
+  "centre": {
+    "bank": false,
+    "made": true,
+    "points": 2,
+    "rim": false
+  },
+  "up": {
+    "bank": false,
+    "made": false,
+    "points": 0,
+    "rim": false
+  },
+  "side": {
+    "bank": false,
+    "made": false,
+    "points": 0,
+    "rim": true
+  },
+  "edges": {
+    "n": 836,
+    "startsInsideMetal": 384,
+    "deflect": 28,
+    "extra": 0,
+    "miss": 0
+  },
+  "meter": [
+    {
+      "assist": false,
+      "mismatch": []
+    },
+    {
+      "assist": true,
+      "mismatch": []
+    }
+  ],
+  "grid": {
+    "count": 435,
+    "err": 0
+  },
+  "depth": [
+    0,
+    1
+  ],
+  "flights": {
+    "shots": 1200,
+    "crossings": 1135,
+    "verifiedBanks": 21,
+    "extra": 0,
+    "miss": 0,
+    "late": 0,
+    "examples": []
+  },
+  "cpu": [
+    {
+      "n": 1,
+      "lost": 0,
+      "invalid": 0,
+      "shots": 13,
+      "passes": 0
+    },
+    {
+      "n": 3,
+      "lost": 0,
+      "invalid": 0,
+      "shots": 8,
+      "passes": 7
+    },
+    {
+      "n": 5,
+      "lost": 0,
+      "invalid": 0,
+      "shots": 8,
+      "passes": 5
+    }
+  ],
+  "view": [
+    {
+      "W": 1366,
+      "H": 768,
+      "count": 90,
+      "off": 0,
+      "hoop": 0
+    },
+    {
+      "W": 390,
+      "H": 844,
+      "count": 70,
+      "off": 0,
+      "hoop": 0
+    }
+  ]
+}

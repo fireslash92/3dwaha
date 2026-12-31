@@ -1,0 +1,6 @@
+# Above the Rim — Buraimi 0.13.0
+Single-player short campaign and practice sandbox. Improve a neglected court, make a shot, recruit Mazen, build a squad with Yusuf and Nasser, negotiate study time and community commitments, host league games, face Rashid and return for another season. The top four of six clubs qualify for semifinals after five rounds. The winners play for the cup.
+
+The campaign advances on completed competitive matches even after losses. The initial practice asks for a successful shot. League wins grant five culture, losses two, plus influence. Before the league a win grants ten culture and three XP, a loss six culture and two XP. Each influence rank adds one to main quest culture rewards. Training, bonds and paid upgrades affect shot dispersion. Each upgrade costs two XP and caps at four ranks. Culture clamps at 100. The ending checks the cup result and whether a team of at least three recruits has attained 85 culture. Eleven optional invitations unlock through world and social conditions.
+
+The four court sizes refer to roster counts. All use the same full court, one-point foul shots plus two and three point field goals, an 18 second possession clock and repeatable 20 second overtimes. Story fixtures are short races, generally 55 seconds or seven points. See SIMULATION.md for exceptions and controls.

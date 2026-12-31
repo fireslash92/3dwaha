@@ -1,0 +1,221 @@
+{
+  "centre": {
+    "made": true,
+    "points": 2,
+    "rim": false
+  },
+  "up": {
+    "made": false,
+    "points": 0,
+    "rim": false
+  },
+  "side": {
+    "made": false,
+    "points": 0,
+    "rim": true
+  },
+  "edges": {
+    "n": 1220,
+    "extra": 42,
+    "miss": 40
+  },
+  "meter": [
+    {
+      "assist": false,
+      "mismatch": []
+    },
+    {
+      "assist": true,
+      "mismatch": []
+    }
+  ],
+  "grid": {
+    "count": 435,
+    "err": 0
+  },
+  "depth": [
+    0,
+    1
+  ],
+  "flights": {
+    "shots": 1200,
+    "crossings": 1147,
+    "extra": 0,
+    "miss": 19,
+    "late": 0,
+    "examples": [
+      {
+        "x": 4,
+        "y": -3,
+        "quality": 0.7224904384464026,
+        "fraction": 0.3935786716542583,
+        "finalPoints": 0
+      },
+      {
+        "x": 4,
+        "y": 3,
+        "quality": 0.6908147200476378,
+        "fraction": 0.3935786716542583,
+        "finalPoints": 0
+      },
+      {
+        "x": 4,
+        "y": 3,
+        "quality": 0.795561347878538,
+        "fraction": 0.3935786716542583,
+        "finalPoints": 0
+      },
+      {
+        "x": 4,
+        "y": 3,
+        "quality": 0.7083996633067726,
+        "fraction": 0.3935786716542583,
+        "finalPoints": 0
+      },
+      {
+        "x": 4,
+        "y": 3,
+        "quality": 0.7287396228406577,
+        "fraction": 0.3935786716542583,
+        "finalPoints": 0
+      },
+      {
+        "x": 6,
+        "y": -3,
+        "quality": 0.8778177745174616,
+        "fraction": 0.6194027918666651,
+        "finalPoints": 0
+      },
+      {
+        "x": 6,
+        "y": -3,
+        "quality": 0.8180001976899802,
+        "fraction": 0.6194027918666651,
+        "finalPoints": 0
+      },
+      {
+        "x": 8,
+        "y": -3,
+        "quality": 0.5504388540517539,
+        "fraction": 0.7707703705135184,
+        "finalPoints": 0
+      },
+      {
+        "x": 8,
+        "y": 3,
+        "quality": 0.5771862713852898,
+        "fraction": 0.0330531300035246,
+        "finalPoints": 0
+      },
+      {
+        "x": 8,
+        "y": 3,
+        "quality": 0.8347804431803525,
+        "fraction": 0.7707703705135184,
+        "finalPoints": 0
+      },
+      {
+        "x": 10,
+        "y": -3,
+        "quality": 0.6046742840902879,
+        "fraction": 0.13147450821479786,
+        "finalPoints": 0
+      },
+      {
+        "x": 10,
+        "y": -3,
+        "quality": 0.9060850095236674,
+        "fraction": 0.2876527913601509,
+        "finalPoints": 0
+      },
+      {
+        "x": 10,
+        "y": -3,
+        "quality": 0.5481599900405854,
+        "fraction": 0.13147450821479786,
+        "finalPoints": 0
+      },
+      {
+        "x": 10,
+        "y": -3,
+        "quality": 0.5721082558855415,
+        "fraction": 0.5442119755886263,
+        "finalPoints": 0
+      },
+      {
+        "x": 10,
+        "y": -3,
+        "quality": 0.5065770094981417,
+        "fraction": 0.13147450821479786,
+        "finalPoints": 0
+      },
+      {
+        "x": 10,
+        "y": 0,
+        "quality": 0.49657395060639825,
+        "fraction": 0.8462411144656506,
+        "finalPoints": 0
+      },
+      {
+        "x": 10,
+        "y": 3,
+        "quality": 0.8637754919007421,
+        "fraction": 0.13147450821479786,
+        "finalPoints": 0
+      },
+      {
+        "x": 10,
+        "y": 3,
+        "quality": 0.8729288971982896,
+        "fraction": 0.13147450821479786,
+        "finalPoints": 0
+      },
+      {
+        "x": 10,
+        "y": 3,
+        "quality": 0.8925655606435612,
+        "fraction": 0.13147450821479786,
+        "finalPoints": 0
+      }
+    ]
+  },
+  "cpu": [
+    {
+      "n": 1,
+      "lost": 0,
+      "invalid": 0,
+      "shots": 10,
+      "passes": 0
+    },
+    {
+      "n": 3,
+      "lost": 0,
+      "invalid": 0,
+      "shots": 7,
+      "passes": 6
+    },
+    {
+      "n": 5,
+      "lost": 0,
+      "invalid": 0,
+      "shots": 4,
+      "passes": 8
+    }
+  ],
+  "view": [
+    {
+      "W": 1366,
+      "H": 768,
+      "count": 70,
+      "off": 0,
+      "hoop": 0
+    },
+    {
+      "W": 390,
+      "H": 844,
+      "count": 70,
+      "off": 0,
+      "hoop": 0
+    }
+  ]
+}

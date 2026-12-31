@@ -1,0 +1,28 @@
+import sys
+sys.path.insert(0,'.')
+from probe import *
+errors=[]
+p.on('pageerror',lambda e:errors.append(str(e)))
+ev("""window.manual=true;game=fresh();game.academy={levels:[2,1,3],cup:true,kept:1};game.culture=70;game.team=[1,5,4];game.hour=17;game.weather=0;explore();cycle(.03);academy();document.querySelector('.youthBtn').click();window.finish20=win=>{match.score=win?[match.o.target,3]:[2,match.o.target];match.players[0].points=match.score[0];result();cycle(.02)};true""")
+snap('bracket20')
+ev("document.querySelector('.tipOff').click();cam.ready=false;cycle(.04)")
+snap('play20')
+print(ev('[match.user.id,match.time,match.players.length]'),errors,flush=True)
+assert ev('match.user.id===25&&match.players.length===6')
+ev("for(let j=0;j<18000&&mode==='play';j++){keys={Space:j%120<63,KeyE:j%210===0};update(1/120)}cycle(.02)")
+assert ev('mode==="result"&&match.score[0]!==match.score[1]')
+ev("if(!game.academy.youth?.length){startYouth();finish20(true)};explore();startYouth();finish20(false)")
+assert ev('game.academy.youth.length===1&&game.xp===1')
+ev("startYouth();finish20(true);explore();game=read(slot);startYouth();finish20(true);match.outro.age=3.6;cycle(.03)")
+snap('cup20')
+assert ev('game.academy.graduated&&game.xp===5&&game.culture===76&&game.league.length===0&&read(slot).academy.youth.length===3')
+p.set_viewport_size({'width':390,'height':844})
+ev('cycle(.01)')
+snap('cup20m')
+ev("command('Space');explore();youthPage();cycle(.01)")
+snap('record20')
+ev("opt.en=true;document.querySelector('.ceremony').click();cycle(.04);for(let i=0;i<870;i++)update(1/120);cycle(.01)")
+assert ev('game.xp===5&&mode==="explore"&&!!document.querySelector(".ceremony")')
+print(errors)
+assert not errors
+browser.close()

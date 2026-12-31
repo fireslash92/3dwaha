@@ -1,0 +1,32 @@
+import sys
+sys.path.insert(0,'.')
+from probe import *
+errors=[]
+p.on('pageerror',lambda e:errors.append(str(e)))
+ev('window.manual=true;cycle(.01)')
+snap('hero23')
+p.locator('.hero .duelBtn').click()
+p.locator('.duelStart').click()
+ev('window.test23=(n,k={})=>{keys=k;for(let i=0;i<n;i++)update(1/120);cycle(.001)};test23(2,{KeyD:true});test23(20)')
+assert ev('match.duel.spot===3')
+snap('choose23')
+ev('test23(64,{Space:true});test23(330)')
+print(ev('[match.duel.turn,match.duel.spot,match.duel.reply]'),errors,flush=True)
+assert ev('match.duel.turn===1&&match.duel.spot===3&&match.duel.reply')
+p.set_viewport_size({'width':390,'height':844})
+p.wait_for_timeout(140)
+ev('opt.touch=true;resize();cycle(.03)')
+snap('mobile23')
+ev('''window.auto23=good=>{for(let i=0;i<150000&&mode==="play";i++){const h=match.duel;keys={Space:!h.turn&&!h.flight&&!match.user.lock&&h.age<(good?64:3)};update(1/120)}cycle(.02)};auto23(true)''')
+print(ev('[mode,match.duel.letters,read("horseRecord")]'),errors,flush=True)
+assert ev('mode==="result"&&match.duel.letters[1]===5')
+snap('end23')
+ev('duelStart(false);cycle(.02)')
+snap('touch23')
+p.locator('.duelSelect button').last.click(timeout=1800)
+assert ev('match.duel.spot===3')
+assert p.locator('#touch button').bounding_box()['width']>=56
+ev('game=fresh();quickOnly=false;explore();window.original23=JSON.stringify(read(slot));opt.en=true;duelStart(false);auto23(false)')
+assert ev('match.duel.letters[0]===5&&read("horseRecord").played===2&&original23===JSON.stringify(read(slot))')
+assert not errors,errors
+browser.close()

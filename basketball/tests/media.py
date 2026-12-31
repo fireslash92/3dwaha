@@ -1,0 +1,28 @@
+import sys
+sys.path.insert(0,'.')
+from probe import *
+errors=[]
+p.on('pageerror',lambda e:errors.append(str(e)))
+ev("""window.manual=true;game=fresh();game.name='صقور حماسة';game.step=8;game.team=[1,4,5];game.culture=78;explore();window.roundTest=()=>{play(3,true);match.step(.01);for(const r of match.players)r.seconds=37;match.players[0].points=5;match.players[0].completed=2;match.players[1].points=match.o.target-5;match.players[2].boards=2;match.players[3].points=3;match.players[4].points=2;match.score=[match.o.target,5];result();leaveScene(match);cycle(.02)};roundTest()""")
+p.set_viewport_size({'width':390,'height':844})
+p.get_by_text('المؤتمر الصحفي',exact=True).click(timeout=4000)
+snap('press17')
+ev("document.querySelectorAll('.menu button')[1].click()")
+assert ev("game.culture===85&&read(slot).boxes[0].answer===1")
+ev("document.querySelector('.sheet .row button').click();document.querySelector('.pressBtn').click()")
+assert ev("document.querySelectorAll('.menu button').length===1&&game.culture===85")
+ev("explore();for(let i=1;i<7;i++){roundTest();explore()};league();statsPage(game,league)")
+snap('squad17')
+assert ev('game.history[0].boxes.length===7&&seasonNumbers(game).find(r=>!r.club&&!r.id).points===35')
+ev("document.querySelectorAll('.leagueTabs button')[1].click()")
+snap('board17')
+assert ev("""()=>{const s=seasonNumbers(game),a=seasonTable(game),gs=[...a.rounds.flat(),...a.semis,a.final];return s.length===18&&clubs.every((_,id)=>s.filter(p=>p.club===id).reduce((n,p)=>n+p.points,0)===gs.reduce((n,f)=>n+(f.a===id?f.s[0]:f.b===id?f.s[1]:0),0))}""")
+ev("document.querySelectorAll('.leagueTabs button')[2].click()")
+snap('awards17')
+ev("explore();interact(6);document.querySelector('.primary').click();game=read(slot);opt.en=true;apply();statsPage(game.history[0],league,2)")
+assert ev("game.boxes.length===0&&game.history[0].boxes.length===7&&veil.textContent.includes('Squad MVP')")
+ev("game.step=9;game.league=[[7,5]];roundTest();statsPage(game,league)")
+assert ev("veil.textContent.includes('Partial record')")
+assert not errors,errors
+print('Press answer, save, awards, all six club totals, archived stats, new season, partial save and English passed')
+browser.close()

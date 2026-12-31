@@ -1,0 +1,26 @@
+import sys
+sys.path.insert(0,'.')
+from probe import *
+errors=[]
+p.on('pageerror',lambda e:errors.append(str(e)))
+ev('window.manual=true;game=fresh();game.team=[1,5];game.step=5;explore();save();window.old25=JSON.stringify(read(slot));home();quick();cycle(.01)')
+p.locator('.relayBtn').click(timeout=2000)
+snap('relay25')
+p.locator('.relayStart').click(timeout=2000)
+ev("cycle(.1);command('Space');cycle(.2);match.stats[0].assists=1;match.score=[2,9];result()")
+assert ev("!game.tales&&old25===JSON.stringify(read(slot))")
+p.set_viewport_size({'width':390,'height':844})
+ev('game=read(slot);quickOnly=false;explore();phone();resize();cycle(.01)')
+p.locator('.relayBtn').click(timeout=2000)
+snap('portrait25')
+p.locator('.relayStart').click(timeout=2000)
+ev('cycle(.05);command("Space");cycle(.1);match.score=[0,9];result()')
+assert ev('!game.tales')
+ev("explore();phone();document.querySelector('.relayBtn').click();document.querySelector('.relayStart').click();cycle(.1);command('Space');cycle(.03);match.stats[0].assists=1;match.score=[2,9];result()")
+assert ev('read(slot).tales[6]===1&&read(slot).step===5&&read(slot).league.length===0')
+ev('window.before25=game.xp;finishTale(match);explore();cam.ready=false;cycle(.02)')
+assert ev('game.xp===before25')
+snap('reward25')
+print('reward, save, demo, retry, duplicate',errors)
+assert not errors
+browser.close()

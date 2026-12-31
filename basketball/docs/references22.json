@@ -1,0 +1,74 @@
+[
+  {
+    "repo": "VladSez/iso-hoops",
+    "path": "dist/physics.js",
+    "branch": "main",
+    "url": "https://github.com/VladSez/iso-hoops/blob/main/dist/physics.js#L28-L61",
+    "sha": "8cf6d2f2840b5aa0fe08553a93ac6a32e63d985b",
+    "comment": "يحسب موضع الكرة بين خطوتين عند الهبوط. استخدمت الفكرة لقياس الفرق مع قرار V21 عند نهاية الخطوة، مع الإبقاء على نصف قطر القبول الخاص بلعبتنا.",
+    "license": "رخصة MIT تخص محرك Pixel Plays، ولم أتحقق من رخصة شاملة للعبة."
+  },
+  {
+    "repo": "martydill/Open-Court",
+    "path": "src/camera/director.js",
+    "branch": "main",
+    "url": "https://github.com/martydill/Open-Court/blob/main/src/camera/director.js#L34-L59",
+    "sha": "65c8f45a4c39cac159a973ec34f0e276f4a8b535",
+    "comment": "يتتبّع المخرج هدف الكاميرا ويضبط التأطير بحسب أبعاد العرض. اختبرت بقاء مركز الكرة والحلقة في الشاشة، مع تأجيل تغيير زاوية اللعب إلى ما بعد اختبار الهجمة المرتدة.",
+    "license": "MIT للكود. للأصول تراخيص منفصلة."
+  },
+  {
+    "repo": "cs-jonathann/Basketball-2D-Game",
+    "path": "src/CPU.java",
+    "branch": "main",
+    "url": "https://github.com/cs-jonathann/Basketball-2D-Game/blob/main/src/CPU.java#L40-L95",
+    "sha": "5761da831c0e71b728b3971093d47d18cd6433f8",
+    "comment": "يفصل قرارات الهجوم والدفاع وانتظار الكرة. اختبرت انتقال الاستحواذ، وقارنت مركز مؤشر التسديد بالنافذة التي يعتمدها محركنا.",
+    "license": "لم أجد رخصة عامة في الملفات المفحوصة."
+  },
+  {
+    "repo": "NicoRuedaA/G.Isometric",
+    "path": "Script/grid.gd",
+    "branch": "main",
+    "url": "https://github.com/NicoRuedaA/G.Isometric/blob/main/Script/grid.gd#L98-L110",
+    "sha": "aea2ca593150d1fa083c3535953d1146cc84009e",
+    "comment": "الاسم الحالي لمشروع Isometric_Godot. استفدت من فصل التحويل بين إحداثيات الخريطة والشاشة. اختبرت التحويل العكسي بمعادلات البريمي نفسها.",
+    "license": "MIT"
+  },
+  {
+    "repo": "daan93/phaser-isometric-demo",
+    "path": "src/objects/HeroObject.js",
+    "branch": "main",
+    "url": "https://github.com/daan93/phaser-isometric-demo/blob/main/src/objects/HeroObject.js#L39-L71",
+    "sha": "31c333cc86cea4da09dd36f6f97b9501021d906c",
+    "comment": "يرتّب الرسم بحسب قاعدة الشخصية. اختبرت قفز لاعب أمام آخر وتحققت من أن ارتفاع القفزة لا يعكس ترتيبهما.",
+    "license": "لم أجد رخصة عامة في الملفات المفحوصة."
+  },
+  {
+    "repo": "FDreamer-LOVE/Isometric2DGame",
+    "path": "Assets/Scripts/Characters/BaseAI.cs",
+    "branch": "master",
+    "url": "https://github.com/FDreamer-LOVE/Isometric2DGame/blob/master/Assets/Scripts/Characters/BaseAI.cs#L107-L143",
+    "sha": "52aa7518acf7f1ea4e5146ce1ed1855f38bddd73",
+    "comment": "يفصل تحديد حالة الخصم عن تنفيذ الحركة. راقبت سلامة الاستحواذ والإحداثيات عبر محاكاة ثابتة الخطوات لثلاثة أحجام فرق.",
+    "license": "MIT في LICENCE.md"
+  },
+  {
+    "repo": "Szaroslav/swish-shot",
+    "path": "Assets/_Main/Scripts/Game logic/Ball.cs",
+    "branch": "master",
+    "url": "https://github.com/Szaroslav/swish-shot/blob/master/Assets/_Main/Scripts/Game%20logic/Ball.cs#L114-L151",
+    "sha": "e4d722f9b62e0f220eb334e61b0726c1cd71e942",
+    "comment": "يراقب مرور الكرة بالترتيب عبر مستشعر علوي ثم سفلي. اختبرت مرورًا صاعدًا وآخر هابطًا واحتساب الهدف مرة واحدة.",
+    "license": "MIT"
+  },
+  {
+    "repo": "hichemcesar24/Basketball-Game-2D",
+    "path": "index.html",
+    "branch": "master",
+    "url": "https://github.com/hichemcesar24/Basketball-Game-2D/blob/master/index.html#L105-L149",
+    "sha": "2d3b4b920c539b64bfee1715b6ba954c1637c871",
+    "comment": "يفصل تصادم جانبي الحلقة عن رسم حافتها الأمامية. اختبرت اصطدامًا جانبيًا لا ينبغي أن يعطي نقاطًا.",
+    "license": "يحمل الملف عنوان MIT ويطلب التواصل للنشر. لم أنقل منه ملفات."
+  }
+]

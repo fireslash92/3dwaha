@@ -1,0 +1,32 @@
+import sys
+sys.path.insert(0,'.')
+from probe import *
+errors=[]
+p.on('pageerror',lambda e:errors.append(str(e)))
+ev("""window.manual=true;game=fresh();game.name='صقور حماسة';game.team=[1,5,4];game.step=8;game.culture=68;explore();cycle(.01);phone()""")
+p.get_by_text('حكايات الحواير',exact=True).click(timeout=4000)
+assert ev("document.querySelectorAll('.sealed').length===5")
+ev('game.league=[[7,2],[7,3],[7,4],[7,2],[7,3]];game.step=9;window.savedTable=JSON.stringify(seasonTable(game));tales()')
+assert ev("document.querySelectorAll('.sealed').length===0")
+ev("document.querySelector('.menu button').click()")
+snap('tale16')
+ev("document.querySelector('.primary').click();cycle(.03);command('Space');match.score=[0,9];result()")
+assert ev("!game.tales&&match.club===1")
+p.set_viewport_size({'width':390,'height':844})
+for i in range(1,6):
+ ev(f"explore();talePage({i})")
+ if i==3:snap('phone16')
+ ev("document.querySelector('.primary').click();cam.ready=false;cycle(.04)")
+ assert ev("match.club===match.tale&&match.entry>0&&match.time===75")
+ ev("command('Space');cycle(.04)")
+ assert ev("document.querySelector('.ticker bdi').dir==='ltr'")
+ if i==2:snap('game16')
+ ev("""match.score=[3,9];match.players[1].points=3;match.players[1].completed=3;match.stats[0].steals=1;match.stats[0].rebounds=2;match.scoring=[{team:0,value:3}];result()""")
+ assert ev(f'game.tales[{i}]===1 && JSON.stringify(seasonTable(game))===savedTable')
+ev("game=read(slot);explore();opt.en=true;apply();tales()")
+assert ev("Object.keys(game.tales).length===5&&document.querySelector('.sheet').scrollWidth<=document.querySelector('.sheet').clientWidth")
+ev("opt.en=false;apply();resume();game.hour=20;game.weather=3;play(3);cam.ready=false;cycle(.03)")
+snap('rain16')
+assert not errors,errors
+print('5 locks, retries, objectives, loss with goal, persistence, standings, language and rain passed')
+browser.close()

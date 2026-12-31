@@ -1,0 +1,27 @@
+import sys
+sys.path.insert(0,'.')
+from probe import *
+errors=[]
+p.on('pageerror',lambda e:errors.append(str(e)))
+p.set_viewport_size({'width':390,'height':844})
+ev('window.manual=true;game=fresh();game.team=[1,5,4];game.step=9;explore();opt.touch=true;play(3,true);match.players[1].energy=.31;match.players[1].points=2;cam.ready=false;cycle(.04)')
+snap('hud12')
+p.locator('.tools button').first.click(timeout=2500)
+snap('coach12')
+p.locator('.playerLine .primary').click(timeout=2500)
+assert ev('match.pending.out===1&&match.players[1].id===1')
+p.get_by_text('متابعة اللعب').click()
+ev('match.stop(1,"","");for(let j=0;j<100;j++)update(1/120);cycle(.04)')
+assert ev('match.players[1].id===4&&match.bench[0].energy>.31&&match.bench[0].points===2')
+ev('match.score=[2,0];result()')
+assert ev('game.career[1].games===1&&game.career[4].games===1&&game.career[1].points===2')
+ev('boxScore(match,resume)')
+snap('stats12')
+ev('explore();opt.en=true;apply();play(2);cycle(.04)')
+p.keyboard.press('b')
+p.locator('.playerLine .primary').last.click()
+p.get_by_text('Cancel change').click()
+assert ev('!match.pending')
+assert not errors,errors
+print('Manual sub, cancel, XP, energy, points, touch and keyboard passed')
+browser.close()

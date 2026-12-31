@@ -31,9 +31,9 @@ async function rigLoad(key){rigMeshopt();
 }
 // one instance in the current scene: the meshes take the game's own lit, painted material
 // how much the light's warm push a painted model takes: the old man's picture is warm already, and with it his skin turns orange
-const RIG_WARM={oldman:0,man_kumma:0,man_massar:0,woman_tripo:0,woman_mom:0};
+const RIG_WARM={kid_boy:0,young_man:0,kid_girl:0,old_woman:0,oldman:0,man_kumma:0,man_massar:0,woman_tripo:0,woman_mom:0};
 // and how much of its picture's colour is kept: the game's grading adds colour, and the old man's painted skin is strong already
-const RIG_SAT={oldman:.6,man_kumma:.6,man_massar:.6,woman_tripo:.6,woman_mom:.6};
+const RIG_SAT={kid_boy:.6,young_man:.6,kid_girl:.6,old_woman:.6,oldman:.6,man_kumma:.6,man_massar:.6,woman_tripo:.6,woman_mom:.6};
 function rigDesat(mat,tx,k){
   if(!tx||!tx.readPixels||typeof rgb2hsl!=='function')return;
   const go=px=>{if(!px)return;const sz=tx.getSize(),W=sz.width,H=sz.height,out=new Uint8ClampedArray(px.length);
@@ -81,10 +81,10 @@ function rigMake(key,look){
     if(/Skin$/.test(m.name)&&key==='nasser_tunic'){m.__noAO=true;rigNoAO();}   // the face sits on it
     const tex=m.material&&(m.material.albedoTexture||m.material.diffuseTexture);
     // the old man's cane, for the sheikhs who walk with one, and his turban redrawn in each sheikh's own colour
-    if(/Cane$/.test(m.name)&&look&&!look.cane){m.setEnabled(false);continue;}
+    if(/Cane$/.test(m.name)&&look&&!look.cane&&key!=='old_woman'){m.setEnabled(false);continue;}
     // a woman's dress and scarf: redrawn per pixel, her skin left as it is, the gold embroidery in her own embroidery colour and the scarf's gold trim kept
     if(/(Robe|Scarf)$/.test(m.name)&&tex&&look&&look.g==='f'){const sc=/Scarf$/.test(m.name);m.material=rigHatMat(key,tex,m,sc?look.scarf||'#231c26':look.dress||'#efe7d6',{skin:1,gold:sc?'keep':look.emb||'#e2b54a'});m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;continue;}
-    if(/(Hat|Robe)$/.test(m.name)&&tex&&look){m.material=rigHatMat(key,tex,m,/Robe$/.test(m.name)?look.robe||'#f3eee4':look.head==='kumma'?rigKummaCol(look):(look.hw||[])[0]||'#a8322a');m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;continue;}
+    if(/(Hat|Robe)$/.test(m.name)&&tex&&look){m.material=rigHatMat(key,tex,m,/Robe$/.test(m.name)?look.robe||'#f3eee4':look.head==='kumma'||/^kid_|^young_/.test(key)?rigKummaCol(look):(look.hw||[])[0]||'#a8322a');m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;continue;}
     if(tex&&!tint){RIG.texMats=RIG.texMats||{};let tm=RIG.texMats[key];if(!tm||tm.getScene()!==GL.scene){tm=new BABYLON.StandardMaterial('rigtex',GL.scene);tm.diffuseTexture=tex;tm.emissiveTexture=tex;tm.emissiveColor=new BABYLON.Color3(.42,.42,.42);tm.diffuseColor=new BABYLON.Color3(.72,.72,.72);tm.specularColor=new BABYLON.Color3(.06,.05,.04);tm.specularPower=16;tm.maxSimultaneousLights=6;
       if(typeof glToonPlugin==='function')glToonPlugin(tm,{toon:.3,rim:.35,floor:.55,warm:RIG_WARM[key]??1});RIG.texMats[key]=tm;if(RIG_SAT[key])rigDesat(tm,tex,RIG_SAT[key]);}
       m.material=tm;m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;continue;}
@@ -119,7 +119,7 @@ function rigNoAO(){const gb=GL.scene.geometryBufferRenderer;if(!gb||gb.__noAO)re
 function rigFree(I){if(!I)return;if(I.propRoot)I.propRoot.dispose(false,true);if(I.obs&&I.scene)I.scene.onAfterAnimationsObservable.remove(I.obs);for(const g of Object.values(I.anim))g.dispose();if(!I.root.isDisposed())I.root.dispose(false,false);}
 function rigDispose(){if(RIG.inst){rigFree(RIG.inst);RIG.inst=null;}}
 // the sheikhs' right hand rests on the cane: it never leaves it
-const rigHeld=(I,n)=>I.key==='oldman'&&(n==='upperarm.R'||n==='forearm.R');
+const rigHeld=(I,n)=>(I.key==='oldman'||I.key==='old_woman')&&(n==='upperarm.R'||n==='forearm.R');
 function rigBend(I,n,x,y,z){if(rigHeld(I,n))return;I.bend[n]=[x,y,z];}
 // the shared part of a frame: placement, walk blend, the cloth springs and the face
 function rigDrive(I,o){
@@ -192,7 +192,7 @@ function rigBattle(I,o){
 function rigSlot(slot,key,look){
   let I=RIG.slots[slot];
   if(I&&(I.key!==key||I.root.isDisposed()||I.scene!==GL.scene)){rigFree(I);I=null;}
-  if(!I){if(!rigReady(key))return null;I=RIG.slots[slot]=rigMake(key,look);I.look0=look;if(look&&look.child)I.scale=/boy|girl/.test(key)?.94:.84;if(key==='oldman')I.scale=1.08;if(/^man_/.test(key))I.scale=1.12;}   // the old man's picture is bent over: a little taller, so he stands near the other men's height
+  if(!I){if(!rigReady(key))return null;I=RIG.slots[slot]=rigMake(key,look);I.look0=look;if(look&&look.child)I.scale=/^kid_/.test(key)?1.02:/boy|girl/.test(key)?.94:.84;if(key==='oldman')I.scale=1.08;if(/^man_|^young_/.test(key))I.scale=1.12;}   // the old man's picture is bent over: a little taller, so he stands near the other men's height
   I.root.setEnabled(true);return I;
 }
 function rigSlotOff(slot){const I=RIG.slots[slot];if(I&&!I.root.isDisposed()){I.root.setEnabled(false);if(I.propRoot)I.propRoot.setEnabled(false);}}
@@ -205,7 +205,10 @@ function rigPerson(I,x,y,dir,moving,phase,dt,t,o={}){
 }
 // villagers who stand in a Blender model, by their id: the model's name in MODEL_DATA
 // which model a look stands in: Aisha her own, other women the woman, men the man, and the children the boy and the girl (Nasser's short body)
-function rigModelFor(L){if(!L)return null;if(L.mdl&&rigHas(L.mdl))return L.mdl;   // a look can name its own model
+function rigModelFor(L){if(!L)return null;
+  // children, the grandmothers and the young men without a beard: drawn out of the grown-ups' models (tools/variants.py)
+  if(L.child){const k=L.g==='f'?'kid_girl':'kid_boy';if(rigHas(k))return k;}if(L.g==='m'&&L.age==='young'&&rigHas('young_man'))return 'young_man';if(L.g==='f'&&L.age==='old'&&!L.mdl&&rigHas('old_woman'))return 'old_woman';
+  if(L.mdl&&rigHas(L.mdl))return L.mdl;   // a look can name its own model
   if(typeof LOOKS!=='undefined'&&L===LOOKS.aisha)return 'aisha';if(L.g==='f'&&L.dress)return L.child&&rigHas('girl')?'girl':'woman';if(L.g==='m'&&L.robe&&!L.child&&rigOld(L)&&rigHas('oldman'))return 'oldman';if(L.g==='m'&&L.robe&&!L.child&&L.head==='kumma'&&L.beard&&rigHas('man_kumma'))return 'man_kumma';if(L.g==='m'&&L.robe&&!L.child&&L.head!=='kumma'&&L.beard&&rigHas('man_massar'))return 'man_massar';if(L.g==='m'&&L.robe)return L.child&&rigHas('boy')?'boy':'man';return null;}
 // the turban's picture redrawn toward one colour: only the part of the texture the turban's UVs use, its own shading and pattern kept
 // o.skin: skin-coloured pixels kept (only toned down like the body); o.gold: gold pixels kept ('keep') or redrawn in a second colour
@@ -287,7 +290,7 @@ function rigNpcAct(I,n,t,moving){
     if(!moving){B('upperarm.L',-1.15-k*.3,0,-k*.3);B('forearm.L',-.7);B('upperarm.R',-.75,0,.2);B('forearm.R',-1.0);}
     I.after=()=>{const hl=rigBoneAt(I,'hand.L'),hr=rigBoneAt(I,'hand.R');
       P.dallah.material=!scene.interior&&typeof glMetal==='function'?glMetal():GL.mats.people;P.dallah.position.copyFrom(hl.add(rigAlong(I,0,-1.5,-1)));P.dallah.rotation.set(0,I.yaw,k*1.1);
-      P.cup.position.copyFrom(hr.add(rigAlong(I,0,-1.2,-1.4)));P.cup.rotation.set(0,I.yaw,0);P.cup.setEnabled(I.key!=='oldman');P.pour.setEnabled(k>.55);};
+      P.cup.position.copyFrom(hr.add(rigAlong(I,0,-1.2,-1.4)));P.cup.rotation.set(0,I.yaw,0);P.cup.setEnabled(!/^old/.test(I.key));P.pour.setEnabled(k>.55);};
   }
   if(kind==='water'){
     const pour=!moving&&cyc>.5&&cyc<.85,k=pour?Math.sin((cyc-.5)/.35*Math.PI):0;

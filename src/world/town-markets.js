@@ -25,13 +25,13 @@ const TOWNS=[
     vendors:[['asma','أسماء','f',{dress:'#7a2f5a',dressSh:'#5e2245',scarf:'#1f1a1e'}],['nasser2','ناصر الصائغ','m',{robe:'#efe7d6',hw:['#d9a23a','#7a2f5a','#f3ead8']}]]},
   {id:'dabab',food:['narjeel','جوز الهند','hp',500,330,'dates','#8a6a3a','من نخيل الساحل، ماؤه بارد ولبّه مشبع. يعيد ٥٠٠ من الصحة.'],
     craft:['mistcloak','وشاح الضباب','acc','scarf','#9fb4a8',{def:10,agi:6,hp:80},5200,'خفيف كالضباب، ويقي من المطر.'],stock:['shuwa','madhbi','luban2'],goods:['fruit','craft'],awn:[['#2f6b4f','#e9dcc0'],['#5f8a44','#f3ead8']],
-    vendors:[['hind','هند','f',{dress:'#5f8a44',dressSh:'#46703a',scarf:'#2a2230'}],['ahmed2','أحمد','m',{robe:'#e9e2d2',head:'kumma',hw:['#f7f3ea','#2f6b4f']}]]},
+    vendors:[['hind','هند','f',{dress:'#5f8a44',dressSh:'#46703a',scarf:'#2a2230'}],['ahmed2','أحمد','m',{age:'young',beard:null,robe:'#e9e2d2',head:'kumma',hw:['#f7f3ea','#2f6b4f']}]]},
   {id:'luban',food:['frankmilk','حليب اللبان','mp',190,340,'cup','#efe7d6','ماء مُنقع فيه لبان أبيض، كما يشربه أهل ظفار. يعيد ١٩٠ من الطاقة.'],
     craft:['censer','مبخرة فضة','acc','amulet','#c9d1d6',{wis:12,mp:40},5600,'تتصاعد منها رائحة اللبان كلما تحرّكت.'],stock:['madhbi','luban2'],goods:['scent','craft'],awn:[['#efe7d6','#8a6a3a'],['#c9a046','#3a2a1c']],
-    vendors:[['salha','صالحة','f',{dress:'#8a6a3a',dressSh:'#6b4f2a',scarf:'#1f1a1e'}],['ali2','علي','m',{robe:'#efe7d6',head:'kumma',hw:['#f7f3ea','#8a6a3a']}]]},
+    vendors:[['salha','صالحة','f',{dress:'#8a6a3a',dressSh:'#6b4f2a',scarf:'#1f1a1e'}],['ali2','علي','m',{age:'young',beard:null,robe:'#efe7d6',head:'kumma',hw:['#f7f3ea','#8a6a3a']}]]},
   {id:'rih',food:['mishkak','مشاكيك','hp',700,480,'dates','#8a3a2a','لحم مشوي على الفحم في أسياخ. يعيد ٧٠٠ من الصحة.'],
     craft:['windband','عصابة الريح','acc','scarf','#9aa6ae',{atk:14,agi:8},7600,'يربطها جنود الحصن على جباههم قبل المعركة.'],stock:['kabsa','kahwa3'],goods:['sweets','craft'],awn:[['#4a5a6a','#c9d1d6'],['#a8322a','#f3ead8']],
-    vendors:[['aliya','عالية','f',{dress:'#4a5a6a',dressSh:'#34404c',scarf:'#a8322a'}],['hamad2','حمد','m',{robe:'#5a5a5a',head:'kumma',hw:['#f7f3ea','#4a5a6a']}]]},
+    vendors:[['aliya','عالية','f',{dress:'#4a5a6a',dressSh:'#34404c',scarf:'#a8322a'}],['hamad2','حمد','m',{age:'young',beard:null,robe:'#5a5a5a',head:'kumma',hw:['#f7f3ea','#4a5a6a']}]]},
   {id:'bayda',food:['saffronhalwa','حلوى الزعفران','hp',950,640,'sweets','#e0a020','حلوى ملكية بالزعفران والهيل. تعيد ٩٥٠ من الصحة.'],
     craft:['silverbrooch','بروش فضي','acc','gem','#e6e0d4',{def:12,wis:10,luk:8},9200,'صاغه كبير الصاغة من فضة المدينة البيضاء.'],stock:['kabsa','kahwa3','ambergris'],goods:['sweets','craft'],awn:[['#efe7d6','#c9a046'],['#2f5f8f','#ffffff']],
     vendors:[['shamma','شمّة','f',{dress:'#efe7d6',dressSh:'#d6cbb3',scarf:'#2f5f8f'}],['yousef','يوسف','m',{robe:'#ffffff',hw:['#c9a046','#ffffff','#2f5f8f']}]]},
@@ -122,7 +122,7 @@ function clearSpots(sc,n,avoid,minGap){
    STALLS, SELLERS, HOSTS AND A FESTIVE CROWD
    ========================================================= */
 const TSTALLS=[],TVEND=[];
-const CROWD_LOOKS=[['f',{dress:'#c0392b',dressSh:'#922b20',scarf:'#1f1a1e'}],['m',{robe:'#e9e2d2',head:'kumma',hw:['#f7f3ea','#a9472a']}],['f',{dress:'#3fa3a0',dressSh:'#2c7a78',scarf:'#2a2230'},true],['m',{robe:'#d6cbb3',hw:['#2f5f8f','#e9c86a','#f3ead8']},true]];
+const CROWD_LOOKS=[['f',{dress:'#c0392b',dressSh:'#922b20',scarf:'#1f1a1e'}],['m',{age:'young',beard:null,robe:'#e9e2d2',head:'kumma',hw:['#f7f3ea','#a9472a']}],['f',{dress:'#3fa3a0',dressSh:'#2c7a78',scarf:'#2a2230'},true],['m',{robe:'#d6cbb3',hw:['#2f5f8f','#e9c86a','#f3ead8']},true]];
 const CROWD_LINES=[['يا سلام على هالزحمة! من زمان ما شفت المدينة كذا.'],['كل سنة وأنتم بخير!'],['أمي قالت لي ألعب هنا لين تخلص من السوق.'],['جيت من بعيد عشان المهرجان. يستاهل!']];
 TOWNS.forEach(T=>{
   const sc=AREAS[T.id];if(!sc||!sc.area.plaza)return;

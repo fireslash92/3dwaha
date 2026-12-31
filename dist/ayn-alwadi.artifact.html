@@ -7014,9 +7014,9 @@ areaNpc('nawal','نوال','manjam',225,372,LK('f',{mdl:'woman_tripo',dress:'#1f
 areaNpc('jaber','جابر الحداد','manjam',785,690,LK('m',{robe:'#5a4a3a',robeSh:'#3f3428',head:'kumma',hw:['#f7f3ea','#a8322a'],skin:'#7a4a2a'}),{shop:'manjam_smith',lines:['النار عندي ما تنطفي. أشتري مواد الوحوش والنحاس بسعر زين.']});
 areaNpc('sultan','سلطان الصغير','manjam',540,470,LK('m',{child:true,robe:'#f8f6f0',head:'kumma',hw:['#ffffff','#c9a046']}),{wander:{x0:420,x1:600,y0:380,y1:490,speed:30},
   linesFn:()=>P.flags.c7boss?['أبوي رجع يشتغل في المنجم! وما عاد أحد يخاف من الليل.']:['شفت جنّي غبار يدور مثل الزوبعة! أمي تقول اقرأ وما بيقرّب.']});
-areaNpc('bilal','بلال العامل','manjam',720,300,LK('m',{robe:'#a8916a',robeSh:'#8a7a5a',head:'kumma',hw:['#f7f3ea','#5a4a3a'],skin:'#6a4a32'}),{
+areaNpc('bilal','بلال العامل','manjam',720,300,LK('m',{age:'young',beard:null,robe:'#a8916a',robeSh:'#8a7a5a',head:'kumma',hw:['#f7f3ea','#5a4a3a'],skin:'#6a4a32'}),{
   linesFn:()=>['الوحوش في الوادي صارت أقوى من أول. العقارب تلدغ وتسمّم، لا تنسوا العسل.','وعملاق الصخر ما يأثر فيه الضرب، استعملوا سحر الرمل.']});
-areaNpc('nasra','الحكيمة نصرة','abraj',420,320,LK('f',{mdl:'woman_mom',age:'old',dress:'#2f4f7a',dressSh:'#243c5e',scarf:'#1f1a1e',scarfSh:'#120e12',scarfTrim:'#e9c86a',cane:true}),{
+areaNpc('nasra','الحكيمة نصرة','abraj',420,320,LK('f',{age:'old',dress:'#2f4f7a',dressSh:'#243c5e',scarf:'#1f1a1e',scarfSh:'#120e12',scarfTrim:'#e9c86a',cane:true}),{
   linesFn:()=>P.flags.c7boss?['الختم عاد! أشعر به يضيء تحت المدينة.','لكن النجوم تقول إن الغابات في الجنوب الغربي حزينة. للحكاية بقية.']:P.flags.c7_nasra?['باب الدهاليز في المقبرة الكبرى. المفتاح مع الشيخ مرهون عند الحلبة.']:
     ['هذه الأبراج مقابر أجدادنا، بناها أهل هذه الأرض قبل آلاف السنين.','تحت المقبرة الكبرى دهاليز حبس فيها حكماء الأبراج عفريتًا، وختموه بختم من نحاس ونجوم.','حين حفر العمّال في الجبل، انكسر طرف الختم، وخرج الجن.','باب الدهاليز مقفل، ومفتاحه مع الشيخ مرهون. وهو لا يعطيه إلا لمن يفوز في الحلبة.'],
   onSaid:()=>{if(!P.flags.c7_nasra){P.flags.c7_nasra=1;SFX.play('quest');notify('اذهبا إلى الحلبة شمال شرق الساحة<small>الفوز بالحلبة البرونزية يفتح باب الدهاليز</small>',3.8);}}});
@@ -8458,13 +8458,13 @@ const TOWNS=[
     vendors:[['asma','أسماء','f',{dress:'#7a2f5a',dressSh:'#5e2245',scarf:'#1f1a1e'}],['nasser2','ناصر الصائغ','m',{robe:'#efe7d6',hw:['#d9a23a','#7a2f5a','#f3ead8']}]]},
   {id:'dabab',food:['narjeel','جوز الهند','hp',500,330,'dates','#8a6a3a','من نخيل الساحل، ماؤه بارد ولبّه مشبع. يعيد ٥٠٠ من الصحة.'],
     craft:['mistcloak','وشاح الضباب','acc','scarf','#9fb4a8',{def:10,agi:6,hp:80},5200,'خفيف كالضباب، ويقي من المطر.'],stock:['shuwa','madhbi','luban2'],goods:['fruit','craft'],awn:[['#2f6b4f','#e9dcc0'],['#5f8a44','#f3ead8']],
-    vendors:[['hind','هند','f',{dress:'#5f8a44',dressSh:'#46703a',scarf:'#2a2230'}],['ahmed2','أحمد','m',{robe:'#e9e2d2',head:'kumma',hw:['#f7f3ea','#2f6b4f']}]]},
+    vendors:[['hind','هند','f',{dress:'#5f8a44',dressSh:'#46703a',scarf:'#2a2230'}],['ahmed2','أحمد','m',{age:'young',beard:null,robe:'#e9e2d2',head:'kumma',hw:['#f7f3ea','#2f6b4f']}]]},
   {id:'luban',food:['frankmilk','حليب اللبان','mp',190,340,'cup','#efe7d6','ماء مُنقع فيه لبان أبيض، كما يشربه أهل ظفار. يعيد ١٩٠ من الطاقة.'],
     craft:['censer','مبخرة فضة','acc','amulet','#c9d1d6',{wis:12,mp:40},5600,'تتصاعد منها رائحة اللبان كلما تحرّكت.'],stock:['madhbi','luban2'],goods:['scent','craft'],awn:[['#efe7d6','#8a6a3a'],['#c9a046','#3a2a1c']],
-    vendors:[['salha','صالحة','f',{dress:'#8a6a3a',dressSh:'#6b4f2a',scarf:'#1f1a1e'}],['ali2','علي','m',{robe:'#efe7d6',head:'kumma',hw:['#f7f3ea','#8a6a3a']}]]},
+    vendors:[['salha','صالحة','f',{dress:'#8a6a3a',dressSh:'#6b4f2a',scarf:'#1f1a1e'}],['ali2','علي','m',{age:'young',beard:null,robe:'#efe7d6',head:'kumma',hw:['#f7f3ea','#8a6a3a']}]]},
   {id:'rih',food:['mishkak','مشاكيك','hp',700,480,'dates','#8a3a2a','لحم مشوي على الفحم في أسياخ. يعيد ٧٠٠ من الصحة.'],
     craft:['windband','عصابة الريح','acc','scarf','#9aa6ae',{atk:14,agi:8},7600,'يربطها جنود الحصن على جباههم قبل المعركة.'],stock:['kabsa','kahwa3'],goods:['sweets','craft'],awn:[['#4a5a6a','#c9d1d6'],['#a8322a','#f3ead8']],
-    vendors:[['aliya','عالية','f',{dress:'#4a5a6a',dressSh:'#34404c',scarf:'#a8322a'}],['hamad2','حمد','m',{robe:'#5a5a5a',head:'kumma',hw:['#f7f3ea','#4a5a6a']}]]},
+    vendors:[['aliya','عالية','f',{dress:'#4a5a6a',dressSh:'#34404c',scarf:'#a8322a'}],['hamad2','حمد','m',{age:'young',beard:null,robe:'#5a5a5a',head:'kumma',hw:['#f7f3ea','#4a5a6a']}]]},
   {id:'bayda',food:['saffronhalwa','حلوى الزعفران','hp',950,640,'sweets','#e0a020','حلوى ملكية بالزعفران والهيل. تعيد ٩٥٠ من الصحة.'],
     craft:['silverbrooch','بروش فضي','acc','gem','#e6e0d4',{def:12,wis:10,luk:8},9200,'صاغه كبير الصاغة من فضة المدينة البيضاء.'],stock:['kabsa','kahwa3','ambergris'],goods:['sweets','craft'],awn:[['#efe7d6','#c9a046'],['#2f5f8f','#ffffff']],
     vendors:[['shamma','شمّة','f',{dress:'#efe7d6',dressSh:'#d6cbb3',scarf:'#2f5f8f'}],['yousef','يوسف','m',{robe:'#ffffff',hw:['#c9a046','#ffffff','#2f5f8f']}]]},
@@ -8555,7 +8555,7 @@ function clearSpots(sc,n,avoid,minGap){
    STALLS, SELLERS, HOSTS AND A FESTIVE CROWD
    ========================================================= */
 const TSTALLS=[],TVEND=[];
-const CROWD_LOOKS=[['f',{dress:'#c0392b',dressSh:'#922b20',scarf:'#1f1a1e'}],['m',{robe:'#e9e2d2',head:'kumma',hw:['#f7f3ea','#a9472a']}],['f',{dress:'#3fa3a0',dressSh:'#2c7a78',scarf:'#2a2230'},true],['m',{robe:'#d6cbb3',hw:['#2f5f8f','#e9c86a','#f3ead8']},true]];
+const CROWD_LOOKS=[['f',{dress:'#c0392b',dressSh:'#922b20',scarf:'#1f1a1e'}],['m',{age:'young',beard:null,robe:'#e9e2d2',head:'kumma',hw:['#f7f3ea','#a9472a']}],['f',{dress:'#3fa3a0',dressSh:'#2c7a78',scarf:'#2a2230'},true],['m',{robe:'#d6cbb3',hw:['#2f5f8f','#e9c86a','#f3ead8']},true]];
 const CROWD_LINES=[['يا سلام على هالزحمة! من زمان ما شفت المدينة كذا.'],['كل سنة وأنتم بخير!'],['أمي قالت لي ألعب هنا لين تخلص من السوق.'],['جيت من بعيد عشان المهرجان. يستاهل!']];
 TOWNS.forEach(T=>{
   const sc=AREAS[T.id];if(!sc||!sc.area.plaza)return;
@@ -11556,6 +11556,10 @@ const FACES=/*json*/{
 "oldman":{"e":[[66,176,188,240],[246,172,392,240]],"m":[154,325,278,360],"b":[[38,102,190,172],[238,102,396,176]],"l":"#7a4038","w":1},
 "woman_mom":{"e":[[110,153,218,238],[292,153,404,238]],"m":[188,268,322,328],"b":[[126,112,217,137],[292,112,380,137]],"l":"#a8404a","k":0.5},
 "woman_tripo":{"e":[[62,150,202,262],[304,150,450,262]],"m":[210,302,302,356],"b":[[94,106,200,144],[304,106,426,146]],"l":"#a8404a","k":0.7},
+"kid_boy":{"e":[[68,139,219,267],[293,139,444,267]],"m":[194,302,318,369],"b":[[75,88,227,148],[285,88,437,148]],"l":"#8a4034","k":0.7},
+"young_man":{"e":[[75,146,221,260],[291,146,437,260]],"m":[183,307,329,358],"b":[[75,88,227,155],[285,88,437,155]],"l":"#7a3a30"},
+"kid_girl":{"e":[[62,150,202,262],[304,150,450,262]],"m":[210,302,302,356],"b":[[94,106,200,144],[304,106,426,146]],"l":"#a8404a","k":0.7},
+"old_woman":{"e":[[110,156,221,238],[291,156,402,238]],"m":[197,279,315,325],"b":[[123,113,215,143],[297,113,389,143]],"l":"#8a4040","k":0.5},
 "boy":{"e":[[50,188,204,318],[308,188,464,318]],"m":[208,402,306,450],"b":[[56,84,204,128],[310,84,458,128]],"l":"#6b2a26"},
 "girl":{"e":[[50,184,206,318],[308,184,466,318]],"m":[214,404,300,446],"b":[[60,56,199,96],[315,56,452,96]],"l":"#a8404a"},
 "man":{"e":[[72,202,192,304],[322,202,442,304]],"m":[214,404,300,446],"b":[[53,92,207,138],[306,92,461,138]],"l":"#6b2a26"},
@@ -11811,9 +11815,9 @@ async function rigLoad(key){rigMeshopt();
 }
 // one instance in the current scene: the meshes take the game's own lit, painted material
 // how much the light's warm push a painted model takes: the old man's picture is warm already, and with it his skin turns orange
-const RIG_WARM={oldman:0,man_kumma:0,man_massar:0,woman_tripo:0,woman_mom:0};
+const RIG_WARM={kid_boy:0,young_man:0,kid_girl:0,old_woman:0,oldman:0,man_kumma:0,man_massar:0,woman_tripo:0,woman_mom:0};
 // and how much of its picture's colour is kept: the game's grading adds colour, and the old man's painted skin is strong already
-const RIG_SAT={oldman:.6,man_kumma:.6,man_massar:.6,woman_tripo:.6,woman_mom:.6};
+const RIG_SAT={kid_boy:.6,young_man:.6,kid_girl:.6,old_woman:.6,oldman:.6,man_kumma:.6,man_massar:.6,woman_tripo:.6,woman_mom:.6};
 function rigDesat(mat,tx,k){
   if(!tx||!tx.readPixels||typeof rgb2hsl!=='function')return;
   const go=px=>{if(!px)return;const sz=tx.getSize(),W=sz.width,H=sz.height,out=new Uint8ClampedArray(px.length);
@@ -11861,10 +11865,10 @@ function rigMake(key,look){
     if(/Skin$/.test(m.name)&&key==='nasser_tunic'){m.__noAO=true;rigNoAO();}   // the face sits on it
     const tex=m.material&&(m.material.albedoTexture||m.material.diffuseTexture);
     // the old man's cane, for the sheikhs who walk with one, and his turban redrawn in each sheikh's own colour
-    if(/Cane$/.test(m.name)&&look&&!look.cane){m.setEnabled(false);continue;}
+    if(/Cane$/.test(m.name)&&look&&!look.cane&&key!=='old_woman'){m.setEnabled(false);continue;}
     // a woman's dress and scarf: redrawn per pixel, her skin left as it is, the gold embroidery in her own embroidery colour and the scarf's gold trim kept
     if(/(Robe|Scarf)$/.test(m.name)&&tex&&look&&look.g==='f'){const sc=/Scarf$/.test(m.name);m.material=rigHatMat(key,tex,m,sc?look.scarf||'#231c26':look.dress||'#efe7d6',{skin:1,gold:sc?'keep':look.emb||'#e2b54a'});m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;continue;}
-    if(/(Hat|Robe)$/.test(m.name)&&tex&&look){m.material=rigHatMat(key,tex,m,/Robe$/.test(m.name)?look.robe||'#f3eee4':look.head==='kumma'?rigKummaCol(look):(look.hw||[])[0]||'#a8322a');m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;continue;}
+    if(/(Hat|Robe)$/.test(m.name)&&tex&&look){m.material=rigHatMat(key,tex,m,/Robe$/.test(m.name)?look.robe||'#f3eee4':look.head==='kumma'||/^kid_|^young_/.test(key)?rigKummaCol(look):(look.hw||[])[0]||'#a8322a');m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;continue;}
     if(tex&&!tint){RIG.texMats=RIG.texMats||{};let tm=RIG.texMats[key];if(!tm||tm.getScene()!==GL.scene){tm=new BABYLON.StandardMaterial('rigtex',GL.scene);tm.diffuseTexture=tex;tm.emissiveTexture=tex;tm.emissiveColor=new BABYLON.Color3(.42,.42,.42);tm.diffuseColor=new BABYLON.Color3(.72,.72,.72);tm.specularColor=new BABYLON.Color3(.06,.05,.04);tm.specularPower=16;tm.maxSimultaneousLights=6;
       if(typeof glToonPlugin==='function')glToonPlugin(tm,{toon:.3,rim:.35,floor:.55,warm:RIG_WARM[key]??1});RIG.texMats[key]=tm;if(RIG_SAT[key])rigDesat(tm,tex,RIG_SAT[key]);}
       m.material=tm;m.hasVertexAlpha=false;m.receiveShadows=false;glCast(m);m.alwaysSelectAsActiveMesh=true;continue;}
@@ -11899,7 +11903,7 @@ function rigNoAO(){const gb=GL.scene.geometryBufferRenderer;if(!gb||gb.__noAO)re
 function rigFree(I){if(!I)return;if(I.propRoot)I.propRoot.dispose(false,true);if(I.obs&&I.scene)I.scene.onAfterAnimationsObservable.remove(I.obs);for(const g of Object.values(I.anim))g.dispose();if(!I.root.isDisposed())I.root.dispose(false,false);}
 function rigDispose(){if(RIG.inst){rigFree(RIG.inst);RIG.inst=null;}}
 // the sheikhs' right hand rests on the cane: it never leaves it
-const rigHeld=(I,n)=>I.key==='oldman'&&(n==='upperarm.R'||n==='forearm.R');
+const rigHeld=(I,n)=>(I.key==='oldman'||I.key==='old_woman')&&(n==='upperarm.R'||n==='forearm.R');
 function rigBend(I,n,x,y,z){if(rigHeld(I,n))return;I.bend[n]=[x,y,z];}
 // the shared part of a frame: placement, walk blend, the cloth springs and the face
 function rigDrive(I,o){
@@ -11972,7 +11976,7 @@ function rigBattle(I,o){
 function rigSlot(slot,key,look){
   let I=RIG.slots[slot];
   if(I&&(I.key!==key||I.root.isDisposed()||I.scene!==GL.scene)){rigFree(I);I=null;}
-  if(!I){if(!rigReady(key))return null;I=RIG.slots[slot]=rigMake(key,look);I.look0=look;if(look&&look.child)I.scale=/boy|girl/.test(key)?.94:.84;if(key==='oldman')I.scale=1.08;if(/^man_/.test(key))I.scale=1.12;}   // the old man's picture is bent over: a little taller, so he stands near the other men's height
+  if(!I){if(!rigReady(key))return null;I=RIG.slots[slot]=rigMake(key,look);I.look0=look;if(look&&look.child)I.scale=/^kid_/.test(key)?1.02:/boy|girl/.test(key)?.94:.84;if(key==='oldman')I.scale=1.08;if(/^man_|^young_/.test(key))I.scale=1.12;}   // the old man's picture is bent over: a little taller, so he stands near the other men's height
   I.root.setEnabled(true);return I;
 }
 function rigSlotOff(slot){const I=RIG.slots[slot];if(I&&!I.root.isDisposed()){I.root.setEnabled(false);if(I.propRoot)I.propRoot.setEnabled(false);}}
@@ -11985,7 +11989,10 @@ function rigPerson(I,x,y,dir,moving,phase,dt,t,o={}){
 }
 // villagers who stand in a Blender model, by their id: the model's name in MODEL_DATA
 // which model a look stands in: Aisha her own, other women the woman, men the man, and the children the boy and the girl (Nasser's short body)
-function rigModelFor(L){if(!L)return null;if(L.mdl&&rigHas(L.mdl))return L.mdl;   // a look can name its own model
+function rigModelFor(L){if(!L)return null;
+  // children, the grandmothers and the young men without a beard: drawn out of the grown-ups' models (tools/variants.py)
+  if(L.child){const k=L.g==='f'?'kid_girl':'kid_boy';if(rigHas(k))return k;}if(L.g==='m'&&L.age==='young'&&rigHas('young_man'))return 'young_man';if(L.g==='f'&&L.age==='old'&&!L.mdl&&rigHas('old_woman'))return 'old_woman';
+  if(L.mdl&&rigHas(L.mdl))return L.mdl;   // a look can name its own model
   if(typeof LOOKS!=='undefined'&&L===LOOKS.aisha)return 'aisha';if(L.g==='f'&&L.dress)return L.child&&rigHas('girl')?'girl':'woman';if(L.g==='m'&&L.robe&&!L.child&&rigOld(L)&&rigHas('oldman'))return 'oldman';if(L.g==='m'&&L.robe&&!L.child&&L.head==='kumma'&&L.beard&&rigHas('man_kumma'))return 'man_kumma';if(L.g==='m'&&L.robe&&!L.child&&L.head!=='kumma'&&L.beard&&rigHas('man_massar'))return 'man_massar';if(L.g==='m'&&L.robe)return L.child&&rigHas('boy')?'boy':'man';return null;}
 // the turban's picture redrawn toward one colour: only the part of the texture the turban's UVs use, its own shading and pattern kept
 // o.skin: skin-coloured pixels kept (only toned down like the body); o.gold: gold pixels kept ('keep') or redrawn in a second colour
@@ -12067,7 +12074,7 @@ function rigNpcAct(I,n,t,moving){
     if(!moving){B('upperarm.L',-1.15-k*.3,0,-k*.3);B('forearm.L',-.7);B('upperarm.R',-.75,0,.2);B('forearm.R',-1.0);}
     I.after=()=>{const hl=rigBoneAt(I,'hand.L'),hr=rigBoneAt(I,'hand.R');
       P.dallah.material=!scene.interior&&typeof glMetal==='function'?glMetal():GL.mats.people;P.dallah.position.copyFrom(hl.add(rigAlong(I,0,-1.5,-1)));P.dallah.rotation.set(0,I.yaw,k*1.1);
-      P.cup.position.copyFrom(hr.add(rigAlong(I,0,-1.2,-1.4)));P.cup.rotation.set(0,I.yaw,0);P.cup.setEnabled(I.key!=='oldman');P.pour.setEnabled(k>.55);};
+      P.cup.position.copyFrom(hr.add(rigAlong(I,0,-1.2,-1.4)));P.cup.rotation.set(0,I.yaw,0);P.cup.setEnabled(!/^old/.test(I.key));P.pour.setEnabled(k>.55);};
   }
   if(kind==='water'){
     const pour=!moving&&cyc>.5&&cyc<.85,k=pour?Math.sin((cyc-.5)/.35*Math.PI):0;

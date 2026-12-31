@@ -29,8 +29,10 @@ const FONT='<link rel="preconnect" href="https://fonts.googleapis.com">\n<link r
 const VENDOR='vendor/babylon.min.js',MODELS='vendor/models.js',SOUNDS='vendor/sounds.js',MESHOPT='vendor/meshopt_decoder.js';
 // models made in Blender (tools/blender/*.py → assets/models/*.glb), carried as text: some hosts do not serve .glb files
 // the packed copies (tools/pack-models.mjs: meshopt meshes, WebP textures) are used when they are at least as new as the source
+// the first children's models stay in the repo but are not carried: kid_boy and kid_girl stand in their place (take a name out of here to bring one back)
+const SPARE=['boy.glb','girl.glb'];
 const modelPath=f=>{const p=join(root,'assets','models-packed',f),s=join(root,'assets','models',f);if(existsSync(p)&&statSync(p).mtimeMs>=statSync(s).mtimeMs)return p;console.warn('  (not packed: '+f+'; run npm run pack-models)');return s;};
-{const dir=join(root,'assets','models'),L=existsSync(dir)?readdirSync(dir).filter(f=>f.endsWith('.glb')):[];
+{const dir=join(root,'assets','models'),L=existsSync(dir)?readdirSync(dir).filter(f=>f.endsWith('.glb')&&!SPARE.includes(f)):[];
   writeFileSync(join(root,MODELS),'// يُولَّد من assets/models/*.glb بأداة tools/build.mjs\nwindow.MODEL_DATA={'+L.map(f=>`${JSON.stringify(f.replace(/\.glb$/,''))}:"data:model/gltf-binary;base64,${readFileSync(modelPath(f)).toString('base64')}"`).join(',')+'};\n');}
 // recorded sounds (CC0, assets/sounds/*.mp3, see assets/sounds/CREDITS.md), carried as text for the same reason
 {const dir=join(root,'assets','sounds'),L=existsSync(dir)?readdirSync(dir).filter(f=>f.endsWith('.mp3')).sort():[];

@@ -163,9 +163,9 @@ areaNpc('nawal','نوال','manjam',225,372,LK('f',{mdl:'woman_tripo',dress:'#1f
 areaNpc('jaber','جابر الحداد','manjam',785,690,LK('m',{robe:'#5a4a3a',robeSh:'#3f3428',head:'kumma',hw:['#f7f3ea','#a8322a'],skin:'#7a4a2a'}),{shop:'manjam_smith',lines:['النار عندي ما تنطفي. أشتري مواد الوحوش والنحاس بسعر زين.']});
 areaNpc('sultan','سلطان الصغير','manjam',540,470,LK('m',{child:true,robe:'#f8f6f0',head:'kumma',hw:['#ffffff','#c9a046']}),{wander:{x0:420,x1:600,y0:380,y1:490,speed:30},
   linesFn:()=>P.flags.c7boss?['أبوي رجع يشتغل في المنجم! وما عاد أحد يخاف من الليل.']:['شفت جنّي غبار يدور مثل الزوبعة! أمي تقول اقرأ وما بيقرّب.']});
-areaNpc('bilal','بلال العامل','manjam',720,300,LK('m',{robe:'#a8916a',robeSh:'#8a7a5a',head:'kumma',hw:['#f7f3ea','#5a4a3a'],skin:'#6a4a32'}),{
+areaNpc('bilal','بلال العامل','manjam',720,300,LK('m',{age:'young',beard:null,robe:'#a8916a',robeSh:'#8a7a5a',head:'kumma',hw:['#f7f3ea','#5a4a3a'],skin:'#6a4a32'}),{
   linesFn:()=>['الوحوش في الوادي صارت أقوى من أول. العقارب تلدغ وتسمّم، لا تنسوا العسل.','وعملاق الصخر ما يأثر فيه الضرب، استعملوا سحر الرمل.']});
-areaNpc('nasra','الحكيمة نصرة','abraj',420,320,LK('f',{mdl:'woman_mom',age:'old',dress:'#2f4f7a',dressSh:'#243c5e',scarf:'#1f1a1e',scarfSh:'#120e12',scarfTrim:'#e9c86a',cane:true}),{
+areaNpc('nasra','الحكيمة نصرة','abraj',420,320,LK('f',{age:'old',dress:'#2f4f7a',dressSh:'#243c5e',scarf:'#1f1a1e',scarfSh:'#120e12',scarfTrim:'#e9c86a',cane:true}),{
   linesFn:()=>P.flags.c7boss?['الختم عاد! أشعر به يضيء تحت المدينة.','لكن النجوم تقول إن الغابات في الجنوب الغربي حزينة. للحكاية بقية.']:P.flags.c7_nasra?['باب الدهاليز في المقبرة الكبرى. المفتاح مع الشيخ مرهون عند الحلبة.']:
     ['هذه الأبراج مقابر أجدادنا، بناها أهل هذه الأرض قبل آلاف السنين.','تحت المقبرة الكبرى دهاليز حبس فيها حكماء الأبراج عفريتًا، وختموه بختم من نحاس ونجوم.','حين حفر العمّال في الجبل، انكسر طرف الختم، وخرج الجن.','باب الدهاليز مقفل، ومفتاحه مع الشيخ مرهون. وهو لا يعطيه إلا لمن يفوز في الحلبة.'],
   onSaid:()=>{if(!P.flags.c7_nasra){P.flags.c7_nasra=1;SFX.play('quest');notify('اذهبا إلى الحلبة شمال شرق الساحة<small>الفوز بالحلبة البرونزية يفتح باب الدهاليز</small>',3.8);}}});

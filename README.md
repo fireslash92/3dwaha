@@ -238,6 +238,12 @@ blender -b -P tools/blender/mon_import.py -- --in assets/source/leopard_tripo.gl
 ```
 ![](docs/leopard-tripo.jpg)
 
+## الأطفال والعجايز والشباب
+
+الولد والبنت والعجوز والشاب مشتقّون من نماذج الكبار بأداة `tools/variants.py`، والاختيار في `rigModelFor` حسب المظهر: `child` للأطفال، و`age:'old'` للعجايز، و`age:'young'` لشاب بلا لحية. نموذجا الأطفال القديمان باقيان في `assets/models` لكن لا يُحمَلان مع اللعبة (`SPARE` في `tools/build.mjs`).
+
+![قبل وبعد](docs/variants.jpg)
+
 ## الوجوه المعبّرة وحركات الكلام
 `src/gl/faces.js` يحرّك الوجه كاملًا بدل رقعتي الرمشة والفم. كل وجه له صورتان: الوجه كما هو، والجلد وحده بلا عينين ولا فم ولا حاجبين. الخامة تمزج بينهما قطعة قطعة، فالجفن ينزل بنعومة، والحاجب يرتفع ويميل، والفم يفتح ويتمدد ويتدوّر.
 - **المزاج** (`moodOf`) يُقرأ من نص السطر: فرحان، يضحك، مستغرب، قلقان، حزين، غضبان، فخور. ومن يسمع يتفاعل معه (`LISTEN`).
@@ -250,6 +256,7 @@ blender -b -P tools/blender/mon_import.py -- --in assets/source/leopard_tripo.gl
 
 ```
 python3 tools/arm_rig.py man_kumma      # للرجلين والحرمتين والشايب: يربط الأكمام واليدين بعظام الذراع (ذراع الشايب اليسار فقط، فاليمين على العصا)
+python3 tools/variants.py kid_boy        # ولد وشاب من man_kumma، وبنت من woman_tripo، وعجوز من woman_mom: بعد arm_rig وقبل face_sheet للأصل، ثم face_sheet للناتج
 python3 tools/face_sheet.py man_kumma   # للكل: يستبدل رقعتي Blink وMouth بشبكة FaceFx وصورتها
 npm run pack-models && node tools/build.mjs
 ```

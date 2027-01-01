@@ -124,17 +124,17 @@ async function genBossAction(e){
   if(e.d.moves.shift)await faceShift(e);if(!B)return;
   e.turn=(e.turn||0)+1;const d=e.d,ms=members().filter(alive).concat(petsUp());if(!ms.length)return;
   if(!e.enraged&&e.hp<e.max*.5){e.enraged=true;e.atkK=1.25;SFX.play('growl');shake(10,.7);await say(d.moves.rage||`${e.name} يغضب، وتشتد ضرباته!`,1300);}
-  if(d.moves.mute&&await monMute(e))return;if(d.moves.copy&&await shadeCopy(e))return;if(d.moves.buy&&await souqBuy(e))return;if(d.moves.stare&&await stareAct(e))return;if(d.moves.crown&&await crownAct(e))return;if(B.maw===e&&await mawStrike(e))return;if(d.moves.maw&&await mawAct(e))return;
+  if(d.moves.mask&&await maskAct(e))return;if(d.moves.plead&&await pleadAct(e))return;if(d.moves.mute&&await monMute(e))return;if(d.moves.copy&&await shadeCopy(e))return;if(d.moves.buy&&await souqBuy(e))return;if(d.moves.stare&&await stareAct(e))return;if(d.moves.crown&&await crownAct(e))return;if(B.maw===e&&await mawStrike(e))return;if(d.moves.maw&&await mawAct(e))return;
   const pw=e.atkK||1;e.actT=time;
   const big=d.moves.big,every=d.moves.every||3;
   if(big&&e.turn%every===0){
     SFX.play(big.sfx||'eMagic');roarFear(e);fx(big.fx||'frost',0,0);shake(7,.5);await say(big.say||`${e.name} يستخدم ${big.name}!`,1000);
-    for(const id of ms){let dmg=rollDmg((d.mag*big.k-mStat(id,'wis')*.45)*pw);if(B.m[id].guard)dmg=Math.ceil(dmg/2);hurt(id,dmg);if(big.status&&alive(id)&&Math.random()<.5){B.st[id][big.status]=big.status==='sleep'?2:4;const p=mPos(id);popup(p.x,p.y-100,big.status==='sleep'?'نعاس':'سمّ',big.status==='sleep'?'#c9b8ff':'#b5e07b');}}
+    for(const id of ms){let dmg=rollDmg(Math.max(d.mag*big.k-mStat(id,'wis')*.45,hideFloor(d)*.8)*pw);if(B.m[id].guard)dmg=Math.ceil(dmg/2);hurt(id,dmg);if(big.status&&alive(id)&&Math.random()<.5){B.st[id][big.status]=big.status==='sleep'?2:4;const p=mPos(id);popup(p.x,p.y-100,big.status==='sleep'?'نعاس':'سمّ',big.status==='sleep'?'#c9b8ff':'#b5e07b');}}
     for(const id of ms)await fallenCheck(id);return;
   }
   const tgt=pickTarget();if(!tgt)return;const hit=d.moves.hit||{name:'ضربة',k:1.2};
   const bp=mPos(tgt);lean((e.x+bp.x)/2,bp.y-34);const bq=await timedBlow('block',bp.x,bp.y-36,260,()=>{e.actT=time;SFX.play('swing');});if(!B)return;
-  let dmg=rollDmg((d.atk*1.8-mDef(tgt))*hit.k*pw);if(B.m[tgt].guard)dmg=Math.max(1,Math.ceil(dmg/2));dmg=Math.max(1,Math.round(dmg*BLOCK_K[bq]));
+  let dmg=rollDmg(Math.max(d.atk*1.8-mDef(tgt),hideFloor(d))*hit.k*pw);if(B.m[tgt].guard)dmg=Math.max(1,Math.ceil(dmg/2));dmg=Math.max(1,Math.round(dmg*BLOCK_K[bq]));
   SFX.play('hit');shake(5,.3);hurt(tgt,dmg);await say(`${e.name} يستخدم ${hit.name} على ${NAMES[tgt]} — ${AR(dmg)} ضررًا.`,900);await fallenCheck(tgt);
 }
 
@@ -152,8 +152,10 @@ ALLY_SPELLS.push(
   {id:'spring',name:'عين الحياة',mp:16,lv:15,target:'party',icon:'leaf',gen:{heal:3.2,add:30},desc:'ماء العين يعيد للفريق صحة كثيرة.'},
   {id:'dawn',name:'فجر جديد',mp:30,lv:35,target:'party',icon:'heart',gen:{heal:5,add:60,revive:true},desc:'يعيد الساقطين ويملأ صحة الفريق.'},
 );
+// however thick his hide grows in Ghabash, what lives deep in it can still hurt him
+const hideFloor=d=>isMon()&&d.lv>=30?(k=>d.atk*(d.boss?1.05+k:.6+k*.5))((d.lv-30)*.06):0;
 async function genAbility(id,a,cmd){
-  const g=a.gen,w=mStat(id,'wis');if(g.duo||g.hands)return duoAct(a,cmd);if(g.grip)return gripAct(retarget(cmd.target));if(g.selfHeal||g.shell||g.drain||g.shout)return monAbility(a,cmd);
+  const g=a.gen,w=mStat(id,'wis');if(g.beast)return beastAct();if(g.duo||g.hands)return duoAct(a,cmd);if(g.grip)return gripAct(retarget(cmd.target));if(g.selfHeal||g.shell||g.drain||g.shout)return monAbility(a,cmd);
   if(g.heal){SFX.play('heal');for(const m of members()){if(!alive(m)){if(!g.revive)continue;setHP(m,mStat(m,'hp')*.3);}const b=mHP(m);setHP(m,b+w*g.heal+g.add);healPop(m,mHP(m)-b);}renderParty();await say(`${a.name} ${g.revive?'يعيد الفريق كله إلى المعركة':'تعيد للفريق صحته'}!`,950);return;}
   if(g.strike){await strike(id,retarget(cmd.target),g.strike,a.name,.12);return;}
   if(g.strikeAll){for(const e of aliveEnemies())await strike(id,e,g.strikeAll,a.name,.05);return;}

@@ -38,7 +38,7 @@ const MON_SKINS=[];   // shapes that are not creatures of their own: photographe
 const SHIFT18=[[.86,'ghface1'],[.68,'ghface2'],[.5,'ghface3'],[.32,'ghface4'],[.14,'ghface']];
 // the next borrowed face, once enough of the last one has worn off
 async function faceShift(e){
-  const s=SHIFT18[e.step||0];if(!s||e.hp>e.max*s[0])return;
+  const s=(e.type==='ghlord'?SHIFT19:SHIFT18)[e.step||0];if(!s||e.hp>e.max*s[0])return;
   e.step=(e.step||0)+1;e.d=ENEMIES[s[1]];B.stare=null;B.maw=null;SFX.play('special');fx('flash',0,0);shake(9,.5);popup(e.x,eTop(e)-10,'وجه آخر!','#bfe4ff');
   await say(e.d.moves.says||'تسقط الوجوه الأربعة واحدًا بعد واحد، ويعود بلا وجه. «انتهت الأقنعة… ماذا ألبس الآن؟»',1700);
 }

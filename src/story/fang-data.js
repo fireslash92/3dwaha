@@ -54,9 +54,9 @@ function fearRound(){   // the start of each round: the trembling wears off by i
   if(!isMon()||!B)return;if(B.fear==null){B.fear=fearful()?2:0;if(B.fear&&!P.flags.m14_fear){P.flags.m14_fear=1;showToast('note','مخالبك ترتجف<small>بلا شجاعتك تضعف ضرباتك أول المعركة. «تكوّر» يهدّئك فورًا</small>',4.2);}}
   else if(B.fear>0)B.fear--;
 }
-const fearCalm=()=>{if(B&&B.fear>0){B.fear=0;popup(B.hx,B.hy-86,'هدأ','#8fe0d0');}};
+const fearCalm=()=>{if(B&&B.mask>0){B.mask=0;SFX.play('poof');popup(B.hx,B.hy-104,'سقط القناع','#ffe08a');}if(B&&B.fear>0){B.fear=0;popup(B.hx,B.hy-86,'هدأ','#8fe0d0');}};
 function braveK(id){   // what he feels goes into the blow
-  if(id!=='hero'||!isMon()||!B)return 1;if(B.crown>0)return 1.5;
+  if(id!=='hero'||!isMon()||!B)return 1;if(B.crown>0)return 1.5;if(B.mask>0){popup(B.hx,B.hy-86,'قناع','#ff9ad0');return .5;}
   if(B.fear>0){popup(B.hx,B.hy-86,'رجفة','#c9b8ff');return 1-.15*B.fear;}
   return P.flags.c14boss&&curHP()<stat('hp')*.5?1.2:1;
 }

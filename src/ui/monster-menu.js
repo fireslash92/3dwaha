@@ -37,7 +37,7 @@ function tabForm(){
 
 /* ---------- the tree: drawn as a real tree of light, one touch to read a node, one to open it ---------- */
 function tabTree(){
-  const T=treeNow(),wide=T.length<TREE.length?404:458,CX=x=>40+x*54,CY=y=>420-y*88,top=P.flags.m18_told?-512:P.flags.m17_told?-428:P.flags.m16_told?-340:P.flags.m15_told?-248:P.flags.m14_told?-160:P.flags.m12_told?-72:0,s=treeSel&&nodeOf(treeSel)||T.find(n=>nodeState(n)==='open')||T[0],st=nodeState(s);treeSel=s.id;
+  const T=treeNow(),wide=T.length<TREE.length?404:458,CX=x=>40+x*54,CY=y=>420-y*88,top=P.flags.m19_told?-600:P.flags.m18_told?-512:P.flags.m17_told?-428:P.flags.m16_told?-340:P.flags.m15_told?-248:P.flags.m14_told?-160:P.flags.m12_told?-72:0,s=treeSel&&nodeOf(treeSel)||T.find(n=>nodeState(n)==='open')||T[0],st=nodeState(s);treeSel=s.id;
   let lines='',dots='';
   for(const n of T)for(const r of n.req||[]){const q=nodeOf(r),on=P.mon.nodes[r],own=P.mon.nodes[n.id];
     lines+=`<path d="M${CX(q.x)} ${CY(q.y)}C${CX(q.x)} ${CY(q.y)-44} ${CX(n.x)} ${CY(n.y)+44} ${CX(n.x)} ${CY(n.y)}" stroke="${TREE_BR[n.br][1]}" class="${own?'own':on?'open':''}"/>`;}
@@ -48,7 +48,7 @@ function tabTree(){
   return `<div class="treebox"><svg class="tree" viewBox="0 ${top} ${wide} ${484-top}" role="group" aria-label="شجرة المهارات"><path class="trunk" d="M202 484C196 430 206 380 202 300S198 120 202 40"/>${lines}${dots}${names}</svg>
   <aside class="treeinfo"><p class="big"><b>${AR(P.mon.sparks)}</b> شرارة</p><p class="muted">فتحت ${AR(own)} من ${AR(T.length)}</p>
     <div class="quest"><h4 style="margin-top:0">${s.name} <span class="chip">${TREE_BR[s.br][0]}</span></h4><p>${s.desc}</p>${s.ab?`<p class="muted">تكلّف ${AR(s.ab.mp)} طاقة في المعركة.</p>`:''}
-    ${st==='own'?'<span class="chip up">مفتوحة</span>':st==='shut'?`<p class="muted">${s.req.some(r=>!P.mon.nodes[r])?'افتح قبلها: '+s.req.filter(r=>!P.mon.nodes[r]).map(r=>nodeOf(r).name).join('، '):s.need==='c12boss'?'تُفتح حين يعود إليك ظلّك.':s.need==='c14boss'?'تُفتح حين تعود إليك شجاعتك.':s.need==='c15boss'?'تُفتح حين يعود إليك نومك.':s.need==='c16boss'?'تُفتح حين تعود إليك يداك.':s.need==='c18boss'?'تُفتح حين تعرف طريق البيت.':s.need==='m18_aisha'?'تُفتح حين تصل إليك عائشة.':s.need==='c17boss'?'تُفتح حين يعود إليك قلبك.':'تُفتح حين يعود إليك صوتك.'}</p>`:`<button type="button" class="btn" data-buy="${s.id}"${P.mon.sparks<s.cost?' disabled':''}>افتح بـ${AR(s.cost)} شرارة</button>`}</div>
+    ${st==='own'?'<span class="chip up">مفتوحة</span>':st==='shut'?`<p class="muted">${s.req.some(r=>!P.mon.nodes[r])?'افتح قبلها: '+s.req.filter(r=>!P.mon.nodes[r]).map(r=>nodeOf(r).name).join('، '):s.need==='c12boss'?'تُفتح حين يعود إليك ظلّك.':s.need==='c14boss'?'تُفتح حين تعود إليك شجاعتك.':s.need==='c15boss'?'تُفتح حين يعود إليك نومك.':s.need==='c16boss'?'تُفتح حين تعود إليك يداك.':s.need==='c19boss'?'تُفتح حين يعود إليك وجهك.':s.need==='c18boss'?'تُفتح حين تعرف طريق البيت.':s.need==='m18_aisha'?'تُفتح حين تصل إليك عائشة.':s.need==='c17boss'?'تُفتح حين يعود إليك قلبك.':'تُفتح حين يعود إليك صوتك.'}</p>`:`<button type="button" class="btn" data-buy="${s.id}"${P.mon.sparks<s.cost?' disabled':''}>افتح بـ${AR(s.cost)} شرارة</button>`}</div>
     <p class="muted">الشرر يأتي من كل وحش تهزمه، ومن الجمرات المضيئة في الطريق (تعود كل يوم)، وثلاث شرارات مع كل مستوى${townLv('shrine')?'، ومن حجر الشرر في القرية':''}.</p></aside></div>`;
 }
 
@@ -136,7 +136,7 @@ function tabMbag(){
 }
 function tabJourney(){
   const Q=monQuest(),back=MON_ARC.map(([n,t,got],i)=>{const done=!!P.flags[`c${10+i}boss`],now=!done&&i===(monPart()-10);return `<li class="${done?'done':''}"><i>${done?'✓':''}</i><span class="grow"><b>${done||now?t:'؟؟؟'}</b><br><span class="muted">الفصل ${n}${done||now?` · ${done?'عاد إليك':'تبحث عن'}: ${got}`:''}</span></span></li>`;}).join('');
-  return `<h3>${['الفصل العاشر: الضُّبيب','الفصل الحادي عشر: صوت بلا فم','الفصل الثاني عشر: ظلّ يمشي وحده','الفصل الثالث عشر: سوق الأحلام','الفصل الرابع عشر: حرب القطعان','الفصل الخامس عشر: العين التي لا تنام','الفصل السادس عشر: نهر النسيان','الفصل السابع عشر: عرش بلا ملك','الفصل الثامن عشر: باب المرآة'][monPart()-10]}</h3><div class="quest${Q.every(q=>q[0])?' done':''}"><ul class="check one">${Q.map(([ok,t])=>`<li class="${ok?'done':''}"><i>${ok?'✓':''}</i><span class="grow"><b>${t}</b></span></li>`).join('')}</ul></div>
+  return `<h3>${['الفصل العاشر: الضُّبيب','الفصل الحادي عشر: صوت بلا فم','الفصل الثاني عشر: ظلّ يمشي وحده','الفصل الثالث عشر: سوق الأحلام','الفصل الرابع عشر: حرب القطعان','الفصل الخامس عشر: العين التي لا تنام','الفصل السادس عشر: نهر النسيان','الفصل السابع عشر: عرش بلا ملك','الفصل الثامن عشر: باب المرآة','الفصل التاسع عشر: الوجه الأخير'][monPart()-10]}</h3><div class="quest${Q.every(q=>q[0])?' done':''}"><ul class="check one">${Q.map(([ok,t])=>`<li class="${ok?'done':''}"><i>${ok?'✓':''}</i><span class="grow"><b>${t}</b></span></li>`).join('')}</ul></div>
   <h3>الطريق إلى وجهك</h3><p class="muted">عشرة فصول، وفي كل فصل يعود إليك شيء مما فقدته.</p><ul class="check">${back}</ul>${tabRoads()}`;
 }
 function tabWild(){
@@ -163,6 +163,7 @@ menuEl.addEventListener('click',e=>{
   if(state!=='menu')return;const nd=e.target.closest('[data-node]');if(nd){SFX.play('tap');treeSel=nd.dataset.node;renderMenu();return;}
   const b=e.target.closest('button');if(!b)return;const d=b.dataset,ok=(v,snd,msg)=>{SFX.play(v?snd:'error');monMsg=v&&msg||'';renderMenu();};
   if(d.arc){monArcButton(d.arc);return;}
+  if(d.wear!=null){closeMenu();beastWear(+d.wear);return;}
   if(!isMon())return;if(d.tab)monMsg='';if(d.free==null)packFree=null;
   if(d.form){const st=formState(d.form);if(st.s==='ready'||st.s==='own')morph(d.form);else SFX.play(st.s==='now'?'tap':'error');return;}
   if(d.road){menuEl.hidden=true;gameEl.classList.remove('talking');state='play';if(!roadGo(d.road)){SFX.play('error');openMenu('journey');}return;}

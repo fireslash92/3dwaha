@@ -129,7 +129,7 @@ function tabSkills(){
   const l=levelOf(P.xp);
   const card=(name,ic,got,chips,desc)=>`<div class="skill${got?'':' locked'}">${icon(ic,got?'#a9472a':'#9a8466')}<div class="grow"><b>${name}</b><div class="meta">${chips}</div><p class="muted" style="margin:0">${desc}</p></div></div>`;
   const req=(got,lv)=>`<span class="chip${got?' up':''}">${got?'مكتسبة':'عند المستوى '+AR(lv)}</span>`;
-  const ab=t=>ABILITIES.filter(a=>a.type===t&&!a.mon).map(a=>{const got=l>=a.lv;return card(a.name,a.icon,got,`<span class="chip">${AR(a.mp)} طاقة</span>${req(got,a.lv)}`,a.desc);}).join('');
+  const ab=t=>ABILITIES.filter(a=>a.type===t&&!a.mon&&(!a.flag||P.flags[a.flag])).map(a=>{const got=l>=a.lv;return card(a.name,a.icon,got,`<span class="chip">${AR(a.mp)} طاقة</span>${req(got,a.lv)}`,a.desc);}).join('');
   const full=(P.gauge||0)>=100;
   return `<h3>المهارات</h3>
   <h4>مهارات القتال</h4><div class="skills">${ab('skill')}</div>

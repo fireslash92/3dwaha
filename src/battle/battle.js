@@ -21,7 +21,7 @@ const ABILITIES=[
 ];
 const SPECIAL={id:'wadi',name:'ضربة عين الوادي',icon:'gem',desc:'حين يمتلئ شريط العزيمة، تضرب كل الأعداء ضربة هائلة.'};
 const ABILITY_TEASER={name:'؟؟؟',desc:'مهارة خاصة تظهر لاحقًا في رحلتك.'};
-const abilityOpen=a=>a.node==='grip'?gripOpen():a.mon?hasNode(a.node):!isMon()&&levelOf(P.xp)>=a.lv;
+const abilityOpen=a=>a.flag?!isMon()&&!!P.flags[a.flag]&&!(B&&B.beast>0):a.node==='grip'?gripOpen():a.mon?hasNode(a.node):!isMon()&&levelOf(P.xp)>=a.lv;
 const battleEl=$('battle'),bMsg=$('bMsg'),bCmds=$('bCmds'),bParty=$('bParty'),bUi=$('bUi');
 let B=null;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -86,6 +86,7 @@ function startEncounter(opts){
        busy:true,mode:'main',actor:'hero',cmds:{},pending:null,ended:false,xp:0,drops:[],bg:null,result:null,boss:!!opts.boss,arena:opts.arena||null,round:0};
     B.pet=setupPet('pet');B.pet2=setupPet('pet2');B.m.pet2={act:null,actT:-9,hitT:-9,guard:false};B.st.pet2={poison:0,sleep:0};B.m.pet={act:null,actT:-9,hitT:-9,guard:false};B.st.pet={poison:0,sleep:0};
     if(isMon()&&raidWeak()<1)for(const e of enemies)e.max=e.hp=Math.max(1,Math.round(e.hp*raidWeak()));
+    if(!isMon()&&beastLook()){B.beast=3;if(typeof monLoad==='function')monLoad([P.mon.form]);}
     layoutEnemies();
     gameEl.classList.add('battling');battleEl.hidden=false;state='battle';
     renderParty();bCmds.innerHTML='';
@@ -202,7 +203,7 @@ function rollDmg(base){return Math.max(1,Math.round(base*(.9+Math.random()*.2)))
 async function runRound(){
   if(!B||B.busy)return;
   B.busy=true;showCmds('main');B.round++;fearRound();inkStart();await heartRound();if(!B)return;
-  const cm=B.cmds;if(B.stare&&await stareHit(cm.hero))return;if(!B||B.ended)return;if(await aishaHand())return;if(!B||B.ended)return;
+  const cm=B.cmds;if(B.stare&&await stareHit(cm.hero))return;if(!B||B.ended)return;if(await aishaHand())return;if(!B||B.ended)return;if(await allyCall())return;if(!B||B.ended)return;
   members().forEach(id=>{B.m[id].guard=!!cm[id]&&(cm[id].kind==='defend'||cm[id].kind==='talk');});   // he talks from behind his paws
   const order=[];
   members().forEach(id=>{if(alive(id)&&(cm[id]||B.st[id].sleep>0))order.push({id,agi:mStat(id,'agi')+Math.random()*4+(cm[id]&&['flee','defend'].includes(cm[id].kind)||cm[id]&&cm[id].a&&cm[id].a.id==='m_grip'?99:0)});});
@@ -220,7 +221,7 @@ async function runRound(){
   if(!B||B.ended)return;
   for(const id of members()){if(!alive(id)||!(B.st[id].poison>0))continue;const dmg=Math.max(1,Math.round(mStat(id,'hp')*.06));setHP(id,Math.max(1,mHP(id)-dmg));B.st[id].poison--;const pp=mPos(id);popup(pp.x,pp.y-80,AR(dmg),'#b5e07b');renderParty();await say(`السمّ يؤلم ${NAMES[id]} — ${AR(dmg)} ضررًا.`,700);}
   await crownRound();if(!B||await checkEnd())return;
-  members().forEach(id=>B.m[id].guard=false);if(B.palm>0)B.palm--;if(B.mute>0)B.mute--;if(B.sold&&B.sold.n>0)B.sold.n--;if(B.weave>0)B.weave--;
+  members().forEach(id=>B.m[id].guard=false);if(B.palm>0)B.palm--;if(B.mute>0)B.mute--;if(B.mask>0)B.mask--;beastEnd();if(B.sold&&B.sold.n>0)B.sold.n--;if(B.weave>0)B.weave--;
   if(B.tutor&&!P.flags.tut2){P.flags.tut2=1;await say('شريط العزيمة يمتلئ كلما ضربت أو تلقيت ضربة. حين يكتمل يُفتح زر «خاصة».',3400);
     if(aliveEnemies().length>1)await say('حين يكون أمامك أكثر من عدو، المس العدو نفسه في الساحة لتختاره.',3000);}
   startTurn();
@@ -560,7 +561,7 @@ function drawMember(g,id,t,only3d){
   g.scale(1.75,1.75);
   const lunging=m.act==='lunge'&&ha<.5;
   if(id==='hero'&&isMon())monArt2D(g,P.mon.form,0,0,40,true);
-  else if(id==='hero')drawHero(g,0,0,'left',lunging?ha*20:0,lunging,t,false);
+  else if(id==='hero'&&B.beast>0)monArt2D(g,P.mon.form,0,0,72,true);else if(id==='hero')drawHero(g,0,0,'left',lunging?ha*20:0,lunging,t,false);
   else drawPerson(g,0,0,'left',LOOKS.aisha,t,lunging,lunging?ha*20:0);
   g.restore();
   }

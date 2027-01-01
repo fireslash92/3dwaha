@@ -60,6 +60,7 @@ function remainingLine(left){
   return `بقي ${who} بعد. بعضهم داخل البيوت، فلا تتردد في طرق الأبواب.`;
 }
 function linesFor(n){
+  {const w=wearLines(n);if(w)return w;}
   if(n===SALEM){const l=salemArc();if(l)return l;}
   if(n.linesFn){const l=n.linesFn();if(l)return l;}
   if(n===SIGN)return SIGN_LINES;
@@ -171,7 +172,7 @@ function openChapter3(){
   SFX.play('fanfare');state='chapter';resetInput();c.hidden=false;c.classList.remove('leaving');gameEl.classList.add('talking');
 }
 function openChapter(){chapterCard=1;SFX.play('fanfare');state='chapter';resetInput();chapterEl.hidden=false;chapterEl.classList.remove('leaving');gameEl.classList.add('talking');}
-function closeChapter(){if(state!=='chapter')return;if(chapterCard===5){const f=cardAfter;cardAfter=null;chapterEl.classList.add('leaving');gameEl.classList.remove('talking');setTimeout(()=>{chapterEl.hidden=true;},500);state='play';talkCooldown=.4;if(f)f();saveGame();return;}if(chapterCard===1){syncAisha();notify('فُتح طريق الغابة شمال القرية<small>وعائشة تنتظرك عند مدخله</small>',4);notify('أعطاك سالم ١٥٠ بيسة للطريق<small>سعيد يبيع المؤن، وراشد يصوغ من غنائم الغابة، وبعض أهل القرية يحتاجون مساعدتك</small>',4.4);}else if(chapterCard===4)notify('شكرًا لأنك لعبت أسرار عين الوادي<small>تستطيع إكمال المهام الجانبية وموسوعة المخلوقات</small>',4);else if(chapterCard===2)notify('تحدّث إلى سالم عند النافورة<small>ماء الفلج بدأ يجف!</small>',3.6);else notify('عاد الماء إلى عين الوادي<small>الفصل الرابع قادم: الحصن القديم</small>',3.6);chapterEl.classList.add('leaving');gameEl.classList.remove('talking');setTimeout(()=>{chapterEl.hidden=true;},500);state='play';talkCooldown=.4;}
+function closeChapter(){if(state!=='chapter')return;if(chapterCard===5){const f=cardAfter;cardAfter=null;chapterEl.classList.add('leaving');gameEl.classList.remove('talking');setTimeout(()=>{if(chapterEl.classList.contains('leaving'))chapterEl.hidden=true;},500);state='play';talkCooldown=.4;if(f)f();saveGame();return;}if(chapterCard===1){syncAisha();notify('فُتح طريق الغابة شمال القرية<small>وعائشة تنتظرك عند مدخله</small>',4);notify('أعطاك سالم ١٥٠ بيسة للطريق<small>سعيد يبيع المؤن، وراشد يصوغ من غنائم الغابة، وبعض أهل القرية يحتاجون مساعدتك</small>',4.4);}else if(chapterCard===4)notify('شكرًا لأنك لعبت أسرار عين الوادي<small>تستطيع إكمال المهام الجانبية وموسوعة المخلوقات</small>',4);else if(chapterCard===2)notify('تحدّث إلى سالم عند النافورة<small>ماء الفلج بدأ يجف!</small>',3.6);else notify('عاد الماء إلى عين الوادي<small>الفصل الرابع قادم: الحصن القديم</small>',3.6);chapterEl.classList.add('leaving');gameEl.classList.remove('talking');setTimeout(()=>{chapterEl.hidden=true;},500);state='play';talkCooldown=.4;}
 
 function goTo(id,x,y,dir,label){
   if(state!=='play')return;

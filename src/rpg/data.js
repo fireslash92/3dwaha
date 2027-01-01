@@ -54,7 +54,7 @@ const isMon=()=>!!(P.mon&&P.mon.on);   // from chapter 10 Nasser may be walking 
 const hasSkill=id=>{if(isMon())return false;const s=SKILLS.find(k=>k.id===id);return !!s&&!!s.lv&&levelOf(P.xp)>=s.lv;};
 function baseStat(k){const l=levelOf(P.xp)-1;return Math.floor(BASE[k]+GROW[k]*l);}
 function bonusStat(k,eq=P.eq){let b=0;for(const sl in eq){const it=eq[sl]&&ITEMS[eq[sl]];if(it&&it.stats&&it.stats[k])b+=it.stats[k];}SKILLS.forEach(s=>{if(s.bonus&&s.bonus[k]&&hasSkill(s.id))b+=s.bonus[k];});return b;}
-const stat=(k,eq)=>isMon()?monStat(k):baseStat(k)+bonusStat(k,eq);
+const stat=(k,eq)=>isMon()?monStat(k):Math.round((baseStat(k)+bonusStat(k,eq))*beastK(k));
 const curHP=()=>Math.min(P.hp==null?stat('hp'):P.hp,stat('hp'));
 const curMP=()=>Math.min(P.mp==null?stat('mp'):P.mp,stat('mp'));
 const heroSpeed=()=>SPEED*(1+(stat('agi')-6)*.012)*(hasSkill('stride')?1.12:1)*wxSlow()*swimK();

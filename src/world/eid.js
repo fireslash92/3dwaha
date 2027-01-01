@@ -6,7 +6,7 @@
    ========================================================= */
 const EID_EVERY=14,EID_OFF=6;
 const eidOn=(d=dayNow())=>!!chapterDone&&d%EID_EVERY===EID_OFF;
-const eidNext=()=>{const d=dayNow();let k=0;while(!eidOn(d+k)||(k===0&&hourNow()>=22))k++;return k;};
+const eidNext=()=>{const d=dayNow();let k=0;while((d+k)%EID_EVERY!==EID_OFF||(k===0&&hourNow()>=22))k++;return k;};
 const ARDA_HOURS=[7,13],SWING_HOURS=[7,19.5];
 const ardaOn=()=>{const h=hourNow();return eidOn()&&h>=ARDA_HOURS[0]&&h<ARDA_HOURS[1]&&WX.rain<.3;};
 const swingOn=()=>{const h=hourNow();return eidOn()&&h>=SWING_HOURS[0]&&h<SWING_HOURS[1];};

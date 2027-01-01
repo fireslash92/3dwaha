@@ -101,7 +101,7 @@ function glBattle(t,so,z,fx0,fy0){
   GL.scene.clearColor.set(fc[0]*li,fc[1]*li,fc[2]*mix(1,1.4,n)*li,1);GL.scene.fogColor.set(fc[0]*li,fc[1]*li,fc[2]*mix(1,1.4,n)*li);GL.scene.fogStart=D+260;GL.scene.fogEnd=D+760;
   // party
   for(const id of members()){
-    const f=GLB.figs[id],rig=id==='hero'?GLB.rig:id==='aisha'?GLB.rigA:null;if(!f&&!rig)continue;
+    const f=GLB.figs[id],rig=id==='hero'?GLB.rig:id==='aisha'?GLB.rigA:null;if(!f&&!rig)continue;if(id==='hero'&&B.beast>0){(rig||f).root.setEnabled(false);if(f&&rig)f.root.setEnabled(false);continue;}
     const m=B.m[id],p=mPos(id),ha=time-m.actT,hh=time-m.hitT,ko=mHP(id)<=0;let dx=0,dy=0;
     const lunging=m.act==='lunge'&&ha<.5;
     if(lunging)dx=-Math.sin(ha/.5*Math.PI)*46;
@@ -143,7 +143,8 @@ function glBattle(t,so,z,fx0,fy0){
     const boss=!!e.d.boss,sp=battleSprite('e'+i+(boss?'b':''),boss?150:90,boss?160:110,boss?230:140,boss?26:16);
     seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,e.x,e.y,SW,g=>drawEnemy(g,e,t));
   });
-  if(isMon()){const me=model('me',{type:P.mon.form,d:ENEMIES[P.mon.form]}),h=B.m.hero,p=mPos('hero');if(me){place(me,p.x,p.y,-1,P.mon.form==='dabling'?1.12:.95,h.actT,h.hitT,null,false);if(curHP()<=0){me.root.rotation.z=1.35;me.root.position.y=10;}else if(h.act==='win')me.root.position.y=Math.abs(Math.sin((time-h.actT)*6))*12*Math.max(0,1-(time-h.actT)/2.5);}}
+  if(!isMon()&&!(B.beast>0)){const w=GLB.mod.get('me');if(w)w.root.setEnabled(false);}
+  if(isMon()||B.beast>0){const me=model('me',{type:P.mon.form,d:ENEMIES[P.mon.form]}),h=B.m.hero,p=mPos('hero');if(me){place(me,p.x,p.y,-1,P.mon.form==='dabling'?1.12:.95,h.actT,h.hitT,null,false);if(curHP()<=0){me.root.rotation.z=1.35;me.root.position.y=10;}else if(h.act==='win')me.root.position.y=Math.abs(Math.sin((time-h.actT)*6))*12*Math.max(0,1-(time-h.actT)/2.5);}}
   for(const id of ['pet','pet2']){const pt=B[id],q=mPos(id),hitT=B.m[id].hitT,pm=pt?model(id,{type:pt.type,d:pt.d}):null,on=pt&&(pt.hp>0||time-hitT<.6);
     if(pm){if(on)place(pm,q.x,q.y,-1,B.pet2?.74:.85,pt.actT,hitT,null,false);else pm.root.setEnabled(false);}
     else if(on){const sp=battleSprite(id,90,90,130,16);seen.add(sp);sp.mesh.setEnabled(true);battleSpriteDraw(sp,q.x,q.y,SW,g=>drawPetStage(g,t,id));}}

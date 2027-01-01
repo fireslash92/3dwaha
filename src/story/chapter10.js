@@ -82,12 +82,12 @@ const LAMAA=areaNpc('m_lamaa','لمعة','m_woods',330,470,MO('ghwisp',.8),{dir:
   mark:()=>mAlone()&&!P.flags.m_lamaa?'!':null,
   onSaid(l){if(l!==LAMAA_1||P.flags.m_lamaa)return;P.flags.m_lamaa=1;SFX.play('quest');monSpark(4);notify('أربع شرارات من لمعة<small>افتح «الغريزة» ثم «الشجرة» واختر أول مهارة لك</small>',4.6);$('menuDot').hidden=false;}});
 const LAMAA_1=['أوه! ضُبيب جديد! لا تبكِ. كل من يصل إلى هنا يبكي أولًا.','هذه أرض الغبش. ينزل إليها كل ما نُسي: لعب مكسورة، وأمنيات قديمة… وأنت.','انظر إلى يديك. عندك مخالب الآن! صغيرة قليلًا، لكنها مخالب.','ما اسمك؟','خذ هذا الشرر. كلما جمعت منه أكثر تذكّر جسمك كيف يكون قويًا.','واسمع… هناك من يستغيث في جنوب الغابة. أنا قبس صغير لا أقدر على شيء. أما أنت فلك أسنان!'];
-const MIRROR={id:'m_mirror',name:'بركة المرآة',x:180,y:360,portrait:'pool',noMeet:true,talked:0,lines:[],repeat:[],get linesFn(){return mirrorLines;},onSaid(l){if(l===MIR_1){P.flags.m_mir1=1;}else if(l===MIR_WAKE)monDream(false);else if(l===MIR_NAME)P.flags.m_mir2=1;else if(!noonMirrorSaid(l)&&!souqMirrorSaid(l)&&!fangMirrorSaid(l)&&!vigilMirrorSaid(l)&&!riverMirrorSaid(l)&&!cityMirrorSaid(l))marshMirrorSaid(l);}};
+const MIRROR={id:'m_mirror',name:'بركة المرآة',x:180,y:360,portrait:'pool',noMeet:true,talked:0,lines:[],repeat:[],get linesFn(){return mirrorLines;},onSaid(l){if(l===MIR_1){P.flags.m_mir1=1;}else if(l===MIR_WAKE)monDream(false);else if(l===MIR_NAME)P.flags.m_mir2=1;else if(!mirMirrorSaid(l)&&!noonMirrorSaid(l)&&!souqMirrorSaid(l)&&!fangMirrorSaid(l)&&!vigilMirrorSaid(l)&&!riverMirrorSaid(l)&&!cityMirrorSaid(l))marshMirrorSaid(l);}};
 const MIR_1=['وجه ضبّ صغير ينظر إليك من الماء. ثم يهتز الماء، ويظهر خلفه وجه عائشة.','عائشة: «ناصر؟ أسمع خطوات… هل أنت هناك؟»','تحاول أن تناديها، فلا يخرج منك إلا صفير.','عائشة: «سالم يقول إن الذي يسقط في الغبش ينسى اسمه أولًا. ابحث عن اسمك، وسأبقى عند النافورة. لن أنساك.»'],
   MIR_WAIT=['الماء ساكن. خيال عائشة جالس عند النافورة في الجهة الأخرى، تنسج وتنتظر.'],
   MIR_NAME=['تنظر في الماء وتقول اسمك بصوت عالٍ: «ناصر!»','عائشة: «ناصر!! سمعتك! سمعت اسمك!»','عائشة: «سالم يقول إن من يعرف اسمه يقدر أن يعود في الحلم. ليس لك صوتك بعد ولا ظلك، لكن تعال، ولو قليلًا.»','انظر في الماء مرة أخرى لتعود إلى عين الوادي في الحلم.'],
   MIR_WAKE=['تغمض عينيك وتقول اسمك… فيرتفع بك الماء نحو الضوء.'];
-const mirrorLines=()=>marshMirror()||noonMirror()||souqMirror()||fangMirror()||vigilMirror()||riverMirror()||cityMirror()||(P.flags.c10boss?(P.flags.m_mir2?MIR_WAKE:MIR_NAME):P.flags.m_mir1?MIR_WAIT:MIR_1);
+const mirrorLines=()=>mirMirror()||marshMirror()||noonMirror()||souqMirror()||fangMirror()||vigilMirror()||riverMirror()||cityMirror()||(P.flags.c10boss?(P.flags.m_mir2?MIR_WAKE:MIR_NAME):P.flags.m_mir1?MIR_WAIT:MIR_1);
 
 /* ---------- cages: a fight, and then a friend ---------- */
 const cage=(id,name,flag,lines,types,after)=>({id:'m_'+id,name,portrait:(px,s)=>monPortrait(px,s,id==='raf'?'ghbat':id==='hud'?'ghcrow':'ghmask'),noMeet:true,talked:0,lines,repeat:lines,x:id==='raf'?900:id==='hud'?560:760,y:id==='raf'?640:id==='hud'?250:790,
@@ -188,8 +188,8 @@ SALEM.mark=()=>!isMon()&&P.flags.c9boss&&!P.flags.c10_told?'!':null;
 
 /* ---------- the road in the menu ---------- */
 const MON_ARC=[['١٠','الضُّبيب','اسمك'],['١١','صوت بلا فم','صوتك'],['١٢','ظلّ يمشي وحده','ظلّك'],['١٣','سوق الأحلام','ذاكرة طفولتك'],['١٤','حرب القطعان','شجاعتك'],['١٥','العين التي لا تنام','أحلامك'],['١٦','نهر النسيان','يديك'],['١٧','عرش بلا ملك','قلبك'],['١٨','باب المرآة','طريق البيت'],['١٩','الوجه الأخير','وجهك']];
-const monPart=()=>P.flags.m16_end?17:P.flags.m15_end?16:P.flags.m14_end?15:P.flags.m13_end?14:P.flags.m12_end?13:P.flags.m11_end?12:P.flags.m_elder2?11:10;
-const monQuest=()=>{const F=P.flags;return monPart()>16?cityQuest():monPart()>15?riverQuest():monPart()>14?vigilQuest():monPart()>13?fangQuest():monPart()>12?souqQuest():monPart()>11?noonQuest():monPart()>10?marshQuest():[[F.m_lamaa,'تكلّم مع لمعة في غابة الغبش'],[F.m_raf,'أنقذ المستغيث في جنوب الغابة'],[F.m_elder,'اعثر على قرية المنسيّين وكلّم الشيخ حصى'],[F.m_fire,'أشعل النار الكبرى'],[builtN()>=2,'ابنِ مبنيين آخرين'],[Object.keys(P.mon.forms).length>1,'تطوّر إلى هيئة جديدة (المستوى ٥ و١٢ شرارة)'],[F.m_raid,'صدّ غارة الأنياب'],[F.m_hud&&F.m_kat,'فك الأسيرين في سهل العظام'],[F.c10boss,'استرد اسمك من جامع الأسماء']];};
+const monPart=()=>P.flags.m17_end?18:P.flags.m16_end?17:P.flags.m15_end?16:P.flags.m14_end?15:P.flags.m13_end?14:P.flags.m12_end?13:P.flags.m11_end?12:P.flags.m_elder2?11:10;
+const monQuest=()=>{const F=P.flags;return monPart()>17?mirQuest():monPart()>16?cityQuest():monPart()>15?riverQuest():monPart()>14?vigilQuest():monPart()>13?fangQuest():monPart()>12?souqQuest():monPart()>11?noonQuest():monPart()>10?marshQuest():[[F.m_lamaa,'تكلّم مع لمعة في غابة الغبش'],[F.m_raf,'أنقذ المستغيث في جنوب الغابة'],[F.m_elder,'اعثر على قرية المنسيّين وكلّم الشيخ حصى'],[F.m_fire,'أشعل النار الكبرى'],[builtN()>=2,'ابنِ مبنيين آخرين'],[Object.keys(P.mon.forms).length>1,'تطوّر إلى هيئة جديدة (المستوى ٥ و١٢ شرارة)'],[F.m_raid,'صدّ غارة الأنياب'],[F.m_hud&&F.m_kat,'فك الأسيرين في سهل العظام'],[F.c10boss,'استرد اسمك من جامع الأسماء']];};
 function monSettings(){
   if(!P.flags.c10boss||!P.mon)return '';
   return `<div class="set"><div class="grow"><b>${isMon()?'العودة في الحلم':'أرض الغبش'}</b><div class="muted">${isMon()?'ترجع إلى عين الوادي بشكلك وعتادك. وحشك وقريتك ينتظرانك':'ترجع إلى هيئة الوحش وقرية المنسيّين'}</div></div><div class="actions"><button type="button" class="btn" data-arc="${isMon()?'home':'mon'}">${isMon()?'عد إلى عين الوادي':'عد إلى الغبش'}</button></div></div>`;
@@ -199,7 +199,7 @@ function monArcButton(k){SFX.play('confirm');menuEl.hidden=true;gameEl.classList
 /* ---------- every frame ---------- */
 let monToldDay=-1;
 function monTick(){
-  heatTick();pairTick();caravanTick();warTick();vigilTick();riverTick();cityTick();
+  heatTick();pairTick();caravanTick();warTick();vigilTick();riverTick();cityTick();mirTick();
   if(MON_LAMP)MON_LAMP[2]=[0,130,170,210,240,270][townLv('fire')];
   for(const n of LAZY_M)if(n.shown)n.scene=n.shown()?n.home.scene:'away';
   if(state!=='play')return;

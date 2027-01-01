@@ -520,10 +520,13 @@ button.row{cursor:pointer}
 :is(#heat,#gaze,#lethe){position:absolute;z-index:6;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(36,20,40,.86);border:1.5px solid #e8a04a;color:#ffe8c4;font:600 13px/1.2 var(--font-body);pointer-events:none}
 :is(#heat,#gaze,#lethe)[hidden]{display:none}:is(#heat,#gaze,#lethe) i{display:block;width:112px;height:8px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden}:is(#heat,#gaze,#lethe) u{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8a04a,#ff5a3c);border-radius:9px}
 :is(#heat,#gaze,#lethe) small:empty{display:none}:is(#heat,#gaze,#lethe).cool{border-color:#8a6ac8}:is(#heat,#gaze,#lethe).cool u{background:#8a6ac8}:is(#heat,#gaze,#lethe).hot{animation:heatp .5s infinite alternate}@keyframes heatp{to{border-color:#ff5a3c;box-shadow:0 0 14px #ff5a3c88}}
+.b-party.crowd{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px;align-content:start}.crowd .lb,.crowd .buffs{grid-column:1/-1}.crowd .pm{gap:1px;padding:2px 5px}.crowd .nm small.lv,.crowd .pm.pet:not(.ko) .nm small{display:none}.crowd .pm .bar{gap:1px}.crowd .pm .bar span{font-size:10.5px;line-height:1.2}.crowd .pm .bar i{height:5px}
 .pm.pet.duo{padding:1px 6px}.pm.pet.duo .nm{font-size:13px}.pm.pet.duo .bar span{font-size:10px}
-@media (max-width:640px) and (orientation:portrait){.b-party:has(.duo){display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}.b-party:has(.duo)>:not(.duo){grid-column:1/-1}}
+@media (max-width:640px) and (orientation:portrait){.b-party:has(.duo){display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}.b-party:has(.duo)>:not(.duo){grid-column:1/-1}.b-party.crowd>.pm{grid-column:auto}}
+.apst{display:flex;flex-wrap:wrap;gap:5px 6px}.apst .chip{white-space:nowrap}
 @media (max-width:640px) and (orientation:portrait){:is(#heat,#gaze,#lethe){top:calc(66px + env(safe-area-inset-top));left:12px;transform:none;padding:6px 11px}:is(#heat,#gaze,#lethe) i{width:78px}}
 /* the dream market: choosing a caravan, and the auction */
+.roads{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 12px}.roads .btn{min-height:46px}.roads small{display:block;opacity:.75;font-weight:400}
 .tpicks{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:4px 0 10px}
 .tpick{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;padding:8px;border-radius:12px;border:1.5px solid rgba(190,170,255,.28);background:rgba(255,255,255,.05);color:inherit;font:600 14px/1.35 var(--font-body);cursor:pointer}
 .tpick b{font-size:14.5px}.tpick small{font-size:12px;opacity:.82}.tpick .mpic{width:64px;height:auto}.tpick.on{border-color:#ff9ad0;background:rgba(255,154,208,.16)}.tpick:disabled{opacity:.42;cursor:default}.tpick:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}

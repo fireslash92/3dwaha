@@ -57,7 +57,7 @@ function resetTrail(){
   for(let i=12;i>=0;i--)trail.push({x:hero.x+v[0]*i*2.4,y:hero.y+v[1]*i*2.4,dir:hero.dir});
 }
 function follower(){
-  if(!P.flags.aisha||trail.length<2)return null;
+  if(!P.flags.aisha||trail.length<2||asAisha()||isMon()&&scene.id==='m_rapids')return null;
   const p=trail[Math.max(0,trail.length-1-9)];
   return {x:p.x,y:p.y,dir:p.dir};
 }

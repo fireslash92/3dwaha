@@ -8,7 +8,7 @@ const b=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:proce
 pg.setDefaultTimeout(150000);pg.on('pageerror',e=>console.log('خطأ',e.message));
 await pg.goto(`http://127.0.0.1:${s.address().port}/`);await pg.waitForFunction(()=>window.__game&&__game.state==='title'&&GL.ok);
 const pics=await pg.evaluate(async()=>{
-  window.render=()=>{};const S=GL.scene,all=[...FORM_ORDER,...MON_WILD,'frog'],W=208,H=170,o={},wait=ms=>new Promise(r=>setTimeout(r,ms));
+  window.render=()=>{};const S=GL.scene,all=[...FORM_ORDER,...MON_WILD,...MON_SKINS,'frog'],W=208,H=170,o={},wait=ms=>new Promise(r=>setTimeout(r,ms));
   const cam=new BABYLON.FreeCamera('pic',V3(0,0,0),S,false);cam.minZ=5;cam.maxZ=3000;cam.fov=.3;cam.freezeProjectionMatrix(BABYLON.Matrix.PerspectiveFovLH(.3,W/H,5,3000));
   const rt=new BABYLON.RenderTargetTexture('pic',{width:W*2,height:H*2},S,{generateMipMaps:false,type:0});rt.clearColor=new BABYLON.Color4(0,0,0,0);rt.activeCamera=cam;
   S.fogStart=9e5;S.fogEnd=1e6;for(const l of S.lights){if(l.name==='sun'){l.intensity=1;l.direction=V3(-.55,-.8,.6);}else if(l.name==='hemi')l.intensity=.85;}

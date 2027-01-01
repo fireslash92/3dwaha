@@ -56,10 +56,10 @@ const giftK=()=>(1+townLv('cradle')*.12)*(hasNode('c8')?1.25:1),giftEvery=()=>ha
 function giftPick(id){const g=GIFT15.find(q=>q.id===id);if(!g||!P.flags[g.flag])return false;P.mon.gift=id;saveGame();return true;}
 async function aishaHand(){   // true when her light ended the fight
   if(!isMon()||!P.flags.m15_link||!B||B.round%giftEvery()!==0||!alive('hero'))return false;
-  const g=giftNow(),k=giftK();SFX.play('mystic');fx('flash',0,0);popup(B.hx,B.hy-96,'عائشة','#ffb8d8');
-  if(g.id==='warm'){const b=curHP();setHP('hero',b+stat('hp')*.16*k);healPop('hero',curHP()-b);for(const id of petsUp()){const q=mHP(id);setHP(id,q+mStat(id,'hp')*.16*k);healPop(id,mHP(id)-q);}renderParty();await say('يد دافئة من خلف الماء تمسح جراحك. «أنا هنا.»',950);return false;}
+  const g=giftNow(),k=giftK();SFX.play('mystic');fx('flash',0,0);const by=!!P.flags.aisha;if(by&&!alive('aisha'))return false;popup(by?B.ax:B.hx,(by?B.ay:B.hy)-96,'عائشة','#ffb8d8');if(by)anim('aisha','cast');
+  if(g.id==='warm'){const b=curHP();setHP('hero',b+stat('hp')*.16*k);healPop('hero',curHP()-b);for(const id of petsUp()){const q=mHP(id);setHP(id,q+mStat(id,'hp')*.16*k);healPop(id,mHP(id)-q);}renderParty();await say(by?'يد دافئة على كتفك. لا ماء بينكما الآن. «أنا هنا.»':'يد دافئة من خلف الماء تمسح جراحك. «أنا هنا.»',950);return false;}
   if(g.id==='moon'){for(const e of aliveEnemies())await magicHit(e,(stat('wis')*1.5+stat('atk')*.5)*k+12,'voice');await say('ترفع عائشة المرآة، فينزل ضوؤها على الأعداء كلهم!',950);for(const e of B.enemies)await killCheck(e);return checkEnd();}
-  let n=0;for(const e of aliveEnemies())if(Math.random()<(e.d.boss?.3:.5)*Math.min(1.5,k)){e.stun=1;n++;popup(e.x,eTop(e)-10,'نعاس','#c9b8ff');}await say(n?'تهويدة خافتة من بعيد… وتثقل الجفون.':'تهويدة خافتة من بعيد. لم ينم أحد هذه المرة.',950);return false;
+  let n=0;for(const e of aliveEnemies())if(Math.random()<(e.d.boss?.3:.5)*Math.min(1.5,k)){e.stun=1;n++;popup(e.x,eTop(e)-10,'نعاس','#c9b8ff');}await say(n?(by?'تهمس عائشة بتهويدة أمها…':'تهويدة خافتة من بعيد…')+' وتثقل الجفون.':(by?'تهمس عائشة بتهويدة أمها.':'تهويدة خافتة من بعيد.')+' لم ينم أحد هذه المرة.',950);return false;
 }
 
 /* =========================================================

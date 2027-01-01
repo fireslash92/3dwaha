@@ -61,7 +61,7 @@ function glBattleBuild(){
   // the party
   // Nasser is the Blender model when it is in use, the built figure otherwise
   GLB.rig=!isMon()&&typeof rigBattleMake==='function'?rigBattleMake():null;
-  GLB.rigA=GLB.rig&&members().includes('aisha')?rigBattleMake('aisha'):null;
+  GLB.rigA=(GLB.rig||isMon())&&typeof rigBattleMake==='function'&&members().includes('aisha')?rigBattleMake('aisha'):null;
   members().forEach(id=>{if(id==='hero'&&(GLB.rig||isMon())||id==='aisha'&&GLB.rigA)return;const f=id==='hero'?heroFigure():makeFigure(LOOKS.aisha,'','b_aisha');f.yaw=DIR_YAW.left;f.root.scaling.scaleInPlace(1.82);GLB.figs[id]=f;});
 }
 function battleSprite(key,L,Rr,up,dn){
@@ -119,7 +119,7 @@ function glBattle(t,so,z,fx0,fy0){
   }
   // monsters and the tamed companion: their own drawings, standing in the arena
   const seen=new Set();
-  const model=(key,e)=>{const w=GLB.mod.get(key);if(w&&w.pend&&RIG.st[w.pend]!=='loading'){disposeMonster3D(w);GLB.mod.delete(key);}if(!GLB.mod.has(key))GLB.mod.set(key,makeMonster3D(e));return GLB.mod.get(key);};
+  const model=(key,e)=>{const w=GLB.mod.get(key);if(w&&(w.pend&&RIG.st[w.pend]!=='loading'||w.look!==e.d)){disposeMonster3D(w);GLB.mod.delete(key);}if(!GLB.mod.has(key)){const n=makeMonster3D(e);if(n)n.look=e.d;GLB.mod.set(key,n);}return GLB.mod.get(key);};
   const place=(m,x,y,face,sc0,actT,hitT,dieT,boss)=>{
     const act=time-actT<.5,hit=time-hitT<.35,kb=hit?Math.max(0,1-(time-hitT)/.25)*(boss?4:9):0,age=dieT!=null?time-dieT:0,k=dieT!=null?Math.max(.02,1-age/.6):1;
     m.root.setEnabled(dieT!=null?age<.6:true);

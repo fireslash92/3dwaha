@@ -30,7 +30,7 @@ async function monTalk(cmd){
   if(e.hp<e.heard){e.hearts=Math.max(0,e.hearts-1);await say(`${e.name} ما زال يتألم من ضربتك.`,900);if(!B)return;}
   e.heard=e.hp;e.ask=null;
   if(!o||!o.ok){e.hearts=Math.max(0,e.hearts-1);SFX.play('error');popup(e.x,eTop(e),'لا!','#ff8a9a');await say(e.d.boss?e.d.peace.no:`${e.name}: ${TONE_NO[o.k]}`,1200);return;}
-  e.hearts++;SFX.play('heal');popup(e.x,eTop(e),'♥','#ff9ab8');fx('heal',e.x,eMid(e));
+  e.hearts++;const two=!e.d.boss&&e.hearts<e.need&&hasNode('t9')&&P.flags.aisha&&alive('aisha')&&Math.random()<.4;if(two){e.hearts++;popup(B.ax,B.ay-90,'♥','#ff9ab8');}SFX.play('heal');popup(e.x,eTop(e),'♥','#ff9ab8');fx('heal',e.x,eMid(e));
   if(e.hearts<e.need){await say(e.d.boss?e.d.peace.yes:`${e.name}: ${MOOD_OK[o.k]}`,1100);if(o.k)monLearn(e.type,o.k);return;}
   if(o.k)monLearn(e.type,o.k);await monMakePeace(e);
 }

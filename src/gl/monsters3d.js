@@ -279,7 +279,7 @@ function monFromGlb(e,sp){
     halo=MB().CreatePlane('halo',{size:1},sc);halo.material=gm;halo.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;halo.parent=lift;halo.position.y=42;}
   const anim=halo?(m,t)=>{const pu=.75+.25*Math.sin(t*9);m.halo.scaling.setAll(64*pu);m.halo.visibility=.7*pu;}:null;
   const M={root,lift,anim,halo,gm,atk,idle,faceCam:sp.kind==='owl'?.95:false,yaw:MON_ART[key]?(BOSS_FX[sp.kind]?.62:.42):0,scale:(sp.kind==='golem'?2.7:sp.o.scale||1)*1.1,limbs:[],meshes,glb:r,flip};
-  if(typeof bossGlbFx==='function')bossGlbFx(M,sp,e);
+  if(typeof bossGlbFx==='function')bossGlbFx(M,sp,e);if(sp.o&&sp.o.face)wearFace(M,g0,sp.kind);
   return M;
 }
 // the attack clip, once, in place of the idle one

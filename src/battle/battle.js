@@ -199,7 +199,7 @@ canvas.addEventListener('pointerdown',e=>{
 function rollDmg(base){return Math.max(1,Math.round(base*(.9+Math.random()*.2)));}
 async function runRound(){
   if(!B||B.busy)return;
-  B.busy=true;showCmds('main');B.round++;fearRound();inkStart();
+  B.busy=true;showCmds('main');B.round++;fearRound();inkStart();await heartRound();if(!B)return;
   const cm=B.cmds;if(B.stare&&await stareHit(cm.hero))return;if(!B||B.ended)return;if(await aishaHand())return;if(!B||B.ended)return;
   members().forEach(id=>{B.m[id].guard=!!cm[id]&&(cm[id].kind==='defend'||cm[id].kind==='talk');});   // he talks from behind his paws
   const order=[];
@@ -210,13 +210,14 @@ async function runRound(){
   for(const o of order){
     if(B.ended)break;
     if(o.id){if(alive(o.id)){if(B.st[o.id].sleep>0){B.st[o.id].sleep--;sleepHeal(o.id);await say(`${NAMES[o.id]} ${o.id==='hero'?'نائم':'نائمة'}…`,700);}else if(cm[o.id])await memberAction(o.id,cm[o.id]);}}
-    else if(o.pet){if(B[o.pet]&&B[o.pet].hp>0)await petAction(o.pet);}
+    else if(o.pet){if(B.crown>0){const q=mPos(o.pet);popup(q.x,q.y-60,'…','#c9b8ff');}else if(B[o.pet]&&B[o.pet].hp>0)await petAction(o.pet);}
     else if(o.e.alive)await enemyAction(o.e);
     renderParty();
     if(await checkEnd())return;
   }
   if(!B||B.ended)return;
   for(const id of members()){if(!alive(id)||!(B.st[id].poison>0))continue;const dmg=Math.max(1,Math.round(mStat(id,'hp')*.06));setHP(id,Math.max(1,mHP(id)-dmg));B.st[id].poison--;const pp=mPos(id);popup(pp.x,pp.y-80,AR(dmg),'#b5e07b');renderParty();await say(`السمّ يؤلم ${NAMES[id]} — ${AR(dmg)} ضررًا.`,700);}
+  await crownRound();if(!B||await checkEnd())return;
   members().forEach(id=>B.m[id].guard=false);if(B.palm>0)B.palm--;if(B.mute>0)B.mute--;if(B.sold&&B.sold.n>0)B.sold.n--;if(B.weave>0)B.weave--;
   if(B.tutor&&!P.flags.tut2){P.flags.tut2=1;await say('شريط العزيمة يمتلئ كلما ضربت أو تلقيت ضربة. حين يكتمل يُفتح زر «خاصة».',3400);
     if(aliveEnemies().length>1)await say('حين يكون أمامك أكثر من عدو، المس العدو نفسه في الساحة لتختاره.',3000);}

@@ -252,7 +252,7 @@ function glLight(t){
 
 /* ---------- camera ---------- */
 function glCamera(dt){
-  const cam=GL.cam,asp=view.w/Math.max(1,view.h),span=BOIL?190:IRR?(asp>1.2?420:400):ANBAR?(asp>1.2?200:190):scene.interior?250:asp>1.2?330:300;
+  const cam=GL.cam,asp=view.w/Math.max(1,view.h),span=BOIL?190:IRR?(asp>1.2?420:400):ANBAR?(asp>1.2?200:190):scene.interior?250:(asp>1.2?330:300)*(scene.id==='m_city'&&state!=='title'?1+.45*cityCam():1);
   const D=span/(2*Math.tan(FOV/2))/Math.min(1,asp*.95);GL.dist=D;
   GL.halfW=D*Math.tan(FOV/2)*asp;GL.halfD=D*Math.tan(FOV/2)/Math.sin(PITCH);
   let tx,ty;
@@ -260,7 +260,7 @@ function glCamera(dt){
   else if(ANBAR){tx=mix(ANBAR.C.x,hero.x,.35);ty=mix(ANBAR.C.y,hero.y,.35)+12;}
   else if(IRR){tx=IRR.cx;ty=IRR.cy;}
   else if(BOIL){tx=BOIL.cx;ty=BOIL.cy;}
-  else{tx=hero.x;ty=hero.y-(view.h>view.w*1.15?-GL.halfD*.12:GL.halfD*.06)-(scene.id==='m_rapids'?GL.halfD*.85:0);}
+  else{tx=hero.x;ty=hero.y-(view.h>view.w*1.15?-GL.halfD*.12:GL.halfD*.06)-(scene.id==='m_rapids'?GL.halfD*.85:scene.id==='m_city'?GL.halfD*.66*cityCam():0);}
   const mx=Math.min(scene.W/2,GL.halfW*.72),my=Math.min(scene.H/2,GL.halfD*.5);
   tx=clamp(tx,mx,scene.W-mx);ty=clamp(ty,my,scene.H-my+(scene.interior?0:GL.halfD*.2));
   if(scene.interior){tx=scene.W/2;ty=mix(scene.H*.56,ty,.35);}

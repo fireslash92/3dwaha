@@ -304,8 +304,8 @@ function areaStatics(sc){
   const A=areaSprites(),L=[],add=(x,y,w,h,draw)=>L.push({y,x,b:[x-w/2,y-h,x+w/2,y+10],draw});
   for(const p of sc.props){
     const B0=BIOMES[sc.biome];
-    if(p.kind==='tree'){const k=B0.tree||'snowpine';add(p.x,p.y,k==='palm'?100:120,k==='palm'?160:110,g=>blit(g,(ASPR[k]||ASPR.snowpine)[p.v%3],p.x,p.y));}
-    else if(p.kind==='rock'){const k=B0.rock||'snowrock';add(p.x,p.y,56,46,g=>blit(g,ASPR[k][p.v%2],p.x,p.y));}
+    if(p.kind==='tree'){const k=B0.tree||'snowpine';add(p.x,p.y,k==='palm'?100:120,k==='palm'?160:110,g=>{const T=[].concat(ASPR[k]||ASPR.snowpine);blit(g,T[p.v%T.length],p.x,p.y);});}
+    else if(p.kind==='rock'){const k=B0.rock||'snowrock';add(p.x,p.y,56,46,g=>blit(g,(ASPR[k]||ASPR.snowrock)[p.v%2],p.x,p.y));}
     else if(p.kind==='bare'){if(B0.bare==='fern')add(p.x,p.y,44,36,g=>blit(g,ASPR.fern[p.v%2],p.x,p.y));else if(B0.bare==='shrub')add(p.x,p.y,40,30,g=>blit(g,ASPR.shrub[p.v%2],p.x,p.y));else if(B0.bare==='reeds')add(p.x,p.y,40,46,g=>blit(g,ASPR.reeds[p.v%2],p.x,p.y));else add(p.x,p.y,60,80,g=>blit(g,ASPR.dead,p.x,p.y));}
     else if(p.kind==='torch')add(p.x,p.y-1,20,40,(g,t)=>{blit(g,ASPR.torch,p.x,p.y-12);const f=.8+.2*Math.sin(t*9+p.x);g.fillStyle=`rgba(255,180,90,${.18*f})`;circ(g,p.x,p.y-44,14);});
     else if(p.kind==='crystal'){const k=BIOMES[sc.biome].crystal||'crystal';add(p.x,p.y,44,60,g=>blit(g,(ASPR[k]||ASPR.snowpine)[p.v%3],p.x,p.y));}

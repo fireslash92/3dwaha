@@ -117,6 +117,7 @@ const SFX=(()=>{
     voice:o=>{const n=o.n||4;for(let i=0;i<n;i++)tone({f:o.f*(1+(Math.random()-.4)*.28),type:'triangle',lp:2200,dur:.045,v:.06,d:i*.075});},
     encounter:()=>{noise({type:'highpass',f:300,f2:6000,dur:.4,v:.12});tone({f:220,type:'square',lp:1400,dur:.3,v:.05,d:.35});tone({f:233,type:'square',lp:1400,dur:.3,v:.05,d:.35});tone({f:330,type:'sawtooth',lp:1600,dur:.45,v:.05,d:.55});},
     swing:()=>noise({type:'bandpass',f:700,f2:2600,q:1.2,dur:.14,v:.13}),
+    heartbeat:()=>{tone({f:66,f2:42,dur:.16,v:.34});tone({f:58,f2:36,dur:.2,v:.26,d:.24});},
     hit:()=>{noise({type:'lowpass',f:1400,dur:.08,v:.28});tone({f:150,f2:60,dur:.12,v:.32});},
     crit:()=>{noise({type:'lowpass',f:2200,dur:.1,v:.32});tone({f:170,f2:55,dur:.16,v:.36});tone({f:1760,type:'triangle',dur:.18,v:.07,d:.02});noise({type:'highpass',f:4500,dur:.08,v:.06});},
     miss:()=>noise({type:'bandpass',f:1600,f2:500,q:1,dur:.18,v:.07}),

@@ -7,7 +7,7 @@
 const PROTO={};
 function protoOf(key,make,flat=true){return PROTO[key]||(PROTO[key]=makeProto(make(),flat));}
 
-const ROCK_COL={snowrock:['#6e7880','#8a949c','#f4f8fa'],mudrock:['#5a4a36','#7a6a4e','#5f8a44'],mossrock:['#5a4a36','#7a6a4e','#5f8a44'],coral:['#c9b08a','#e6d2b0','#e07a63'],mesa:['#a8583a','#c9784a','#e0a070'],wadi:['#8a6a4e','#a98563',null]};
+const ROCK_COL={snowrock:['#6e7880','#8a949c','#f4f8fa'],mudrock:['#5a4a36','#7a6a4e','#5f8a44'],mossrock:['#5a4a36','#7a6a4e','#5f8a44'],coral:['#c9b08a','#e6d2b0','#e07a63'],mesa:['#a8583a','#c9784a','#e0a070'],wadi:['#8a6a4e','#a98563',null],cityrock:['#5a5478','#8a82a8',null]};
 function lampProto(){return protoOf('lamp',()=>[
   shp(cyl(4,9,11,8),'#3a322c',0,2,0),shp(cyl(48,2.6,3.4,6),'#2f2924',0,26,0),shp(boxm(11,2,11),'#2f2924',0,50,0),
   shp(boxm(8,11,8),'#ffdf9a',0,56.5,0),shp(cyl(5,2,13,4),'#2f2924',0,64,0,{r:[0,Math.PI/4,0]}),shp(sph(2.4,5),'#2f2924',0,67.5,0)]);}

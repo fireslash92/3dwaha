@@ -8,7 +8,7 @@
 const canTalk=e=>!!(e&&e.alive&&(e.d.boss?e.d.talk&&e.enraged:MON_SAY[e.type]));
 const talkOn=()=>isMon()&&!!P.flags.m11_told;
 function talkOpen(e){
-  if(e.hearts==null){e.hearts=!e.d.boss&&hasNode('t2')?1:0;e.heard=e.hp;e.need=e.d.boss?e.d.talk.length:(e.d.lv<6?2:3)-(e.hp<e.max*.5?1:0);if(!e.d.boss&&hasNode('t6'))e.need--;e.need=Math.max(e.need,e.hearts+1);}
+  if(e.hearts==null){e.hearts=!e.d.boss&&hasNode('t2')?1:0;e.heard=e.hp;e.need=e.d.boss?e.d.talk.length:(e.d.lv<6?2:3)-(e.hp<e.max*.5?1:0);if(!e.d.boss&&hasNode('t6'))e.need--;e.need=Math.max(e.need,e.hearts+1)+(e.d.tough||0);}
   if(!e.ask){
     if(e.d.boss){const q=e.d.talk[e.hearts];e.ask={line:q.line,o:q.o.map((t,i)=>({t,ok:i===0}))};}
     else{const L=MON_SAY[e.type],pool=L.filter(l=>l[1]!==e.last),[m,line]=pool[(Math.random()*pool.length)|0]||L[0],wrong=Object.keys(MON_MOODS).filter(k=>k!==m).sort(()=>Math.random()-.5).slice(0,hasNode('t1')?1:2);e.last=line;

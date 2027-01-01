@@ -9,12 +9,13 @@ const fwdOf=yaw=>[-Math.sin(yaw),Math.cos(yaw)];             // in map terms: x 
 const yawTo=(dx,dy)=>Math.atan2(-dx,dy);
 const angDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 
+const heroModel=()=>OW.real?'nasser_real':'nasser_tunic';
 function heroInit(){
-  const I=H.rig=rigMake('nasser_tunic');I.yaw=H.yaw;
+  const I=H.rig=rigMake(heroModel());I.yaw=H.yaw;
   // the travelling staff: cedar wood, a metal foot and a bound grip
   H.staff=protoMesh(makeProto([shp(cyl(46,1.9,1.5,8),'#8a5a31',0,0,0),shp(cyl(3,2.5,2.2,8),'#c9a046',0,22,0),shp(sph(3.4,8),'#6b4526',0,24.4,0),shp(cyl(7,2.3,2.3,8),'#a8322a',0,-4,0),shp(cyl(2.4,1.9,1.4,8),'#5a5148',0,-22.4,0)],false),'staff',GL.mats.people);
   H.staff.rotationQuaternion=new BABYLON.Quaternion();H.staff.alwaysSelectAsActiveMesh=true;glCast(H.staff);
-  I.after=staffFollow;heroHair(I);
+  I.after=staffFollow;if(OW.real)OW.real.hero(I);else heroHair(I);
   // the sweep of light the staff leaves
   const n=14,m=new BABYLON.Mesh('trail',GL.scene),vd=new BABYLON.VertexData(),ix=[],col=[];for(let i=0;i<n-1;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);for(let i=0;i<n;i++){const a=(1-i/(n-1))**1.4;col.push(a*.9,a*.78,a*.5,1,a*.12,a*.08,a*.03,1);}
   vd.positions=new Float32Array(n*6);vd.normals=new Float32Array(n*6).fill(1);vd.colors=col;vd.indices=ix;vd.applyToMesh(m,true);const tm=new BABYLON.StandardMaterial('trail',GL.scene);tm.disableLighting=true;tm.emissiveColor=new BABYLON.Color3(1,1,1);tm.alphaMode=BABYLON.Engine.ALPHA_ADD;tm.alpha=.95;tm.backFaceCulling=false;tm.disableDepthWrite=true;m.material=tm;m.hasVertexAlpha=false;m.alwaysSelectAsActiveMesh=true;m.isPickable=false;m.setEnabled(false);H.trailM=m;H.trailN=n;
@@ -115,11 +116,12 @@ function heroPose(dt,t){
   const I=H.rig,S=1.06,sp=H.speed||0,free=!H.act&&!H.air&&H.down<=0,run=free?smooth(100,165,sp):0;H.run+=(run-H.run)*Math.min(1,dt*10);
   const walking=free&&sp>10&&H.run<.6;let pitch=0,x=H.x,z=-H.y,h=H.h;
   const land=H.landT<.2?Math.sin(H.landT/.2*Math.PI):0;h-=land*2.4;
-  if(H.act==='dodge'){const k=ease(H.at/ROLL_T);pitch=-TAU*k;const c=15*S,[fx,fy]=fwdOf(H.yaw),up=Math.cos(pitch),fr=-Math.sin(pitch);
+  if(H.act==='dodge'){const k=ease(H.at/ROLL_T);pitch=-TAU*k;const real=!!OW.real,c=(real?21.5:15)*S,[fx,fy]=fwdOf(H.yaw),up=Math.cos(pitch),fr=-Math.sin(pitch);
     // the body turns about its middle, not its feet
-    x-=fx*c*fr;z+=fy*c*fr;h+=9-9*Math.cos(Math.min(1,k*1.0)*TAU)*0+c*(1-up)-9;}
+    x-=fx*c*fr;z+=fy*c*fr;h+=c*(1-up)-(real?Math.min(1,Math.sin(Math.PI*k)*1.7)*(13+19*Math.min(0,up)+(k>.5?12*Math.min(1,(k-.5)*8,(1-k)*12):0)):0);}
   if(H.down>0){pitch=1.45*ease(H.down/.45);h+=2*ease(H.down/.45);}
   rigDrive(I,{x,z,h,wx:H.x,wy:H.y,yaw:H.yaw,snap:H.act==='dodge',moving:walking,phase:H.ph,speed:clamp(sp/68,.6,2),dt,t,pitch,shut:H.down>.4,mood:H.down>0||H.hurtT<.5?'pain':H.act==='atk'||H.fight?'fierce':curHP()<=stat('hp')*.25?'tired':'calm'});
+  if(OW.real)OW.real.heroFace(I,t,H.down>.4);
   const Bd=(n,a,b=0,c=0)=>{const q=I.bend[n]||[0,0,0];rigBend(I,n,q[0]+a,q[1]+b,q[2]+c);};
   const r=H.run,s=Math.sin(H.ph),c=Math.cos(H.ph);
   if(r>.01){
@@ -134,6 +136,7 @@ function heroPose(dt,t){
   if(H.act==='atk'){
     const b=BLOWS[H.combo],w=b.hit*.62,k=H.at,wind=ease(k/w)*(1-ease((k-w)/(b.hit*.75))),cut=ease((k-w)/(b.hit*.85)),out=1-ease((k-b.hit*1.55)/(b.T-b.hit*1.45)),on=out*ease(k/.05);H.swing=on;
     if(b.big){                                   // overhead, both hands, thrown down with the whole body
+      if(OW.real){Bd('upperarm.R',.55*cut*on);Bd('upperarm.L',.5*cut*on);Bd('forearm.L',.4*cut*on);}
       const a=-3.0*wind-1.05*cut*(1-wind);Bd('upperarm.R',a*on,0,-.1*on);Bd('upperarm.L',a*.92*on,0,.32*on);Bd('forearm.R',(-.55*wind-.12)*on);Bd('forearm.L',(-.7*wind-.3)*on);Bd('chest',(-.38*wind+.62*cut)*on);Bd('head',(.2*wind-.35*cut)*on);
       Bd('thigh.L',-.95*cut*on);Bd('shin.L',.75*cut*on);Bd('thigh.R',.5*cut*on);I.root.position.y+=(9*Math.sin(clamp(k/b.hit,0,1)*Math.PI)-3.2*cut)*on;}
     else{                                        // flat sweeps, one way then back
@@ -141,6 +144,8 @@ function heroPose(dt,t){
       Bd('upperarm.R',-1.45*on,0,(d>0?-.95*wind+.35*cut:.55*wind-.75*cut)*on);Bd('forearm.R',(-.75*wind-.08)*on);Bd('upperarm.L',.35*on,0,.45*on);Bd('forearm.L',-.9*on);
       Bd('thigh.L',(d>0?-.65:.3)*cut*on);Bd('shin.L',.4*cut*on);Bd('thigh.R',(d>0?.35:-.6)*cut*on);Bd('shin.R',.3*cut*on);}
   }
+  // the real boy's arms hang a little bent: straightened as he strikes, so the staff follows the blow
+  if(OW.real&&H.swing>0)Bd('forearm.R',.52*H.swing);
   if(H.down>0){Bd('upperarm.L',-.4,0,.9);Bd('upperarm.R',-.4,0,-.9);}
   // a short blink of light while a blow cannot touch him again
   I.root.setEnabled(!(H.inv>0&&H.hurtT<.75&&H.hurtT>.1&&Math.floor(H.hurtT*18)%2&&H.down<=0));H.staff.setEnabled(I.root.isEnabled());
@@ -148,11 +153,11 @@ function heroPose(dt,t){
 // the staff sits in his right hand: upright when he walks, along the arm when he strikes (called after the bones have moved)
 const _up=new BABYLON.Vector3(0,1,0);
 function staffFollow(){
-  hairFollow(H.rig);
+  if(H.hair)hairFollow(H.rig);
   const I=H.rig,hand=rigBoneAt(I,'hand.R'),el=I.nodes['forearm.R'].getAbsolutePosition(),arm=hand.subtract(el).normalize(),[fx,fy]=fwdOf(I.yaw),k=H.swing||0,rn=H.run||0;
   const carry=V3(fx*(.2+.75*rn),1-.45*rn,-fy*(.2+.75*rn)).normalize(),dir=carry.scale(1-k).add(arm.scale(k)).normalize();if(H.act==='dodge'||H.down>0)dir.copyFrom(V3(fy,.12,fx).normalize());
   const ax=BABYLON.Vector3.Cross(_up,dir),l=ax.length(),an=Math.atan2(l,BABYLON.Vector3.Dot(_up,dir));H.staff.rotationQuaternion.copyFrom(l<1e-4?BABYLON.Quaternion.Identity():BABYLON.Quaternion.RotationAxis(ax.scale(1/l),an));
-  const off=5+15*k;H.staff.position.set(hand.x+arm.x*2+dir.x*off,hand.y+arm.y*2+dir.y*off,hand.z+arm.z*2+dir.z*off);
+  const off=5+15*k,ao=OW.real?0:2;H.staff.position.set(hand.x+arm.x*ao+dir.x*off,hand.y+arm.y*ao+dir.y*off,hand.z+arm.z*ao+dir.z*off);
   const T=H.trail,on=H.act==='atk'&&H.at>BLOWS[H.combo].hit*.5&&H.at<BLOWS[H.combo].hit*1.9;
   if(on){const p=H.staff.position;T.unshift([p.x+dir.x*25,p.y+dir.y*25,p.z+dir.z*25,p.x-dir.x*2,p.y-dir.y*2,p.z-dir.z*2]);if(T.length>H.trailN)T.pop();}else if(T.length)T.splice(-2,2);
   H.trailM.setEnabled(T.length>2);if(T.length>2){const a=new Float32Array(H.trailN*6);for(let i=0;i<H.trailN;i++)a.set(T[Math.min(i,T.length-1)],i*6);H.trailM.updateVerticesData(BABYLON.VertexBuffer.PositionKind,a);}

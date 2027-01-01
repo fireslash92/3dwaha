@@ -13,6 +13,8 @@ OW.real={
     const raw=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);};
     for(const k in REAL_MODELS){const m=REAL_MODELS[k],q=m.s/32767*REAL.M;REAL.pr[k]={p:Array.from(raw(m.p,Int16Array),v=>v*q),n:Array.from(raw(m.n,Int8Array),v=>v/127),uv:Array.from(raw(m.u,Uint16Array),v=>v/65535),i:Array.from(raw(m.i,Uint16Array))};}
     this.sky();this.build();
+    // his pictures are read as painted (sRGB), as this game's lights expect; he is the first model asked for after this
+    const ob=BABYLON.SceneLoader.OnPluginActivatedObservable;if(ob)ob.addOnce(l=>{if('useSRGBBuffers' in l)l.useSRGBBuffers=false;});
   },
   /* the photographed sky, turned so that its sun stands where the light comes from */
   sky(){
@@ -78,6 +80,31 @@ void main(){vec3 d=normalize(vDir);float el=asin(clamp(d.y,-1.0,1.0))/3.14159265
     }
     try{new RealLand(m);}catch(err){console.warn('real land off',err);}
   },
+  /* Nasser himself: a boy's own skin, hair and cloth from photographs (assets/real/nasser.glb), lit by the sun alone, without the painted bands of light */
+  hero(I){
+    const C=(r,g,b)=>new BABYLON.Color3(r,g,b),src={};for(const m of RIG.cs[I.key].meshes)src[m.name]=m.material;
+    const LK={skin:[C(1,.96,.92),C(.22,.17,.14),C(.10,.085,.075),22],hair:[C(1,1,1),C(.22,.22,.24),C(.13,.12,.11),28],eyes:[C(1,1,1),C(.14,.14,.14),C(.65,.65,.65),120],brass:[C(1,1,1),C(.1,.08,.05),C(.8,.65,.4),40],leather:[C(1.5,1.4,1.3),C(.22,.20,.18),C(.13,.11,.09),24],shoes:[C(1,1,1),C(.08,.08,.08),C(.14,.12,.1),24]},mats={};
+    for(const m of I.meshes){if(!m.getTotalVertices||!m.getTotalVertices())continue;const p=src[m.name.replace(/^nasser_/,'')];if(!p)continue;const k=p.name;
+      if(!mats[k]){const q=LK[k]||[C(1,1,1),C(.15,.16,.18),C(.02,.02,.02),8],n=mats[k]=new BABYLON.StandardMaterial('nas'+k,GL.scene);n.diffuseTexture=p.albedoTexture;if(p.bumpTexture){n.bumpTexture=p.bumpTexture;n.invertNormalMapX=p.invertNormalMapX;n.invertNormalMapY=p.invertNormalMapY;}
+        n.diffuseColor=q[0];n.emissiveColor=q[1];n.specularColor=q[2];n.specularPower=q[3];n.maxSimultaneousLights=2;n.backFaceCulling=false;n.twoSidedLighting=true;
+        for(const t of [n.diffuseTexture,n.bumpTexture])if(t)t.anisotropicFilteringLevel=4;
+        if(/hair|lash|brows|eyes/.test(k)){n.diffuseTexture.hasAlpha=true;n.transparencyMode=/lash|brows/.test(k)?BABYLON.Material.MATERIAL_ALPHATESTANDBLEND:BABYLON.Material.MATERIAL_ALPHATEST;n.alphaCutOff=k==='hair'?.35:.2;n.useAlphaFromDiffuseTexture=/lash|brows/.test(k);if(/lash|brows/.test(k))n.zOffset=-1;}}
+      m.material=mats[k];m.hasVertexAlpha=false;m.useVertexColors=true;if(/lash|brows|eyes/.test(k)){GL.sg.removeShadowCaster(m,false);m.__noAO=true;rigNoAO();}
+      if(m.morphTargetManager&&m.morphTargetManager.numTargets)(I.lids=I.lids||[]).push(m.morphTargetManager.getTarget(0));}
+    REAL.hero=mats;H.staff.dispose();H.staff=this.staff();
+  },
+  // a cut branch, not quite straight, worn smooth: a knob left at the head, a leather grip, an iron foot
+  staff(){
+    const P=[],C=[],U=[],ix=[],N=9,Y=[];for(let i=0;i<=26;i++)Y.push(-23+i/26*46);Y.push(23.6,24.4,25.4,26.3,26.9);const S=Y.length;
+    Y.forEach((y,j)=>{const grip=y>-7.2&&y<-.2,foot=y<-20.8,top=y>23?Math.sqrt(Math.max(.02,1-((y-24.6)/2.4)**2))*1.75:0,rad=Math.max(top,y>26.8?.1:(.74+.010*y)*(1+.07*Math.sin(y*.9)+.05*Math.sin(y*2.3+1)))+(grip?.16+.05*Math.sin(y*6):foot?.1:0),bx=.28*Math.sin(y*.13+.6),bz=.22*Math.sin(y*.17+2);
+      for(let i=0;i<=N;i++){const a=i/N*TAU;P.push(bx+Math.cos(a)*rad,y,bz+Math.sin(a)*rad);U.push(y*.05,i/N*.34);const c=grip?[.95,.50,.30]:foot?[.6,.62,.66]:[1.9,1.5,1.15],w=.88+.12*Math.sin(y*1.7+i);C.push(c[0]*w,c[1]*w,c[2]*w,1);
+        if(i<N&&j<S-1){const q=j*(N+1)+i;ix.push(q,q+1,q+N+1,q+1,q+N+2,q+N+1);}}});
+    const m=new BABYLON.Mesh('staff',GL.scene),vd=new BABYLON.VertexData(),n=[];BABYLON.VertexData.ComputeNormals(P,ix,n);let out=0;for(let i=0;i<P.length;i+=3)out+=P[i]*n[i]+P[i+2]*n[i+2];if(out<0)for(let i=0;i<n.length;i++)n[i]*=-1;
+    vd.positions=P;vd.normals=n;vd.uvs=U;vd.colors=C;vd.indices=ix;vd.applyToMesh(m);const t=new BABYLON.StandardMaterial('realstaff',GL.scene);t.diffuseTexture=REAL.tex.wood;t.backFaceCulling=false;t.specularColor=new BABYLON.Color3(.07,.06,.05);t.specularPower=20;t.emissiveColor=new BABYLON.Color3(.07,.07,.07);t.maxSimultaneousLights=2;
+    m.material=t;m.hasVertexAlpha=false;m.rotationQuaternion=new BABYLON.Quaternion();m.alwaysSelectAsActiveMesh=true;glCast(m);return m;
+  },
+  // he blinks, and shuts his eyes when he falls
+  heroFace(I,t,shut){if(!I.lids)return;const c=t%3.7,k=shut?1:.14+.86*(c<.16?Math.sin(c/.16*Math.PI):t%11.3<.16?Math.sin(t%11.3/.16*Math.PI):0);if(k!==I.lid){I.lid=k;for(const l of I.lids)l.influence=k;}},
   /* everything built: plaster with stones showing through on the walls, rough timber where the paint is brown, masonry where it is grey */
   build(){
     const m=GL.mats.solid,T=REAL.tex;for(const q of m.pluginManager._plugins)if(q.name==='Toon'){q.o={toon:0,rim:0};}

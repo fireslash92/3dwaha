@@ -19,3 +19,9 @@
 | `models.json` | أشكال الصخور والجرف والشجيرة، يخففها `tools/blender/real_pack.py` |
 
 الملف المنتهي بـ `N` خريطة بروز (normal map).
+
+## ناصر الواقعي (`nasser.glb`)
+- الجسم والوجه والشعر والقميص والبنطلون والحذاء: بيانات MakeHuman (CC0 1.0) من حزمة npm ‏`ara3d-data` 1.4.0. ما استعملنا حركاتها ولا كودها.
+- القماش والجلد: `rough_linen` و`brown_leather` و`hessian_230` من Poly Haven (CC0).
+- ذيل الثوب واللثمة والحزام والشنطة والحركات مبنية في `tools/blender/nasser_real.py`.
+- إعادة البناء: شغّل `nasser_real.py` (سطر الاستعمال في أوله)، ثم `node tools/pack-one.mjs in.glb assets/real/nasser.glb` (يحتاج @gltf-transform وmeshoptimizer وsharp).

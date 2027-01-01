@@ -19,13 +19,15 @@ ev('''window.pupil=()=>{const m=match,h=m.coach,p=m.user,id=lessons[h.i].id,K={}
  if(id==='oop'&&a>.5)K.KeyX=1
  if(id==='sig'){if(a>.4&&a<.43)K.KeyG=1;if(a<.5)hold=0;else if(p.has&&!p.lock)fire()}
  if(id==='block'){K.KeyF=1;if(h.now&&!p.lock)K.Space=1}
+ if(id==='steal'&&a>.5&&m.exposed(m.players[2])&&p.cool<=0)K.KeyF=1
+ if(id==='tip'&&m.tipSpot(p))K.Space=1
  return K};0''')
 # A wrong answer is explained and never counts.
 assert ev('coachSkip();keys={Space:true};for(let i=0;i<30;i++)update(1/120);keys={};for(let i=0;i<60;i++)update(1/120);match.coach.i===1&&match.coach.done===0&&!!match.coach.note')
 took=ev('(()=>{const n=[];let i=0;for(const l of lessons){let t=0;while(mode==="play"&&match.coach.i===i&&t<120*40){keys=pupil();update(1/120);t++}n.push([l.id,+(t/120).toFixed(1)]);i++}keys={};cycle(.02);return n})()')
 print(took,errors,flush=True)
 assert all(t<30 for _,t in took)
-assert ev('mode==="result"&&read("coached")===true&&document.querySelectorAll(".learned span").length===9')
+assert ev('mode==="result"&&read("coached")===true&&document.querySelectorAll(".learned span").length===11')
 snap('coach28')
 # Every lesson again with each captain, since the signature move differs.
 ev('''for(const id of starters){opt.line=[id];coachStart(7);match.user.id=id;for(let i=0;i<120*30&&mode==='play'&&match.coach.i===7;i++){keys=pupil();update(1/120)}if(match.coach.i!==8)throw Error('signature lesson stuck for '+id)}keys={};delete opt.line;home();0''')

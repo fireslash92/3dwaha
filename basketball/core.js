@@ -3,7 +3,7 @@ const el=id=>document.getElementById(id),canvas=el('view'),ctx=canvas.getContext
 const bound=(x,a,b)=>Math.min(b,Math.max(a,x)),dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
 function read(k){try{return JSON.parse(localStorage.getItem('rim1.'+k))}catch{return null}}
 function write(k,v){try{localStorage.setItem('rim1.'+k,JSON.stringify(v));return true}catch{notice('الحفظ غير متاح','Storage unavailable');return false}}
-const opt={en:false,difficulty:0,assist:true,quality:2,music:42,effects:65,voice:92,meter:true,still:false,big:false,touch:matchMedia('(pointer:coarse)').matches,bindings:{},...read('opt')}
+const opt={en:false,difficulty:0,assist:true,quality:2,music:42,effects:65,voice:92,meter:true,still:false,big:false,caller:true,replays:true,touch:matchMedia('(pointer:coarse)').matches,bindings:{},...read('opt')}
 const L=(a,b)=>opt.en?b:a,T=s=>s.split('|')[+opt.en]||s.split('|')[0]
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 let quickOnly=false,keys={},game,mode='home',match=null,slot=1,walk=null,t=0,seq=0,storyGame=false,near=null,highlight=[],replay=null,toastUntil=0,btns=[],page='',lastHUD='',finalShot=false
@@ -15,10 +15,10 @@ function log(s){game.log.unshift(s);game.log.length=Math.min(game.log.length,35)
 const tracks=['AUDIO0','AUDIO1','AUDIO2'].map((s,i)=>{let a=new Audio('data:audio/mpeg;base64,'+s);a.loop=i<2;a.volume=0;return a})
 let ac
 function unlock(){if(!ac){if(!window.AudioContext)return;ac=new AudioContext();for(let a of tracks.slice(0,2))a.play().catch(()=>{})}if(ac.state==='suspended')ac.resume()}
-function mix(dt){tracks.forEach((a,i)=>{let v=i===2?opt.voice/100:(i===+(mode==='play'&&match?.n>0)?opt.music/100*(mode==='intro'?.25:mode==='explore'&&town().where==='room'?.38:.65):0);a.volume=bound(a.volume+(v-a.volume)*Math.min(1,dt*4),0,1)})}
+function mix(dt){murmur(match);tracks.forEach((a,i)=>{let v=i===2?opt.voice/100:(i===+(mode==='play'&&match?.n>0)?opt.music/100*(mode==='intro'?.25:mode==='explore'&&town().where==='room'?.38:.65)*(calling()?.55:1):0);a.volume=bound(a.volume+(v-a.volume)*Math.min(1,dt*4),0,1)})}
 function fx(name){
- if(!ac||!opt.effects)return
- let [f,h,d,v]=({bounce:[135,49,.14,.35],rim:[770,480,.21,.18],swish:[0,0,.23,.18],cheer:[0,0,1,.28],squeak:[1350,650,.11,.06],whistle:[1900,2050,.31,.1],board:[220,74,.12,.27],pass:[0,0,.13,.15],block:[105,53,.18,.45],bird:[1950,2700,.17,.025]})[name]||[560,760,.065,.09]
+ if(!ac||!opt.effects||name==='cheer'&&mode==='play'&&match?.n&&!match.entry&&!match.outro&&!match.coach&&!match.duel&&!match.arc)return
+ let [f,h,d,v]=({bounce:[135,49,.14,.35],rim:[770,480,.21,.18],swish:[0,0,.23,.18],cheer:[0,0,1,.28],squeak:[1350,650,.11,.06],whistle:[1900,2050,.31,.1],board:[220,74,.12,.27],pass:[0,0,.13,.15],block:[105,53,.18,.45],body:[86,41,.17,.5],bird:[1950,2700,.17,.025]})[name]||[560,760,.065,.09]
  let at=ac.currentTime,g=ac.createGain(),a
  if(f){a=ac.createOscillator();a.frequency.setValueAtTime(f,at);a.frequency.exponentialRampToValueAtTime(h,at+d);a.connect(g)}
  else{a=ac.createBufferSource();let buf=ac.createBuffer(1,Math.ceil(ac.sampleRate*d),ac.sampleRate),b=buf.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1;a.buffer=buf;let filter=ac.createBiquadFilter();filter.frequency.value=name==='cheer'?650:2400;a.connect(filter);filter.connect(g)}

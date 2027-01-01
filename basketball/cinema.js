@@ -20,7 +20,9 @@ function cinemaStart(m,back){
  replay={at:0,back,clip:m.clip,frames:m.clip.frames}
 }
 function cinemaTick(dt){
- const r=replay,d=r.clip?r.at-r.clip.hit:0
+ const r=replay
+ if(r.auto){r.age+=dt;const d=r.at-r.hit0;r.at+=dt*(d< -19?30:d<4?12.5:20);if(r.at>=r.frames.length-1||d>=10)endAuto();return}
+ const d=r.clip?r.at-r.clip.hit:0
  r.at+=dt*(!r.clip?13:d< -23?28:d<6?10:d<9?20:12)
  if(r.at>=(r.frames||highlight).length)pause()
 }
@@ -45,6 +47,11 @@ function cinemaView(r,frame,wide){
  const h=r.clip,d=r.at-h.hit,p=frame.b||frame.p.find(q=>q.has)||frame.p[h.index]||frame.p[0]
  const [x,y]=project(p.x,p.y,frame.b?p.z:1.1),[a,b]=project(h.side*12.4,0,3.05)
  if(opt.still)return [h.side*260,h.side*90-70,1130]
+ if(h.auto){
+  // Keep the scorer's feet and the ring in the same frame, closing in slowly.
+  const q=frame.p[h.index]||p,[sx,sy]=project(q.x,q.y),u=smooth((d+38)/42),s=Math.max(600-90*u,Math.abs(a-sx)*1.5+230,Math.abs(sy-b)*2.1+190)
+  return [sx+(a-sx)*.55,(sy+b)/2-12,s]
+ }
  if(d>=9&&frame.p[h.index]){
   if(!r.cut){cam.ready=false;r.cut=true}
   const hero=frame.p[h.index],[sx,sy]=project(hero.x,hero.y)
@@ -57,6 +64,7 @@ function cinemaTitle(r){
  if(match?.duel)return "◉ HORSE"
  const h=r.clip
  if(!h)return '◉ REPLAY'
+ if(h.auto)return '◉ '+L('إعادة بطيئة','Slow motion')+'　'+(h.kind==='oop'?L('أليوب','Alley-oop'):h.kind==='putback'?L('متابعة ساحقة','Putback slam'):L('دانك','Dunk'))
  return '◉ '+(h.clinch?L('سلة الحسم','Game winner'):L('لقطة المباراة','Top play'))+'　'+(r.at<h.hit?'+'+h.value:'<bdi dir="ltr">'+h.score.join(' – ')+'</bdi>')
 }
 function streetQuote(i){

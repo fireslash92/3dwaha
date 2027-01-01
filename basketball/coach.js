@@ -15,7 +15,9 @@ const lessons=[
  {id:'pass',need:1,keys:['KeyE'],name:'التمرير|Passing',how:K_('مرّر لزميلك بزر [KeyE]. بعدها تتحكم أنت بالمستلم.','Pass with [KeyE]. You then control the receiver.')},
  {id:'oop',need:1,keys:['KeyX'],name:'أليوب|Alley-oop',how:K_('زميلك جنب السلة. ارفع له الكرة بزر [KeyX].','Your team-mate is by the rim. Throw it up with [KeyX].')},
  {id:'sig',need:1,keys:['KeyG','Space'],name:'الحركة المميزة|Signature move',how:()=>L('لكل لاعب حركة خاصة. اضغط ','Every player has one. Press ')+(opt.touch?'«'+T(SIGNATURE[match.user.id]||SIGNATURE[3])+'»':keyName('KeyG'))+L('، ثم سجّل.',', then score.')},
- {id:'block',need:1,keys:['KeyF','Space'],name:'الدفاع|Defense',how:K_('اثبت أمامه بزر [KeyF]. لما يرتفع للتسديد اقفز بزر [Space].','Stay in front with [KeyF]. Jump with [Space] as he rises to shoot.')}
+ {id:'block',need:1,keys:['KeyF','Space'],name:'الدفاع|Defense',how:K_('اثبت أمامه بزر [KeyF]. لما تنطبق الدائرتان فوق رأسه اقفز بزر [Space].','Stay in front with [KeyF]. Jump with [Space] when the two rings meet.')},
+ {id:'steal',need:1,keys:['KeyF'],name:'الخطف|Stealing',how:K_('راقب التنطيط. انقر [KeyF] لما تلمع الكرة بالأخضر.','Watch the dribble. Tap [KeyF] when the ball glows green.')},
+ {id:'tip',need:1,keys:['Space'],name:'المتابعة الساحقة|Putback slam',how:K_('زميلك بيضيّع التسديدة. اضغط [Space] لما تظهر «اقفز!».','Your team-mate will miss. Press [Space] when you see “Jump!”.')}
 ]
 const coachTitle=()=>L('تدريب الحركات','Learn the moves')
 function coachStart(i=0){
@@ -33,12 +35,13 @@ function coachSet(m){
  const spot=(p,x,y)=>{Object.assign(p,{x,y,z:0,vx:0,vy:0,speed:0,lock:0,phase:0,guard:0,wait:0,cool:0,think:9,energy:1,rest:0,power:0,action:'idle',glide:null,style:null,home:[x,y]});p.face=Match.angle(p.dir,0)}
  m.freeThrow=false;m.delay=0;m.done=false;m.score=[0,0];m.cut=m.t;m.broke=null;m.link=null;m.zone=false;m.tactic=0
  Object.assign(h,{age:0,faked:-9,signed:false,now:false,shot:null,rings:[[3,-3.2],[8.2,3]]})
- spot(me,...({run:[-1,0],shoot:[7.4,0],rim:[3,1],fake:[6.6,0],cross:[5.6,0],pass:[4.5,1.5],oop:[5.2,-1.6],sig:[7,0],block:[-8.6,0]})[id])
- spot(mate,...({pass:[8.4,-3.4],oop:[9.3,1.5]}[id]||[.5,-6.3]))
- spot(foe,...({fake:[7.95,0],cross:[7,0],block:[-7.2,0]}[id]||[-1.5,6.6]))
+ spot(me,...({run:[-1,0],shoot:[7.4,0],rim:[3,1],fake:[6.6,0],cross:[5.6,0],pass:[4.5,1.5],oop:[5.2,-1.6],sig:[7,0],block:[-8.6,0],steal:[-9.5,0],tip:[9.9,1.3]})[id])
+ spot(mate,...({pass:[8.4,-3.4],oop:[9.3,1.5],tip:[6.6,-3.4]}[id]||[.5,-6.3]))
+ spot(foe,...({fake:[7.95,0],cross:[7,0],block:[-7.2,0],steal:[-8.35,0]}[id]||[-1.5,6.6]))
  spot(other,-3.2,6.6)
+ if(id==='steal')me.face=Match.angle(1,0)
  if(id==='block'){me.face=Match.angle(1,0);foe.guard=99} // this one is about the jump, not the steal
- m.user=me;m.give(id==='block'?foe:me,false);m.user=me;m.attach()
+ m.user=me;m.give(id==='block'||id==='steal'?foe:id==='tip'?mate:me,false);m.user=me;m.attach()
 }
 // Returns true when the lesson moves this player itself.
 function coachPuppet(m,p,dt){
@@ -57,6 +60,8 @@ function coachPuppet(m,p,dt){
   x=-10.3;y=Math.sin(h.age*1.5)*1.1;s=2.3;look=null
   if(!p.lock&&h.age>2.6&&Math.hypot(me.x-p.x,me.y-p.y)<2.4||h.age>7&&!p.lock){m.shoot(p,.42);p.action='shoot';p.style=null;p.glide=null;p.length=p.lock=1.02}
  }
+ if(p===foe&&id==='steal')look=me
+ if(p===mate&&id==='tip'&&m.owner===mate&&h.age>1.3){m.launch(mate,'shot');Object.assign(m.ball,{x:12,y:.25,z:3.5,vx:-1.1,vy:.5,vz:3.2,mode:'loose',hit:true,age:.3,heat:-1});m.o.sfx('rim')}
  m.drive(p,x-p.x,y-p.y,Math.min(s,Math.hypot(x-p.x,y-p.y)*5),dt,look)
  return true
 }
@@ -69,7 +74,7 @@ function coachStep(m,dt,K){
  const h=m.coach,l=lessons[h.i],[me,mate,foe]=m.players
  m.clock=18;m.time=60;h.age+=dt
  if(h.good>0){h.good-=dt;m.step(dt,{});if(h.good<=0)coachNext(m);return}
- h.now=l.id==='cross'?coachLean(m):l.id==='block'?foe.action==='shoot'&&foe.lock>0&&foe.phase>.08&&foe.phase<.5:l.id==='fake'?foe.action==='block'||m.t-h.faked<1.1:false
+ h.now=l.id==='cross'?coachLean(m):l.id==='block'?m.untilRelease(foe)>=.14&&m.untilRelease(foe)<=.52:l.id==='steal'?m.exposed(foe):l.id==='tip'?!!m.tipSpot(me):l.id==='fake'?foe.action==='block'||m.t-h.faked<1.1:false
  const made=m.stats[0].made,shots=m.stats[0].shots,passes=me.completed,was=m.user.action
  m.step(dt,K)
  if(m.user.action==='fake'&&was!=='fake'){h.faked=m.t;if(!foe.lock){m.act(foe,'block',.66)}}
@@ -90,7 +95,9 @@ function coachStep(m,dt,K){
  if(l.id==='cross'){if(foe.action==='stumble')ok=true;else if(['cross','spin','behind'].includes(m.user.action)&&was!==m.user.action)h.note=L('قريب! انتظر ميله للجهة الثانية.','Close! Wait until he leans the other way.')}
  if(l.id==='pass'&&me.completed>passes)ok=true
  if(l.id==='block'&&foe.action==='shoot'&&foe.lock>0&&me.action==='block'&&Match.dist(me,foe)<2.1)ok=true
- else if(l.id==='block'&&m.owner===me)ok=true
+ else if((l.id==='block'||l.id==='steal')&&m.owner===me)ok=true
+ if(l.id==='tip'&&scored&&m.lastMake.kind==='putback')ok=true
+ if(l.id==='steal'&&me.reach&&!me.reach.open)h.note=L('بدري. انتظر لمعة الكرة.','Too soon. Wait for the glow.')
  if(ok){
   h.done++;h.note='';fx('swish')
   if(h.done>=l.need)h.good=l.id==='pass'?.8:1.25
@@ -98,7 +105,7 @@ function coachStep(m,dt,K){
   return
  }
  // Loose balls, steals and pick-ups go back to the start of the lesson.
- const lost=m.owner&&m.owner!==m.user&&l.id!=='block'||l.id==='block'&&m.ball.mode!=='held'&&h.age>1&&(h.loose=(h.loose||0)+dt)>1.3||m.ball.mode==='loose'&&m.ball.age>1.5||l.id==='oop'&&m.user===mate&&m.owner===mate&&!mate.lock
+ const lost=m.owner&&m.owner!==m.user&&!['block','steal','tip'].includes(l.id)||l.id==='tip'&&(h.age>4.5||m.owner===me&&me.action!=='dunk')||l.id==='block'&&m.ball.mode!=='held'&&h.age>1&&(h.loose=(h.loose||0)+dt)>1.3||l.id!=='tip'&&m.ball.mode==='loose'&&m.ball.age>1.5||l.id==='oop'&&m.user===mate&&m.owner===mate&&!mate.lock
  if(lost&&!m.delay){h.loose=0;if(l.id==='block'&&!h.note)h.note=L('اقترب منه واقفز لما تضيء البطاقة.','Stay close and jump when the card lights up.');coachSet(m)}
 }
 function coachNext(m){
@@ -116,7 +123,7 @@ function coachFloor(c,m){
  for(const [x,y] of spots){const [u,v]=project(x,y),k=opt.still?0:Math.sin(t*5)*.12;c.save();c.translate(u,v);c.strokeStyle='#ffc45c';c.fillStyle='#ffc45c44';c.lineWidth=5;c.beginPath();c.ellipse(0,0,38*(1+k),21*(1+k),0,0,7);c.fill();c.stroke();c.restore()}
 }
 function coachKeys(m){
- const want=match?.coach&&!match.coach.good?lessons[match.coach.i].keys:[]
+ const cue=m&&mode==='play'&&!m.coach?defenseCue(m):null,want=match?.coach&&!match.coach.good?lessons[match.coach.i].keys:cue?.now?[cue.key]:[]
  for(const b of touch.querySelectorAll('button'))b.classList.toggle('teach',want.includes(b.dataset.key))
 }
 function coachEnd(){

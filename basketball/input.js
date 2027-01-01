@@ -2,6 +2,7 @@ let previous={},padKeys={},acc=0,prior=0,record=0,clock=0
 function command(k){
  if(match?.outro){if(['Space','KeyE','Escape'].includes(k))leaveScene(match);return}
  if(mode==='play'&&match?.entry&&!veil.innerHTML){if(['Space','KeyE','Escape'].includes(k))kickOff(match);return}
+ if(replay?.auto&&!veil.innerHTML&&['Space','KeyE','Escape'].includes(k)){if(replay.age>.35)endAuto();return}
  if(k==='Escape'){if(veil.innerHTML)veil.back?.();else pause();return}
  if(veil.innerHTML)return
  if(k==='KeyB'&&mode==='play'&&match.n>1){benchPanel(resume);return}
@@ -55,11 +56,11 @@ function overlay(){
  }else if(mode==='play'){
  if(m.coach)txt=coachHUD(m)+skillTag(m)+'<div class="tools">'+'<button onclick="coachSkip()">'+L('تخطَّ الدرس','Skip lesson')+'</button>'+button('Escape','Ⅱ')+'</div>'
  else if(m.arc||m.duel)txt=(m.duel?duelHUD(m):arcHUD(m))+'<div class="tools">'+button('Escape','Ⅱ')+'</div>'
- else txt=sportBoard(m)+skillTag(m)+'<div class="tools">'+(m.bench.length?button('KeyB',m.pending?'⇄ ✓':m.recommend()?'⇄ !':'⇄'):'')+button('Escape','Ⅱ')+'</div><div class="hint">'+(m.team?L('دفاع F  •  تبديل E  •  صدّ Space','F Guard • E Switch • Space Block'):L('هاجم يمينًا ↘  •  اضغط Space وأفلت عند الأخضر  •  تمرير E','Attack right ↘ • Hold Space, release on green • E Pass'))+'</div>'
+ else txt=sportBoard(m)+skillTag(m)+'<div class="tools">'+(m.bench.length?button('KeyB',m.pending?'⇄ ✓':m.recommend()?'⇄ !':'⇄'):'')+button('Escape','Ⅱ')+'</div><div class="hint">'+(m.team?L('اثبت F  •  انقر F لما تلمع الكرة  •  صدّ Space','Hold F to guard • Tap F when the ball glows • Space Block'):L('هاجم يمينًا ↘  •  اضغط Space وأفلت عند الأخضر  •  تمرير E','Attack right ↘ • Hold Space, release on green • E Pass'))+'</div>'
  }
  if(lastHUD!==txt){hud.innerHTML=txt;lastHUD=txt}
  if(touch.innerHTML&&mode==='explore'){let key=touch.querySelector('[data-key=KeyE]');let label=near?(near.kind?L('تفاعل','Use'):T(names[near.id])):L('تتبّع','Track');if(key&&key.textContent!==label)key.textContent=label}
- if(touch.innerHTML&&m&&!m.arc&&!m.duel){touch.querySelector('[data-key=Space]').textContent=m.team?L('صدّ','Block'):L('سدّد','Shot');touch.querySelector('[data-key=KeyE]').textContent=m.team?L('بدّل','Switch'):L('مرّر','Pass')}
+ if(touch.innerHTML&&m&&!m.arc&&!m.duel){touch.querySelector('[data-key=Space]').textContent=m.team&&m.owner?L('صدّ','Block'):m.owner?L('سدّد','Shot'):L('اقفز','Jump');touch.querySelector('[data-key=KeyE]').textContent=m.team?L('بدّل','Switch'):L('مرّر','Pass')}
  if(!touch.innerHTML&&opt.touch&&['play','explore'].includes(mode)){
  let tile=(k,s)=>'<button data-key="'+k+'" class="'+(k==='Space'||k==='KeyE'?'primary':'')+'">'+s+'</button>'
  touch.innerHTML='<div class=pad>'+(m?tile('KeyJ',L('تراجع','Back')):'<i></i>')+tile('KeyW','▲')+tile('ShiftLeft','»')+tile('KeyA','◂')+tile('KeyS','▼')+tile('KeyD','▸')+(m?tile('KeyL',L('انطلق','Burst')):'')+'</div><div class=acts>'+(m?tile('KeyC',L('تمهّل','Hesi'))+tile('KeyV',L('منطقة','Zone'))+tile('KeyZ',L('أرضية','Bounce'))+tile('KeyX',L('علوية','Lob'))+tile('KeyR','↻')+tile('KeyQ','⇄')+tile('Tab','T')+tile('KeyF',L('دفاع','F'))+tile('KeyE',L('مرّر','E'))+tile('Space',L('سدّد','Shot')):'<i></i>'+tile('KeyQ','⇄')+tile('KeyE',L('تفاعل','Talk')))+'</div>'
@@ -121,8 +122,9 @@ function update(dt){
  }else if(mode==='play'){
  let m=match
  if(m.arc||m.duel){if(m.duel)duelStep(m,dt,K);else arcStep(m,dt,K);if(mode==='play'){sportStep(m,dt);if(++record%4===0)filmMatch(m)}return}
- if(m.coach)coachStep(m,dt,K);else m.step(dt,K);sportStep(m,dt);if(commandPulse){keys.KeyG=false;commandPulse=false}
+ if(m.coach)coachStep(m,dt,K);else m.step(dt,K);sportStep(m,dt);atmosStep(m,dt);if(commandPulse){keys.KeyG=false;commandPulse=false}
  if(++record%4===0)filmMatch(m)
+ autoReplay(m)
  if(m.clinic&&m.clinic.id<3&&clinicCount(m)>=clinicGoal(m)&&(!m.delay||m.delay<.14)){result();return}
  if(m.done||activeEvent===0&&(m.stats[0].made>=3||m.stats[0].shots>=10&&m.owner)||storyGame&&!m.n&&m.stats[0].made&&m.delay<.35)result()
  }}

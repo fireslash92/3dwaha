@@ -1,3 +1,13 @@
+# 0.29 • Win it on defense, hear the crowd
+
+- Blocks: rivals dip before a jumper and two rings over the shooter meet at the best moment. Perfect timing takes the ball out of the air. Normal and Competitive rivals answer with pump fakes.
+- Steals: reach while the ball glows. Holding F is now only a stance, so guarding no longer costs fouls; a mistimed tap still can.
+- Contact: a planted defender stops a drive and shakes the ball loose, strong players hold position, and F boxes out while a shot is up.
+- Putback slams off the rim for you, team-mates and rivals.
+- An Arabic match caller, a crowd that murmurs, cheers, groans and claps for stops, and slow-motion replays of the home side's dunks. Settings can turn the caller and replays off.
+- Two new lessons: stealing and the putback. Difficulty re-measured with the new defense; levels rise in order in 1v1 and 3v3.
+- The interface font ships as WOFF2 (same glyphs, 172 KB smaller). New suites: defense29 and atmos29.
+
 # 0.28 • Learn it, pick your five, earn the win
 
 - Learn the moves: nine hands-on lessons on the real court, with live hints, touch highlights and a skip button.

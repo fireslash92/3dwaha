@@ -78,7 +78,7 @@ function paint(dt){
  const i=m.nightRun.coach
  people=people.concat([{id:trainees[i][1],number:trainees[i][2],x:4,y:-7.88,z:0,speed:0,face:1.74,color:g.color,phase:0,action:m.delay>0&&m.ball.shooter?.team===0?'cheer':'talk'}])
  }
- if(zone==='court'&&!page.startsWith('talk')&&(g.culture>15||venue&&m||m?.n===3&&(quickOnly||m.tale===6))){fans=supporters(g,m);if(!stage3D())people=people.concat(fans)}
+ if(zone==='court'&&!page.startsWith('talk')&&(g.culture>15||venue&&m||streetFans(m))){fans=supporters(g,m);if(!stage3D())people=people.concat(fans)}
  function pos(p){if(film)return Stage3D.at(p.x,p.y,0);let [a,d]=project(p.x,p.y);return [(a-cam.x)*cam.k+W/2,(d-cam.y)*cam.k+H/2]}
  let k=Math.min(W/span,H/(span*.575))
  if(wide<1)k=W/(span*(room?.90:playing?.9:.78))
@@ -123,6 +123,7 @@ function paint(dt){
   c.beginPath();c.ellipse(0,0,28,14,0,Math.PI*.1,Math.PI*.1+Math.PI*1.8*focus.energy);c.stroke()
   c.restore()
  }
+ if(m&&mode==='play')paintDefense(c,m)
  if(m&&opt.meter&&m.meter>=0){
  let [a,d]=pos(focus);a=bound(a-54,10,W-120);d=Math.max(78,d-118*cam.k)
  c.fillStyle='#0b172a';c.fillRect(a-3,d-3,114,16);c.fillStyle='#f5c269';c.fillRect(a,d,108,10);c.fillStyle='#088665';let width=match.o.assist?32:18;c.fillRect(a+78-width/2,d,width,10);c.fillStyle="#72ffce";c.fillRect(a+75,d,6,10);c.fillStyle='white';c.fillRect(a+106*m.meter,d-4,4,18)
@@ -135,6 +136,7 @@ function paint(dt){
  }
  c.fillStyle='#13223b';c.fillRect(a-20,d+15,40,5);c.fillStyle=focus.energy>.3?'#6df2c7':'#ff8250';c.fillRect(a-19,d+16,38*focus.energy,3)
  }
+ filmBars(c)
  if(mode==='explore')travelFade(c);if(mode==='intro'){c.fillStyle='#091626';c.fillRect(0,0,W,H*.075);c.fillRect(0,H*.925,W,H*.075)}
 }
 

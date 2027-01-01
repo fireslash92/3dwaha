@@ -31,7 +31,7 @@ function matchCard(m){
  '<small>'+clubName(m.club)+'　/　'+T(notes[0])+'</small><strong>'+T(notes[1])+'</strong>')+'</div></div>'
 }
 function supporters(g,m){
- const fans=[],count=Math.max(m?.n===3&&(quickOnly||m.tale===6)?18:0,Math.floor((venue&&m?88:g.culture)/4))
+ const fans=[],count=Math.max(streetFans(m)?18:0,Math.floor((venue&&m?88:g.culture)/4))
  const event=replay?replay.view?.event:m?.reaction
  for(let i=0;i<count;i++){
   const home=i%3!==1,side=i<13?1:-1
@@ -39,7 +39,7 @@ function supporters(g,m){
   const happy=event&&event.team===(home?0:1)
   const reacts=elapsed>=0&&elapsed<(event?.big?2:1.24)
   const anticipation=m?.n===3&&!replay&&!opt.still&&m.ball.mode==='shot'&&m.ball.age>.17+.035*(i%6)&&home===!m.ball.shooter.team
-  const cheering=reacts?happy:anticipation||(m?.entry>0||(!m&&i%4===0))
+  const cheering=reacts?happy:m?.chant&&!replay&&home||anticipation||(m?.entry>0||(!m&&i%4===0))
   const jump=reacts&&happy&&!opt.still?Math.max(0,Math.sin(elapsed*10))*(event.big?.23:.12):0
   fans.push({x:-12+i%13*1.9,y:side===1?-8.3:8.55,id:i+9,color:i%4===0?null:m?.club?(home?g.color:clubColors[m.club]):['#ce7332','#386a86','#944135','#28817a'][i%4],face:side*1.5,action:cheering?'cheer':reacts?'sad':'idle',phase:(t*1.7+i*.3)%1,z:jump,speed:0})
  }

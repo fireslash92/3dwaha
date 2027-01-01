@@ -17,4 +17,4 @@ web=['index.html','README-AR.txt',('docs/SIMULATION.md','Controls.md'),'docs/OFL
 pack('Web',web)
 if Path('Above-The-Rim.exe').exists():pack('Windows',web+['Above-The-Rim.exe','docs/Zig-LICENSE.txt'])
 docs=list(Path('docs').glob('*'))
-pack('Source',docs+['template.html','index.html','build.py','launcher.c','README-AR.txt','probe.py','font.ttf','preview10.py','preview14.py','preview15.py','preview16.py','preview17.py','preview18.py','preview19.py','preview20.py','preview21.py','preview22.py','preview23.py','preview24.py','preview25.py','hall.mjs','pack.py']+[f for pattern in ['*.js','*.mp3','*.wav','tests/*.py','tests/*.cjs'] for f in Path('.').glob(pattern)])
+pack('Source',docs+['template.html','index.html','build.py','launcher.c','README-AR.txt','probe.py','font.ttf','font.woff2','caller.json','preview10.py','preview14.py','preview15.py','preview16.py','preview17.py','preview18.py','preview19.py','preview20.py','preview21.py','preview22.py','preview23.py','preview24.py','preview25.py','hall.mjs','pack.py']+[f for pattern in ['*.js','*.mp3','*.wav','tests/*.py','tests/*.cjs'] for f in Path('.').glob(pattern)])

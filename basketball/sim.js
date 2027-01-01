@@ -7,7 +7,7 @@ const trait=(p,i)=>((TRAITS[p.id]||[])[i]??3)-3;
 // How the opponent changes with the setting: shot timing error, pace with the ball, pace without it, seconds between
 // defensive decisions, room left to the shooter, odds of jumping at a shot, reach into passing lanes and how much a
 // hand in the face bothers them.
-const LEVELS=[{aim:.82,crowd:.40,carry:5.2,chase:5.6,think:.44,room:1.7,jump:.18,reach:.46,hands:.24},{aim:.56,crowd:.33,carry:5.9,chase:6.35,think:.25,room:1.32,jump:.50,reach:.58,hands:.38},{aim:.38,crowd:.22,carry:6.5,chase:6.95,think:.12,room:1.05,jump:.88,reach:.68,hands:.52}];
+const LEVELS=[{aim:.82,crowd:.40,carry:5.2,chase:5.6,think:.44,room:1.7,jump:.18,reach:.46,hands:.24},{aim:.56,crowd:.33,carry:5.9,chase:6.35,think:.25,room:1.32,jump:.50,reach:.58,hands:.38},{aim:.33,crowd:.19,carry:6.5,chase:6.95,think:.12,room:1.05,jump:.88,reach:.68,hands:.52}];
 // Court measurements in metres. All input edges, clocks and motion live at 120 Hz.
 class Match {
  constructor(opts={}){
@@ -38,7 +38,7 @@ class Match {
  get opp(){
   const d=this.o.difficulty,key=d*10+this.n;
   if(this.oppKey!==key){
-   const A=LEVELS[d],[B,k]=this.n===1&&d===1?[LEVELS[2],.55]:this.n>2&&d===2?[LEVELS[1],.5]:[A,0];
+   const A=LEVELS[d],[B,k]=this.n===1&&d===1?[LEVELS[2],.85]:this.n===1&&d===2?[LEVELS[1],-.7]:this.n>2&&d===2?[LEVELS[1],.1]:this.n>2&&d===1?[{...LEVELS[2],jump:.5},.25]:[A,0];
    this.oppKey=key;this.oppNow=Object.fromEntries(Object.keys(A).map(i=>[i,A[i]+(B[i]-A[i])*k]));
   }
   return this.oppNow;
@@ -85,7 +85,7 @@ class Match {
   this.user=this.players[0]; this.clock=18;this.delay=0;
   this.give(this.players[team*this.n],false);this.attach();
  }
- act(p,name,time){p.action=name;p.length=p.lock=time;p.phase=0}
+ act(p,name,time){p.hold=0;p.action=name;p.length=p.lock=time;p.phase=0}
  give(p,animate=true){
   this.link=null;
   if(this.owner)this.owner.has=false;
@@ -125,6 +125,8 @@ class Match {
   const floater=!dunk&&!layup&&d<5.1&&run>3&&gate<1.5;
   this.act(p,dunk?'dunk':layup?'layup':'shoot',.67);
   p.style=dunk?(sky||p.power>0&&run>3?'windmill':p.id===5||p.id===3?'two':run>3?'tomahawk':'one'):layup?(gate<1.1&&run>2.6?'euro':'roll'):floater?'floater':p.fade>this.t?'fade':null;
+  // Rivals dip before a jump shot. That is the tell a defender reads, and it is shorter on the harder settings.
+  if(p.team&&!dunk&&!layup&&!this.freeThrow)p.hold=[.27,.16,.04][this.o.difficulty]??.18;
   // Carry the run-up into the finish instead of stopping dead before the jump.
   const keep=dunk?.62:layup?.98:0;
   if(keep&&d>keep){
@@ -148,7 +150,15 @@ class Match {
    const gap=Match.dist(p,q);
    pressure=Math.max(pressure,Math.max(0,1-gap/2.25)*(q.action==='block'?1.6:1));
    this.shotFeedback.pressure=Math.min(pressure,1);
-   if(!(p.id===5&&p.power>0&&p.action==='dunk')&&q.action==='block'&&gap<1.22&&q.z>.3&&q.z>p.z-.04&&(q.x-p.x)*p.dir>0&&Math.abs(p.y-q.y)<.9){
+   // The person playing gets a slightly longer arm, and only has to be on the basket side.
+   const mine=q===this.user&&p.team,front=((q.x-p.x)*(12.4*p.dir-p.x)-(q.y-p.y)*p.y)/(d||1);
+   const met=mine?gap<1.45&&q.z>.24&&front>-.15:gap<1.22&&q.z>.3&&q.z>p.z-.04&&(q.x-p.x)*p.dir>0&&Math.abs(p.y-q.y)<.9;
+   if(!(p.id===5&&p.power>0&&p.action==='dunk')&&q.action==='block'&&met){
+    if(mine&&q.leap?.at>this.t-.7&&q.leap.left>.24&&q.leap.left<.42){
+     q.blocks++;this.stats[q.team].blocks++;q.boards++;this.give(q,false);this.roar(q.team,true);this.grabbed=this.t;
+     o.sfx('block');o.notify('توقيت مثالي! خطفتها من الهواء','Perfect timing! You took it out of the air');return;
+    }
+    this.roar(q.team,true);
     b.mode='loose';b.last=q;b.vx=-4*p.dir;b.vy=Match.clamp((p.y-q.y)*3+q.vy*.25,-3,3);b.vz=-.4;q.blocks++;this.stats[q.team].blocks++;
     o.sfx('block');o.notify('صدّ قوي!','Blocked!');return;
    }
@@ -179,6 +189,33 @@ class Match {
   b.vz=(3.05-b.z)/flight+4.905*flight;
   if(!p.team&&green)o.notify('توقيت ممتاز!','Perfect release!');
   p.energy=Math.max(0,p.energy-.045);
+ }
+ // The crowd reacts to more than baskets.
+ roar(team,big=false){this.reaction={team,at:this.t,big}}
+ // Seconds until a shooter lets go, or -1. Jump with .14 to .52 left and the ball is there to be hit.
+ untilRelease(p){return p?.has&&p.lock>0&&['shoot','layup','dunk'].includes(p.action)&&p.phase<.55?Math.max(0,p.hold||0)+(.55-p.phase)*p.length:-1}
+ // The dribble is open while it is away from the hand, or just after the body took a bump.
+ exposed(q){return !!q?.has&&!q.lock&&q.guard<=0&&q.wait>.38&&(q.bounce<.64||q.open>this.t)}
+ // The same, with a tenth of a second of grace for human hands.
+ offered(q){return this.exposed(q)||!q.lock&&q.guard<=0&&this.t-q.shown<.1}
+ // Where a missed shot can be met above the rim. Nothing that is about to drop in by itself.
+ tipSpot(p){
+  const b=this.ball,X=12.4*p.dir;
+  if(!this.n||this.duel||this.arc||this.freeThrow||this.owner||p.lock||p.z>0||p.energy<.16||!(b.mode==='loose'||b.mode==='shot'&&b.hit)||Math.abs(b.x-X)>2.6)return null;
+  const q=b.vz*b.vz+19.62*(b.z-3.05);
+  if(q>0){const T=(b.vz+Math.sqrt(q))/9.81;if(T>0&&Math.hypot(b.x+b.vx*T-X,b.y+b.vy*T)<.3)return null}
+  for(const T of[.22,.28,.34]){
+   const x=b.x+b.vx*T,y=b.y+b.vy*T,z=b.z+b.vz*T-4.905*T*T;
+   if(z>2.3&&z<3.75&&Math.hypot(x-X,y)<1.5&&x*p.dir<12.9&&Math.hypot(x-p.x,y-p.y)<2.35)return {x,y,z,T};
+  }
+  return null;
+ }
+ // Go up for the rebound and put it straight back.
+ putback(p,s){
+  const X=12.4*p.dir,r=Math.hypot(s.x-X,s.y)||1,k=Math.min(1,.7/r);
+  this.act(p,'dunk',.67);p.style='oop';p.quality=.72+(p===this.user?0:(Math.random()-.5)*.2);p.energy=Math.max(0,p.energy-.05);
+  p.phase=Math.max(0,.47-s.T/.67);p.lock=p.length*(1-p.phase);p.tip=this.t+.5;
+  p.glide={x:X+(s.x-X)*k-(r<.4?.5*p.dir:0),y:s.y*k};
  }
  // Distance to a defender's predicted position at the time the pass crosses the lane.
  lane(p,a){
@@ -229,11 +266,12 @@ class Match {
  steal(p,q){
   if(p.cool>0||p.lock>0||!q)return;
   p.cool=1.22;this.act(p,'steal',.35);p.energy=Math.max(0,p.energy-.075);
-  const thief=p.id===18&&p.power>0;
+  const thief=p.id===18&&p.power>0,mine=p===this.user,open=mine?this.offered(q):this.exposed(q);
+  p.reach=mine?{at:this.t,open}:null;
   if(Match.dist(p,q)>(thief?1.8:1.36)||q.guard>0&&!thief||q.wait<(thief?.15:.38))return;
-  if(Math.random()<(thief?.92:.48+.065*trait(p,3)-.03*trait(q,2)+(p.id===18?.04*p.level:0))){
-   this.give(p);p.takeaways++;this.stats[p.team].steals++;this.o.sfx('squeak');this.o.notify('قطع الكرة!','Steal!');
-  }else if(Math.random()<.35){
+  if(Math.random()<(thief?.92:(mine?open?(this.coach?1:q.open>this.t?.9:.7):.16:.48)+.065*trait(p,3)-.03*trait(q,2)+(p.id===18?.04*p.level:0))){
+   this.give(p);p.takeaways++;this.stats[p.team].steals++;this.roar(p.team);this.o.sfx('squeak');this.o.notify('قطع الكرة!','Steal!');
+  }else if(!this.coach&&Math.random()<(mine&&open?.12:.35)){
    this.stats[p.team].fouls++;
    this.foulShot(q);
   }
@@ -313,7 +351,7 @@ class Match {
   const quick=p.id===1&&p.power>0||this.coach&&lean<-.3;
   const odds=quick?.85:.06+(lean<-.8?.2:0)+.045*trait(p,2)+(p.id===1?.02*(p.level||0):0)+(p.action==='stepback'&&q.speed>3?.1:0)-.02*level;
   if(!quick&&this.t-(this.broke?.at??-20)<11||Math.random()>odds*(p===this.user?1:.45))return false;
-  q.fell=this.t;this.act(q,'stumble',.82);this.broke={by:p,at:this.t};
+  q.fell=this.t;this.roar(p.team,true);this.act(q,'stumble',.82);this.broke={by:p,at:this.t};
   this.o.sfx('squeak');this.o.notify(p.team?'كسر التوازن!':'كسرت الكاحل!',p.team?'Crossed up!':'Ankle breaker!');
   return true;
  }
@@ -356,6 +394,9 @@ class Match {
   const sx=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),sy=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);
   let x=22*sx+24*sy,y=40*sy-13*sx,l=Math.hypot(x,y)||1;x/=l;y/=l;
   const guard=this.team===1&&K.KeyF;
+  // Hold the same key while a shot is up to box out: hips low, rival on your back.
+  const seal=this.n>0&&!this.owner&&K.KeyF&&['shot','loose'].includes(this.ball.mode);
+  p.seal=seal&&!p.lock;p.set=guard&&!p.lock&&!p.z;
   if(hit('Tab')){this.screen=null;this.tactic=(this.tactic+1)%4;this.o.notify(['توازن','انتشار','اختراق','حاجز وانطلاق'][this.tactic],['Balanced','Spread','Cut','Pick & roll'][this.tactic])}
   if(hit('KeyV')){
    this.zone=!this.zone;
@@ -384,18 +425,26 @@ class Match {
    if(this.meter>=0&&!K.Space&&p.has){if(this.meter<.17&&!p.lock&&this.n&&!this.duel&&!this.arc)this.fake(p);else this.shoot(p,this.meter)}
   }else{
    if(hit('KeyE')&&this.team===1)this.user=this.near(this.ball,this.players.filter(q=>q.team===0&&q!==p))||p;
-   if(hit('Space')&&!p.lock)this.act(p,this.owner?'block':'rebound',.6);
-   if(hit('KeyF')&&this.team===1)this.steal(p,this.owner);
-   if(guard&&!p.lock)p.action='defend';
+   if(hit('Space')&&!p.lock){
+    const tip=this.tipSpot(p),q=this.owner;
+    if(tip)this.putback(p,tip);
+    else{this.act(p,q?'block':'rebound',.6);p.leap=q&&q.team!==p.team?{at:this.t,left:this.untilRelease(q),by:q}:null}
+   }
+   // Press while the ball is open to reach. Otherwise holding the key is only a stance, and a quick tap is a bad reach.
+   if(this.team===1&&this.owner){
+    if(hit('KeyF')){if(this.offered(this.owner))this.steal(p,this.owner);else p.tapped=this.t}
+    else if(this.keys.KeyF&&!K.KeyF&&this.t-p.tapped<.16)this.steal(p,this.owner);
+   }
+   if((guard||seal)&&!p.lock)p.action='defend';
   }
-  let s=guard?4.2:K.ShiftLeft||K.ShiftRight||p.action==='spin'?7.45:5.06;
+  let s=guard?4.2:seal?4.6:K.ShiftLeft||K.ShiftRight||p.action==='spin'?7.45:5.06;
   if(p.action==='hesitate')s=p.phase<.42?.6:8.4
   if(p.action==='cross'&&p.has&&p.burstUntil>this.t){
    const side=p.hand,forward=x||y?x:.78,lateral=x||y?y:side*.63;
    this.drive(p,forward,lateral,8.9,dt,{x:12.4*p.dir,y:0});return
   }
   if(this.special(p,dt))return;
-  this.drive(p,x,y,s,dt,guard?this.ball:null);
+  this.drive(p,x,y,s,dt,guard||seal?this.ball:null);
  }
  cutRun(){
   const h=this.link;
@@ -433,7 +482,9 @@ class Match {
     if(high)this.pass(p,'lob');
     else if(outlet)this.pass(p,'lead');
     else if(this.clock<1.2||this.time<1||p.wait>.68&&((d<(style===3?8.2:p.team&&p.id===8?7.45:4.7+Math.max(0,trait(p,0)-1)*2.7)&&gap>1.55)||d<1.9||p.wait>3.65)){
-     this.shoot(p,.72+(Math.random()-.5)*aim);
+     // A good scorer shows the ball first when somebody is waiting to jump.
+     if(p.team&&level&&gap<1.75&&d>1.9&&!(this.t-p.faked<3)&&this.clock>1.5&&this.time>1.5&&Math.random()<[0,.22,.5][level]){this.fake(p);p.think=.37}
+     else this.shoot(p,.72+(Math.random()-.5)*aim);
     }else if(this.n>1&&p.wait>(style===4?.55:1.04)&&gap<(style===4?4:2.75)&&Math.random()<(style===4?.84:.43))this.pass(p,'lead');
     else if(gap<1.6&&p.guard<=0){
      // Mix the handle so that defenders and viewers see more than one move.
@@ -457,6 +508,8 @@ class Match {
     }
    }
    if(b.mode==='shot'&&!b.hit){x=(12.4-(p.slot+.6)*.58)*b.shooter.dir;y=p.slot%2?1.4:-1.4}
+   const tip=!p.lock&&b.hit&&Math.random()<dt*(p.team?[.5,1.6,2.6][level]:1.6)*(1+.35*trait(p,1))&&this.tipSpot(p);
+   if(tip){this.putback(p,tip);return}
    if(!p.lock&&b.z<2.9&&b.z>1.8&&b.vz<0&&Match.dist(p,b)<1.6)this.act(p,'rebound',.51);
   }else if(q.team===p.team){
    let idx=(p.slot-q.slot+this.n)%this.n;
@@ -528,6 +581,17 @@ class Match {
   if(q&&q.team===p.team&&p!==q&&p.energy<.38&&this.clock>5&&this.time>5&&Math.hypot(x-p.x,y-p.y)<4)s=2.9;
   this.drive(p,x-p.x,y-p.y,s,dt,look);
  }
+ // Drive into a set defender and the ball comes loose from the body for a moment: the moment to reach.
+ bump(h,q,dt){
+  if(q!==this.user||!q.set||h.lock||this.walled>this.t-7)return;
+  const X=12.4*h.dir-h.x,d=Math.hypot(X,h.y)||1,front=((q.x-h.x)*X-(q.y-h.y)*h.y)/d;
+  if(front<.35||(h.vx*X-h.vy*h.y)/d<1.6)return;
+  h.vx*=.93;h.vy*=.93;h.press=(h.pressAt>this.t-.2?h.press:0)+dt;h.pressAt=this.t;
+  if(h.press<.16)return;
+  h.press=0;h.bumped=this.t;h.open=this.t+[.85,.7,.5][this.o.difficulty];h.guard=0;h.think=Math.max(h.think,.3);
+  h.vx=-X/d*2.4;h.vy=h.y/d*2.4;q.walls=(q.walls||0)+1;this.walled=this.t;
+  this.o.sfx('body');this.o.notify('وقفته! الكرة مكشوفة','Stopped him! The ball is loose');
+ }
  stop(team,reason,en){
   this.delay=.72;this.next=team;this.o.sfx('whistle');this.o.notify(reason,en);
  }
@@ -535,15 +599,16 @@ class Match {
   const b=this.ball,p=b.shooter;
   const helper=b.helper;
   if(helper){helper.assists++;this.stats[p.team].assists++;b.helper=null}
-  this.lastMake={at:this.t,kind:p.action==='dunk'?p.style==='oop'?'oop':'dunk':b.hit?'rim':'clean'}
+  this.lastMake={at:this.t,kind:p.action==='dunk'?p.tip>this.t-.6?'putback':p.style==='oop'?'oop':'dunk':b.hit?'rim':'clean'}
   if(b.heat>=0)p.heat=b.heat+1;
   b.mode='scored';b.vx*=.12;b.vy*=.12;b.vz*=.56;this.net[p.team?0:1]=1;
   this.scoring??=[]
   this.scoring.push({team:p.team,time:this.time,value:b.value,total:this.score[p.team]+b.value})
-  this.reaction={team:p.team,at:this.t,big:!!helper||b.value===3||this.time<10||this.score[p.team]+b.value>=this.o.target};
+  this.reaction={team:p.team,at:this.t,big:!!helper||b.value===3||p.action==='dunk'||this.time<10||this.score[p.team]+b.value>=this.o.target};
   this.score[p.team]+=b.value;p.points+=b.value;this.stats[p.team].made++;
   this.o.sfx('swish');this.o.sfx('cheer');
   if(p.heat===3&&b.heat===2)this.o.notify('مشتعل! ثلاث سلال متتالية لرقم '+p.number,'On fire! Three straight for #'+p.number);
+  else if(this.lastMake.kind==='putback')this.o.notify('متابعة ساحقة!','Putback slam!');
   else if(this.lastMake.kind==='oop')this.o.notify('أليوب! تمريرة رقم '+(helper?.number??''),'Alley-oop! Pass by #'+(helper?.number??''));
   else if(helper)this.o.notify('+'+b.value+'  •  تمريرة حاسمة من رقم '+helper.number,'+'+b.value+'  •  Assist #'+helper.number);
   else this.o.notify((b.value===1?'رمية حرة ناجحة!':b.value===3?'ثلاثية!':'نقطتان!')+(p.team?' للخصم':''),(p.team?'Opponent +':'Bucket! +')+b.value);
@@ -618,6 +683,9 @@ class Match {
    const T=.52;b.mode='pass';b.target=this.user;b.age=0;
    b.vx=(this.user.x-b.x)/T;b.vy=(this.user.y-b.y)/T;b.vz=(1.24-b.z)/T+4.905*T;
   }
+  if(b.mode==='shot'||b.mode==='loose')for(const a of this.players)if(a.tip>this.t&&a.action==='dunk'&&!a.has&&a.phase>.24&&a.phase<.55&&Math.hypot(a.x-b.x,a.y-b.y)<1.25&&Math.abs(b.z-a.z-2.05)<.95){
+   a.boards++;this.stats[a.team].rebounds++;this.give(a,false);this.clock=14;a.phase=Math.max(a.phase,.42);a.lock=a.length*(1-a.phase);return;
+  }
   if(b.mode==='pass'&&b.age>1.65)b.mode='loose';
   if(b.mode==='shot')return;
   // A defender gets one try at each pass. Beaten hands stay beaten, so a good read decides it and not mere proximity.
@@ -625,7 +693,7 @@ class Match {
    const odds=(q.team?this.opp.hands:.4)+.07*trait(q,3)+(q===this.user?.2:0)-(b.kind==='bounce'&&b.age<.2?.14:0);
    if(Math.random()>odds)(b.tried??=[]).push(q);
   }
-  const nearest=this.near(b,this.players.filter(a=>!(b.mode==='pass'&&b.tried?.includes(a))&&b.z<1.85+a.z+(a.action==='rebound'?.49:b.oop&&a===b.target?a.z>.3?.55:-.6:0)&&!(a===b.last&&b.age<.24)));
+  const nearest=this.near(b,this.players.filter(a=>!(b.mode==='loose'&&a.sealed>this.t)&&!(b.mode==='pass'&&b.tried?.includes(a))&&b.z<1.85+a.z+(a.action==='rebound'?.49:b.oop&&a===b.target?a.z>.3?.55:-.6:0)&&!(a===b.last&&b.age<.24)));
   // Picking off a pass takes a hand in the lane, not just a body nearby.
   const rival=nearest&&b.mode==='pass'&&nearest.team!==b.last.team;
   if(nearest&&Match.dist(nearest,b)<(nearest===b.target?1.23:rival?(nearest.team?this.opp.reach:.58):.91+(b.mode==='loose'&&nearest.id===5?.06*nearest.level:0))){
@@ -645,6 +713,7 @@ class Match {
  animate(p,dt){
   p.power=Math.max(0,p.power-dt);p.rest=Math.max(0,p.rest-dt);p.cool-=dt;p.guard-=dt;p.wait+=dt;
   if(p.lock>0){
+   if(p.hold>0&&p.phase>=.11){p.hold-=dt;p.beat=.5;return}
    const old=p.phase;
    p.lock=Math.max(0,p.lock-dt);p.phase=1-p.lock/p.length;
    if(['shoot','layup','dunk','jump','block','rebound'].includes(p.action)){
@@ -653,6 +722,7 @@ class Match {
    }
   }
   if(!p.lock){p.glide=p.style=null;p.phase=p.z=0;p.action=p.energy<.12?'tired':'idle'}
+  if(p.has&&this.exposed(p))p.shown=this.t;
   const phase=p.beat;
   p.beat=(phase+dt*(p.action==='behind'?1/p.length:1.63+p.speed*.114))%1;
   p.bounce=.17+(.85-.14*Math.min(1,p.speed/6))*(1-4*Math.pow(p.beat-.5,2));
@@ -709,10 +779,13 @@ class Match {
    for(let j=i+1;j<this.players.length;j++){
     const b=this.players[j],d=Match.dist(a,b);
     if(d<=.001){a.x-=.416;b.x+=.416}else if(d<.83){
-     const f=(.83-d)*.5/d,u=(a.x-b.x)*f,v=(a.y-b.y)*f;
-     a.x+=u;b.x-=u;a.y+=v;b.y-=v;
+     // Strong players hold their ground inside, and a planted or sealing body gives up very little.
+     const sealA=a.seal&&a.team!==b.team,sealB=b.seal&&a.team!==b.team,share=sealA?.1:sealB?.9:.5-.05*(trait(a,1)-trait(b,1));
+     const f=(.83-d)/d,u=(a.x-b.x)*f,v=(a.y-b.y)*f;
+     a.x+=u*share;b.x-=u*(1-share);a.y+=v*share;b.y-=v*(1-share);
+     if(sealA)b.sealed=this.t+.16;if(sealB)a.sealed=this.t+.16;
      // A body in the way takes some speed off the drive.
-     const h=a.has?a:b.has?b:null;if(h&&a.team!==b.team&&!h.glide){h.vx*=.985;h.vy*=.985}
+     const h=a.has?a:b.has?b:null;if(h&&a.team!==b.team&&!h.glide){h.vx*=.985;h.vy*=.985;this.bump(h,h===a?b:a,dt)}
     }
    }
    if(!this.practice&&a.has&&a===human&&(Math.abs(a.x)>14||Math.abs(a.y)>7.5)){

@@ -16,14 +16,14 @@ const FORM_DEF=[
   ['gleopard','نمر الشفق','fang',3,'beast',{body:'#d98a6a',dark:'#8a4a3a',belly:'#f6d8c4',eye:'#a8e05a',spot:'#5a2a22'},{spots:true,longTail:true},{hp:1.2,mp:1,atk:1.5,def:1.1,agi:1.35,wis:.95,luk:1.3},'يمشي على أطراف الضوء. من رآه مرة لا يراه ثانية.'],
   ['ghawk','صقر الغبش','wing',3,'flyer',{body:'#5a6a8a',belly:'#d8e4f4',wing:'#3f4f70',dark:'#2a3650',eye:'#ffcc33',beak:'#e9c86a'},{},{hp:1.05,mp:1.35,atk:1.25,def:1,agi:1.75,wis:1.4,luk:1.3},'يحمل الريح تحت جناحيه.'],
   ['ggolem','عملاق الحصى','rock',3,'elemental',{body:'#8a7a6a',light:'#b8a890',dark:'#5a4c40',crystal:'#ffb05a',eyeGlow:'255,170,80'},{crystals:true},{hp:1.55,mp:1.1,atk:1.25,def:1.75,agi:.75,wis:1.2,luk:1},'كل حجر فيه أعطاه إياه أحد أهل القرية.'],
-  ['gstar','ذيب النجوم','fang',4,'beast',{body:'#3a4a7a',dark:'#22305a',belly:'#8fa6e0',eye:'#ffe58a',mane:'#c8d8ff',spot:'#ffffff'},{spots:true,mane:true,scale:1.15},{hp:1.45,mp:1.2,atk:1.85,def:1.3,agi:1.55,wis:1.2,luk:1.5},'السماء التي نسيها الناس ما زالت على ظهره.'],
+  ['gstar','ذيب النجوم','fang',4,'starwolf',{body:'#3a4a7a',dark:'#22305a',light:'#8fb0f0',belly:'#8fa6e0',eye:'#ffe58a',mane:'#c8d8ff',spot:'#ffffff'},{},{hp:1.45,mp:1.2,atk:1.85,def:1.3,agi:1.55,wis:1.2,luk:1.5},'السماء التي نسيها الناس ما زالت على ظهره.'],
   ['ggriffin','عنقاء الغبش','wing',4,'griffin',{body:'#8a6ad0',belly:'#fff1d0',wing:'#8a5ac4',dark:'#5a3a8a',eye:'#ffcc33',beak:'#e9c86a'},{},{hp:1.3,mp:1.6,atk:1.55,def:1.2,agi:2,wis:1.8,luk:1.5},'لا يعلوها إلا ما هو أقدم منها.'],
   ['gobsid','عملاق السَّبَج','rock',4,'elemental',{body:'#2a2434',light:'#5a4a72',dark:'#16121e',crystal:'#ff6a3c',eyeGlow:'255,110,60'},{crystals:true,scale:1.25},{hp:2,mp:1.3,atk:1.6,def:2.2,agi:.8,wis:1.5,luk:1.1},'زجاج أسود وُلد في قلب بركان.'],
   ['gdrake','تنّين الغبش','fang',5,'drake',{body:'#5a2a6a',belly:'#c47ad8',wing:'#7a3a9a',dark:'#2a1236',eye:'#ffe04a',beak:'#e9c86a'},{scale:1.2},{hp:1.9,mp:1.5,atk:2.35,def:1.7,agi:1.7,wis:1.6,luk:1.6},'آخر ما يراه من ظلم الضعفاء.'],
   ['gdawn','عنقاء الفجر','wing',5,'griffin',{body:'#ff8a4a',belly:'#fffbe8',wing:'#ff8a5a',dark:'#c44a2a',eye:'#ffffff',beak:'#fff1c0'},{scale:1.25},{hp:1.7,mp:2,atk:2,def:1.55,agi:2.4,wis:2.3,luk:1.8},'حيث تطير ينتهي الغبش ويبدأ الصبح.'],
   ['gmount','الجبل الماشي','rock',5,'treant',{body:'#5a5a62',light:'#8a8a92',dark:'#34343c',crystal:'#6fae5a',eyeGlow:'#c8ff78'},{crystals:true,scale:1.25},{hp:2.6,mp:1.5,atk:2,def:2.8,agi:.85,wis:1.9,luk:1.2},'على كتفيه غابة، وفي ظله قرية كاملة.'],
 ];
-const TIER_NEED={1:{lv:1,sp:0,ch:10},2:{lv:5,sp:12,ch:10},3:{lv:16,sp:80,ch:12},4:{lv:32,sp:240,ch:14},5:{lv:50,sp:600,ch:17}};
+const TIER_NEED={1:{lv:1,sp:0,ch:10},2:{lv:5,sp:12,ch:10},3:{lv:16,sp:80,ch:12},4:{lv:24,sp:150,ch:14},5:{lv:50,sp:600,ch:17}};
 const FORMS={},FORM_ORDER=[];
 {const keep=BEAST_ORDER.slice();   // the human encyclopedia keeps to the human world
   for(const [id,name,path,tier,art,pal,opt,k,desc] of FORM_DEF){makeMonster(id,{name,art,pal,opt,lv:1,role:'brute',fly:art==='flyer'||art==='griffin'});if(id==='dabling')ENEMIES[id].look='lizard';FORMS[id]={id,name,path,tier,k,desc};FORM_ORDER.push(id);}

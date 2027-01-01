@@ -6,6 +6,7 @@ const MON_TABS=[
   {id:'tree',name:'الشجرة',ic:'<circle cx="12" cy="4" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><path d="M11 6 7 10M13 6l4 4M7 14l4 4M17 14l-4 4"/>'},
   {id:'town',name:'القرية',ic:'<path d="M3 20c0-7 4-11 9-11s9 4 9 11z"/><path d="M9 20c0-3 1-5 3-5s3 2 3 5"/><path d="M12 3v3"/>'},
   {id:'pack',name:'القطيع',ic:'<circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="7" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M12 12c-4 0-6 3-6 5s2 3 6 3 6-1 6-3-2-5-6-5z"/>'},
+  {id:'war',flag:'m14_raid',name:'الحرب',ic:'<path d="M6 21V3M6 4h12l-3 4 3 4H6"/>'},
   {id:'trade',flag:'m13_shop',name:'التجارة',ic:'<path d="M12 4v16M6 20h12M5 7h14"/><path d="M5 7l-3 7h6zM19 7l-3 7h6z"/>'},
   {id:'mbag',name:'الزاد',ic:'<path d="M8 4h8l-2 4h-4z"/><path d="M10 8c-5 2-6 6-6 8 0 3 3 5 8 5s8-2 8-5c0-2-1-6-6-8"/>'},
   {id:'journey',name:'الرحلة',ic:'<path d="M5 20c4-2 1-6 5-8s4-6 9-8"/><circle cx="5" cy="20" r="1.6"/><path d="m16 3 4 1-1 4"/>'},
@@ -34,7 +35,7 @@ function tabForm(){
 
 /* ---------- the tree: drawn as a real tree of light, one touch to read a node, one to open it ---------- */
 function tabTree(){
-  const T=treeNow(),wide=T.length<TREE.length?404:458,CX=x=>40+x*54,CY=y=>420-y*88,top=P.flags.m12_told?-72:0,s=treeSel&&nodeOf(treeSel)||T.find(n=>nodeState(n)==='open')||T[0],st=nodeState(s);treeSel=s.id;
+  const T=treeNow(),wide=T.length<TREE.length?404:458,CX=x=>40+x*54,CY=y=>420-y*88,top=P.flags.m14_told?-160:P.flags.m12_told?-72:0,s=treeSel&&nodeOf(treeSel)||T.find(n=>nodeState(n)==='open')||T[0],st=nodeState(s);treeSel=s.id;
   let lines='',dots='';
   for(const n of T)for(const r of n.req||[]){const q=nodeOf(r),on=P.mon.nodes[r],own=P.mon.nodes[n.id];
     lines+=`<path d="M${CX(q.x)} ${CY(q.y)}C${CX(q.x)} ${CY(q.y)-44} ${CX(n.x)} ${CY(n.y)+44} ${CX(n.x)} ${CY(n.y)}" stroke="${TREE_BR[n.br][1]}" class="${own?'own':on?'open':''}"/>`;}
@@ -45,7 +46,7 @@ function tabTree(){
   return `<div class="treebox"><svg class="tree" viewBox="0 ${top} ${wide} ${484-top}" role="group" aria-label="شجرة المهارات"><path class="trunk" d="M202 484C196 430 206 380 202 300S198 120 202 40"/>${lines}${dots}${names}</svg>
   <aside class="treeinfo"><p class="big"><b>${AR(P.mon.sparks)}</b> شرارة</p><p class="muted">فتحت ${AR(own)} من ${AR(T.length)}</p>
     <div class="quest"><h4 style="margin-top:0">${s.name} <span class="chip">${TREE_BR[s.br][0]}</span></h4><p>${s.desc}</p>${s.ab?`<p class="muted">تكلّف ${AR(s.ab.mp)} طاقة في المعركة.</p>`:''}
-    ${st==='own'?'<span class="chip up">مفتوحة</span>':st==='shut'?`<p class="muted">${s.req.some(r=>!P.mon.nodes[r])?'افتح قبلها: '+s.req.filter(r=>!P.mon.nodes[r]).map(r=>nodeOf(r).name).join('، '):s.need==='c12boss'?'تُفتح حين يعود إليك ظلّك.':'تُفتح حين يعود إليك صوتك.'}</p>`:`<button type="button" class="btn" data-buy="${s.id}"${P.mon.sparks<s.cost?' disabled':''}>افتح بـ${AR(s.cost)} شرارة</button>`}</div>
+    ${st==='own'?'<span class="chip up">مفتوحة</span>':st==='shut'?`<p class="muted">${s.req.some(r=>!P.mon.nodes[r])?'افتح قبلها: '+s.req.filter(r=>!P.mon.nodes[r]).map(r=>nodeOf(r).name).join('، '):s.need==='c12boss'?'تُفتح حين يعود إليك ظلّك.':s.need==='c14boss'?'تُفتح حين تعود إليك شجاعتك.':'تُفتح حين يعود إليك صوتك.'}</p>`:`<button type="button" class="btn" data-buy="${s.id}"${P.mon.sparks<s.cost?' disabled':''}>افتح بـ${AR(s.cost)} شرارة</button>`}</div>
     <p class="muted">الشرر يأتي من كل وحش تهزمه، ومن الجمرات المضيئة في الطريق (تعود كل يوم)، وثلاث شرارات مع كل مستوى${townLv('shrine')?'، ومن حجر الشرر في القرية':''}.</p></aside></div>`;
 }
 
@@ -74,19 +75,31 @@ function tabPack(){
   ${ps.length?`<div class="skills">${ps.map((p,i)=>{const s=petStats(p),on=P.petActive===i||duoOn()&&P.petActive2===i,tc=trainCost(p),r=(p.rank||0)+1,rc=rankCost(p);
     return `<div class="skill pk${on?' on':''}">${monPicTag(p.type)}<div class="grow"><b>${p.name||ENEMIES[p.type].name}</b> ${p.rank?`<span class="chip up">${PACK_RANK[p.rank]}</span>`:''}
       <div class="meta"><span class="chip">المستوى ${AR(p.lv)}</span><span class="chip">الصحة ${AR(p.hp==null?s.hp:p.hp)} / ${AR(s.hp)}</span><span class="chip">الهجوم ${AR(s.atk)}</span><span class="chip">الدفاع ${AR(s.def)}</span></div>
-      <div class="actions"><button type="button" class="btn${on?'':' ghost'}" data-pk="${i}"${p.trip?' disabled':''}>${p.trip?'في قافلة':on?(P.petActive===i?'معك الآن':'الأخ الثاني'):duoOn()&&activePet2()?'خذه بدل الثاني':'خذه معك'}</button>
+      <div class="actions"><button type="button" class="btn${on?'':' ghost'}" data-pk="${i}"${petBusy(p)?' disabled':''}>${p.trip?'في قافلة':p.post?'يحرس راية':on?(P.petActive===i?'معك الآن':'الأخ الثاني'):duoOn()&&activePet2()?'خذه بدل الثاني':'خذه معك'}</button>
       ${ring?`<button type="button" class="btn" data-train="${i}"${p.lv<cap&&hasRes(tc)?'':' disabled'}>${p.lv>=cap?'بلغ سقف الساحة':`درّبه (${AR(tc.shroom)} فطر)`}</button>`:''}
       ${ring>1&&r<=4?`<button type="button" class="btn" data-rank="${i}"${ring>r&&hasRes(rc)&&P.mon.sparks>=5*r?'':' disabled'}>${ring>r?'رقِّه':'الرتبة التالية بساحة أكبر'}</button>`:''}
-      ${p.name||p.trip?'':`<button type="button" class="btn ghost" data-free="${i}">${packFree===i?'تأكيد: أطلقه':'أطلقه'}</button>`}</div>
+      ${p.name||petBusy(p)?'':`<button type="button" class="btn ghost" data-free="${i}">${packFree===i?'تأكيد: أطلقه':'أطلقه'}</button>`}</div>
       ${ring>r&&r<=4?`<div class="chips">الترقية: ${costChips(rc)}${sparkChip(5*r)}</div>`:''}</div></div>`;}).join('')}</div>`:'<p class="muted">لا أحد معك بعد.</p>'}
   ${ring?'':'<p class="muted" style="margin-top:8px">ابنِ ساحة التدريب في القرية لتقوّي القطيع.</p>'}`;
 }
 let packFree=null;
 
+/* ---------- the war: four banners, who guards each, and how likely it is to stand ---------- */
+let warSel=null;
+function tabWar(){
+  if(F14('four'))return `<h3>الحرب</h3>${note()}<div class="quest done"><h4 style="margin-top:0">السهول تحت راية القرى</h4><p>${P.flags.c14boss?'انتهت الحرب. الرايات الأربع صارت علامات طريق.':'انسحبت قطعان الملكة إلى عرينها. اكسر البوابة في أقصى شرق السهول.'}</p></div>`;
+  const W=warOf(),held=FLAGS14.filter(f=>heldFlag(f.id)),s=held.find(f=>f.id===warSel)||held.find(f=>!guardOf(f.id))||held[0],left=W.next!=null?Math.max(1,Math.ceil((W.next-minuteNow())/60)):0;
+  const pc=k=>AR(Math.round(k*100))+'٪',free=(P.pets||[]).map((p,i)=>[p,i]).filter(([p])=>!petBusy(p)&&p!==activePet()&&p!==activePet2()),al=ALLY14.filter(allyFree);
+  const cards=FLAGS14.map(f=>{const h=heldFlag(f.id),g=h&&guardOf(f.id);return `<button type="button" class="tpick wflag${h?' mine':''}${s===f?' on':''}" data-wf="${f.id}"${h?'':' disabled'}>${g?monPicTag(g.pic):`<i class="wf${h?' mine':''}"></i>`}<b>${f.name}</b><small>${h?g?g.name:'بلا حارس!':'عند الملكة'}</small>${h?`<small>تصمد ${pc(holdK(f.id))}</small>`:''}</button>`;}).join('');
+  const pick=(who,pic,name,sub,dis)=>`<button type="button" class="tpick" data-guard="${s.id}:${who}"${dis?' disabled':''}>${monPicTag(pic)}<b>${name}</b><small>${sub}</small></button>`;
+  return `<h3>الحرب <span class="chip">${AR(held.length)} من ٤</span></h3>${note()}<p class="muted">الملكة تهاجم أضعف راية كل ست ساعات${left?`. هجومها القادم بعد ${hoursN(left)}`:''}. حين تجتمع الرايات الأربع، ولكل واحدة حارس، تنسحب القطعان.</p><div class="tpicks">${cards}</div>
+  ${s?`<h4>من يحرس ${s.name}؟</h4><div class="tpicks">${al.map(a=>pick('ally_'+a.id,a.pic,a.name,'من الحلف')).join('')}${free.map(([p,i])=>pick('pet_'+i,p.type,p.name||ENEMIES[p.type].name,`المستوى ${AR(p.lv)}`)).join('')}${pick('vol','ghgnat','متطوّعو القرية',`١٢ حبّة فطر، ومعك ${AR(P.inv.shroom||0)}`,(P.inv.shroom||0)<12)}</div>`:'<p class="muted">خذ أول راية من سهول الأنياب، جنوب سهل العظام.</p>'}`;
+}
+
 /* ---------- trade: which village, which load, which beast; then what dreams can buy ---------- */
 const TRK={v:null,g:null,p:null};
 function tabTrade(){
-  const d=P.inv.dream||0,V=TRADE_TO.filter(v=>P.flags[v.flag]),lv=townLv('port'),n=caravanLoad(lv),out=caravans(),free=(P.pets||[]).map((p,i)=>[p,i]).filter(([p])=>!p.trip&&p!==activePet()&&p!==activePet2());
+  const d=P.inv.dream||0,V=TRADE_TO.filter(v=>P.flags[v.flag]),lv=townLv('port'),n=caravanLoad(lv),out=caravans(),free=(P.pets||[]).map((p,i)=>[p,i]).filter(([p])=>!petBusy(p)&&p!==activePet()&&p!==activePet2());
   const v=V.find(q=>q.id===TRK.v)||V[V.length-1],g=GOODS.includes(TRK.g)?TRK.g:GOODS.slice().sort((a,b)=>(P.inv[b]>=n?tradePay(v,b,n):0)-(P.inv[a]>=n?tradePay(v,a,n):0))[0],c=free.find(q=>q[1]===TRK.p)||free[0];
   const pick=(k,val,on,html,dis)=>`<button type="button" class="tpick${on?' on':''}" data-tr="${k}:${val}" aria-pressed="${!!on}"${dis?' disabled':''}>${html}</button>`,h=t=>t<60?`${AR(Math.max(1,Math.ceil(t)))} دقيقة`:hoursN(Math.ceil(t/60));
   const trips=out.length?`<div class="list trl">${out.map(p=>`<div class="row">${monPicTag(p.type)}<span class="grow"><span class="val">${p.name||ENEMIES[p.type].name}</span><span class="lbl">إلى ${TRADE_TO.find(q=>q.id===p.trip.v).name} · يعود بعد ${h(p.trip.at-minuteNow())}</span></span><span class="chip up">${dreamsN(p.trip.pay)}</span></div>`).join('')}</div>`:'';
@@ -113,7 +126,7 @@ function tabMbag(){
 }
 function tabJourney(){
   const Q=monQuest(),back=MON_ARC.map(([n,t,got],i)=>{const done=!!P.flags[`c${10+i}boss`],now=!done&&i===(monPart()-10);return `<li class="${done?'done':''}"><i>${done?'✓':''}</i><span class="grow"><b>${done||now?t:'؟؟؟'}</b><br><span class="muted">الفصل ${n}${done||now?` · ${done?'عاد إليك':'تبحث عن'}: ${got}`:''}</span></span></li>`;}).join('');
-  return `<h3>${['الفصل العاشر: الضُّبيب','الفصل الحادي عشر: صوت بلا فم','الفصل الثاني عشر: ظلّ يمشي وحده','الفصل الثالث عشر: سوق الأحلام'][monPart()-10]}</h3><div class="quest${Q.every(q=>q[0])?' done':''}"><ul class="check one">${Q.map(([ok,t])=>`<li class="${ok?'done':''}"><i>${ok?'✓':''}</i><span class="grow"><b>${t}</b></span></li>`).join('')}</ul></div>
+  return `<h3>${['الفصل العاشر: الضُّبيب','الفصل الحادي عشر: صوت بلا فم','الفصل الثاني عشر: ظلّ يمشي وحده','الفصل الثالث عشر: سوق الأحلام','الفصل الرابع عشر: حرب القطعان'][monPart()-10]}</h3><div class="quest${Q.every(q=>q[0])?' done':''}"><ul class="check one">${Q.map(([ok,t])=>`<li class="${ok?'done':''}"><i>${ok?'✓':''}</i><span class="grow"><b>${t}</b></span></li>`).join('')}</ul></div>
   <h3>الطريق إلى وجهك</h3><p class="muted">عشرة فصول، وفي كل فصل يعود إليك شيء مما فقدته.</p><ul class="check">${back}</ul>`;
 }
 function tabWild(){
@@ -123,7 +136,7 @@ function tabWild(){
     const weak=d.weak&&lore[d.weak]?`<span class="chip up">ضعيف أمام ${EL_NAMES[d.weak]}</span>`:'',res=d.resist&&lore[d.resist]?`<span class="chip down">يقاوم ${EL_NAMES[d.resist]}</span>`:'';
     return `<div class="skill">${monPicTag(k)}<div class="grow"><b>${d.name}</b>${d.boss?' <span class="chip">زعيم</span>':''}<div class="meta"><span class="chip">المستوى ${AR(d.lv)}</span><span class="chip">الصحة ${AR(d.hp)}</span><span class="chip">الشرر ${AR(d.sparks)}</span>${n?`<span class="chip">هزمته ${AR(n)}</span>`:''}${pc[k]?`<span class="chip up">صالحته ${AR(pc[k])}</span>`:''}${Object.keys((P.mon.moods||{})[k]||{}).map(m=>`<span class="chip mood">إن كان ${MON_MOODS[m][0]}ًا: ${MON_MOODS[m][1]}</span>`).join('')}</div><div class="meta">${weak}${res}${d.drop?`<span class="chip">يترك ${ITEMS[d.drop[0]].name}</span>`:''}</div></div></div>`;}).join('')}</div>`;
 }
-const MON_TAB_FN={form:tabForm,tree:tabTree,town:tabTown,pack:tabPack,trade:tabTrade,mbag:tabMbag,journey:tabJourney,wild:tabWild,settings:()=>tabSettings()+monSettings()};
+const MON_TAB_FN={form:tabForm,tree:tabTree,town:tabTown,pack:tabPack,trade:tabTrade,war:tabWar,mbag:tabMbag,journey:tabJourney,wild:tabWild,settings:()=>tabSettings()+monSettings()};
 
 /* ---------- the head of the menu ---------- */
 function monHead(){
@@ -149,6 +162,8 @@ menuEl.addEventListener('click',e=>{
   if(d.train!=null)return ok(trainPack(+d.train),'confirm');
   if(d.rank!=null)return ok(rankPack(+d.rank),'levelUp');
   if(d.free!=null){const i=+d.free;if(packFree!==i){packFree=i;return ok(true,'tap');}packFreeAt(i);packFree=null;return ok(true,'unequip','عاد إلى الغبش حرًّا.');}
+  if(d.guard){const [id,...w]=d.guard.split(':');return ok(setGuard(id,w.join(':')),'shield','الحارس في مكانه.');}
+  if(d.wf){warSel=d.wf;return ok(true,'tap');}
   if(d.tr){const [k,val]=d.tr.split(':');TRK[k]=k==='p'?+val:val;return ok(true,'tap');}
   if(d.send){const [a,q,i]=d.send.split(':'),v=sendCaravan(a,q,+i);TRK.p=null;return ok(v,'confirm','انطلقت القافلة في الضباب. ستعود وحدها.');}
   if(d.dream)return ok(buyDream(d.dream),'coin','طازج، ما زال فيه نصف حلم.');

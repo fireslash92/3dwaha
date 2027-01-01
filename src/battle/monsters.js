@@ -127,7 +127,7 @@ async function genBossAction(e){
   const pw=e.atkK||1;e.actT=time;
   const big=d.moves.big,every=d.moves.every||3;
   if(big&&e.turn%every===0){
-    SFX.play(big.sfx||'eMagic');fx(big.fx||'frost',0,0);shake(7,.5);await say(big.say||`${e.name} يستخدم ${big.name}!`,1000);
+    SFX.play(big.sfx||'eMagic');roarFear(e);fx(big.fx||'frost',0,0);shake(7,.5);await say(big.say||`${e.name} يستخدم ${big.name}!`,1000);
     for(const id of ms){let dmg=rollDmg((d.mag*big.k-mStat(id,'wis')*.45)*pw);if(B.m[id].guard)dmg=Math.ceil(dmg/2);hurt(id,dmg);if(big.status&&alive(id)&&Math.random()<.5){B.st[id][big.status]=big.status==='sleep'?2:4;const p=mPos(id);popup(p.x,p.y-100,big.status==='sleep'?'نعاس':'سمّ',big.status==='sleep'?'#c9b8ff':'#b5e07b');}}
     for(const id of ms)await fallenCheck(id);return;
   }

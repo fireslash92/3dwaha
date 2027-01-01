@@ -29,7 +29,7 @@ async function petAction(id){
   const e=es.slice().sort((a,b)=>a.hp/a.max-b.hp/b.max)[0],d=pt.d,special=Math.random()<d.move[1],mag=d.ai==='magic'||d.ai==='sleep';
   pt.actT=time;SFX.play(mag?'eMagic':'swing');await wait(260);
   let dmg=mag?rollDmg((pt.s.mag*1.5-eDef(e)*.3)*(special?1.3:1)):rollDmg((pt.s.atk*1.9-eDef(e))*(special?d.move[2]:1));
-  if(e.veil>0)dmg=Math.ceil(dmg/2);if(hasNode('p1'))dmg=Math.round(dmg*1.2);
+  if(e.veil>0)dmg=Math.ceil(dmg/2);if(hasNode('p1'))dmg=Math.round(dmg*1.2);dmg=Math.round(dmg*packK());
   if(id==='pet2')dmg=Math.round(dmg*(.75+.07*townLv('tower')));
   const tandem=B.pet2&&B.tandem&&B.tandem.e===e&&B.tandem.r===B.round&&B.tandem.id!==id;if(tandem){dmg=Math.round(dmg*(hasNode('p5')?1.6:1.25));popup(e.x,eTop(e)-22,'معًا!','#8fe0d0');}B.tandem={e,r:B.round,id};
   SFX.play('hit');e.hp-=dmg;e.hitT=time;fx(mag?'orb':'slash',e.x,eMid(e),mag?{tx:e.x,ty:eMid(e)}:{});popup(e.x,eTop(e),AR(dmg),'#ffe1a8');

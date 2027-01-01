@@ -199,7 +199,7 @@ canvas.addEventListener('pointerdown',e=>{
 function rollDmg(base){return Math.max(1,Math.round(base*(.9+Math.random()*.2)));}
 async function runRound(){
   if(!B||B.busy)return;
-  B.busy=true;showCmds('main');B.round++;
+  B.busy=true;showCmds('main');B.round++;fearRound();
   const cm=B.cmds;
   members().forEach(id=>{B.m[id].guard=!!cm[id]&&(cm[id].kind==='defend'||cm[id].kind==='talk');});   // he talks from behind his paws
   const order=[];
@@ -229,7 +229,7 @@ async function strike(id,e,mult,label,critBonus=0){
   const who=label||`${NAMES[id]} ${id==='hero'?'يهاجم':'تهاجم'}`;
   if(Math.random()>hitChance){SFX.play('miss');popup(e.x,eTop(e),'خطأ','#e9dcc5');await say(`${who}… لكن الضربة أخطأت ${e.name}.`,700);return;}
   const crit=Math.random()<.05+mStat(id,'luk')*.006+critBonus+(id==='hero'&&hasNode('f4')?.12:0)+(id==='hero'&&hasNode('f6')&&!B.first6&&(B.first6=1)?1:0);
-  const dmg=rollDmg((mStat(id,'atk')*2-eDef(e))*mult*HIT_K[tq]*(crit?1.6:1)*(e.veil>0?.5:1)*elemMult(e,'phys'));
+  const dmg=rollDmg((mStat(id,'atk')*2-eDef(e))*mult*braveK(id)*HIT_K[tq]*(crit?1.6:1)*(e.veil>0?.5:1)*elemMult(e,'phys'));
   e.hp-=dmg;e.hitT=time;SFX.play(crit?'crit':'hit');fx('slash',e.x,eMid(e),{big:crit});popup(e.x,eTop(e),AR(dmg),crit?'#ffd36b':'#ffffff');
   if(crit){shake(7,.32);buzz(35);await hitStop(95);}else{shake(2.5,.14);await hitStop(55);}
   if(id==='hero')P.gauge=Math.min(100,(P.gauge||0)+6);
@@ -267,7 +267,7 @@ async function useItem(user,id){
 }
 async function memberAction(id,cmd){
   if(cmd.kind==='item')return useItem(id,cmd.id);
-  if(cmd.kind==='defend'){SFX.play('shield');const p=mPos(id);fx('guard',p.x,p.y-24);setMP(id,mMP(id)+2);if(id==='hero')P.gauge=Math.min(100,(P.gauge||0)+5);await say(`${NAMES[id]} ${id==='hero'?'يتخذ':'تتخذ'} وضع الدفاع.`,700);return;}
+  if(cmd.kind==='defend'){if(id==='hero')fearCalm();SFX.play('shield');const p=mPos(id);fx('guard',p.x,p.y-24);setMP(id,mMP(id)+2);if(id==='hero')P.gauge=Math.min(100,(P.gauge||0)+5);await say(`${NAMES[id]} ${id==='hero'?'يتخذ':'تتخذ'} وضع الدفاع.`,700);return;}
   if(id==='aisha')return allyAction(cmd);
   return heroAction(cmd);
 }

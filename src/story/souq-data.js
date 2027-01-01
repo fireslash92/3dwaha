@@ -69,7 +69,7 @@ const tradePay=(v,g,n)=>Math.max(1,Math.round(n*GOOD_W[g]*(v.love.includes(g)?1.
 const tripHours=v=>v.hours*(hasNode('w6')?.67:1),tripRisk=(v,p)=>Math.max(.02,v.risk-(p.lv-10)*.012);
 function sendCaravan(vid,g,i){
   const v=TRADE_TO.find(q=>q.id===vid),p=P.pets&&P.pets[i],n=caravanLoad(townLv('port'));
-  if(!v||!p||p.trip||p===activePet()||p===activePet2()||!townLv('port')||!P.flags[v.flag]||caravans().length>=caravanMax()||(P.inv[g]||0)<n)return false;
+  if(!v||!p||petBusy(p)||p===activePet()||p===activePet2()||!townLv('port')||!P.flags[v.flag]||caravans().length>=caravanMax()||(P.inv[g]||0)<n)return false;
   P.inv[g]-=n;p.trip={v:vid,g,n,pay:tradePay(v,g,n),at:minuteNow()+tripHours(v)*60,bad:Math.random()<tripRisk(v,p)?1:0};if(!P.flags.m13_sent)P.flags.m13_sent=1;saveGame();return true;
 }
 function caravanTick(){

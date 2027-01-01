@@ -14,12 +14,12 @@ function lineup(){
  show(L('تشكيلة الفريق','Rotation'),()=>'<small>'+L('سالم أساسي دائمًا. أول زميل يلعب الثنائي، وأول اثنين يلعبان الثلاثي وأول أربعة يلعبون الخماسي.','Salem always starts. The first teammate plays 2v2, the first two play 3v3, first four play 5v5.')+'</small>'+
  (ids.length?ids.map((id,j)=>{
  const r=g.career[id],lv=rank(r)
- return '<div class="athlete"><canvas id="kit'+id+'" width="144" height="180"></canvas><div><small>'+L(['الخيار الأول','الخيار الثاني','الثالث','الرابع','احتياط'][j],['First pick','Second pick','Third pick','Fourth pick','Bench'][j])+'</small><b>'+T(specialties[id])+'</b><small>'+L('مستوى ','Level ')+lv+'/4 · '+(lv===4?'★':r.xp%3+'/3 XP')+'</small><div class="ticks"><i style="width:'+Math.min(100,r.xp/12*100)+'%"></i></div><small>'+r.games+L(' مباراة · ',' games · ')+r.points+L(' نقطة',' pts')+' · '+playTime(r.seconds||0)+'</small></div>'+ (j?B(L('قدّم ↑','Up ↑'),()=>{[ids[j-1],ids[j]]=[ids[j],ids[j-1]];g.order=ids;save();lineup()}):'<b>01</b>')+'</div>'
+ return '<div class="athlete"><canvas id="kit'+id+'" width="144" height="180"></canvas><div><small>'+L(['الخيار الأول','الخيار الثاني','الثالث','الرابع','احتياط'][j],['First pick','Second pick','Third pick','Fourth pick','Bench'][j])+'</small><b>'+T(specialties[id])+'</b>'+ratingBars(id)+'<small>'+L('مستوى ','Level ')+lv+'/4 · '+(lv===4?'★':r.xp%3+'/3 XP')+'</small><div class="ticks"><i style="width:'+Math.min(100,r.xp/12*100)+'%"></i></div><small>'+r.games+L(' مباراة · ',' games · ')+r.points+L(' نقطة',' pts')+' · '+playTime(r.seconds||0)+'</small></div>'+ (j?B(L('قدّم ↑','Up ↑'),()=>{[ids[j-1],ids[j]]=[ids[j],ids[j-1]];g.order=ids;save();lineup()}):'<b>01</b>')+'</div>'
  }).join('')+'<small>'+L('كل مشاركة تمنح نقطة خبرة، وإنجاز هدف اللاعب يمنحه نقطة إضافية.','Earn 1 XP per appearance and 1 more for the personal goal.')+'</small>'+ids.map(id=>'<small>'+athleteName(id)+' · '+T(milestones[id])+'  +1 XP</small>').join(''):'<p>'+L('واجه مازن في الحارة لينضم إليك.','Play Mazen to recruit your first teammate.')+'</p>')+
  menu(B(L('العودة للهاتف','Back to phone'),phone,'primary')),phone)
  for(const id of ids){
  const c=el('kit'+id).getContext('2d')
- c.translate(72,164);c.scale(1.65,1.65)
+ c.translate(72,168);c.scale(1.4,1.4)
  drawPerson(c,{x:0,y:0,z:0,id,face:1.1,action:'idle',color:g.color,number:({18:6,19:21,1:11,4:8,5:23})[id],speed:0,phase:0,hand:1},0)
  }
 }
@@ -55,7 +55,7 @@ function benchPanel(back=resume,chosen=null){
  const refresh=()=>benchPanel(back,out.id)
  function row(p){
   const pct=Math.round(100*p.energy),hue=pct<35?'#ff8759':pct<60?'#ffca71':'#6de3ca'
-  const action=!m.bench.length||!p.id?'':p.slot<0?B(L('إدخال','Bring on'),()=>{m.requestSub(out.id,p.id);refresh()},'primary'):B(p===out?L('✓ خروج','✓ Off'):L('اختر','Select'),()=>benchPanel(back,p.id),p===out?'chosen':'')
+  const action=!m.bench.length||p.slot===0?'':p.slot<0?B(L('إدخال','Bring on'),()=>{m.requestSub(out.id,p.id);refresh()},'primary'):B(p===out?L('✓ خروج','✓ Off'):L('اختر','Select'),()=>benchPanel(back,p.id),p===out?'chosen':'')
   return '<div class="playerLine"><div><bdi>'+label(p)+'</bdi><small>'+playTime(p.seconds)+' · '+p.points+L(' نقطة',' pts')+'</small></div><div><span style="color:'+hue+'">'+pct+'%</span><div class="ticks"><i style="width:'+pct+'%;background:'+hue+'"></i></div></div>'+action+'</div>'
  }
  show(L('إدارة الفريق','Manage team'),()=>{

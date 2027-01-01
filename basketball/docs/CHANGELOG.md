@@ -1,3 +1,11 @@
+# 0.28 • Learn it, pick your five, earn the win
+
+- Learn the moves: nine hands-on lessons on the real court, with live hints, touch highlights and a skip button.
+- Pick your team for quick matches. Six players with their own ratings and a signature move each; the first one is yours to control. Story fixtures keep their rotation.
+- Difficulty rebuilt from measurements. Levels now rise in order in every match size, and a beginner can win on Casual.
+- Passing: each defender gets one try at a pass, so open passes arrive and lazy ones are still punished.
+- `tests/balance.cjs` plays three simulated people against every level. New suites: traits28 and coach28.
+
 # 0.27 • Moves that connect
 
 - Finishes keep the run-up: layups, floaters, euro steps and four dunk styles travel to the rim instead of starting from a standstill.

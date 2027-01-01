@@ -53,7 +53,8 @@ function overlay(){
  else if(mode==='explore'){
  txt='<button class="tag" onclick="track()"><small>'+destination()+'  ·  '+g.hour+':00  /  '+T(chapters[quest()[0]])+'  ·  '+g.culture+'%</small>'+T(quest()[2])+'</button><div class="tools">'+button('KeyB',L('الحارة','City'))+button('KeyP',L('هاتف','Phone')+(offers().length?' •':''))+button('KeyM',L('خريطة','Map'))+button('Escape','Ⅱ')+'</div><div class="hint">'+(near?(near.kind?near.label:L('تحدّث مع ','Talk to ')+T(names[near.id]))+'  [ E ]':L('تحرّك WASD  •  اضغط الهدف لتتبّعه  •  تفاعل E','Move WASD • Click objective to follow • E to interact'))+'</div>'
  }else if(mode==='play'){
- if(m.arc||m.duel)txt=(m.duel?duelHUD(m):arcHUD(m))+'<div class="tools">'+button('Escape','Ⅱ')+'</div>'
+ if(m.coach)txt=coachHUD(m)+skillTag(m)+'<div class="tools">'+'<button onclick="coachSkip()">'+L('تخطَّ الدرس','Skip lesson')+'</button>'+button('Escape','Ⅱ')+'</div>'
+ else if(m.arc||m.duel)txt=(m.duel?duelHUD(m):arcHUD(m))+'<div class="tools">'+button('Escape','Ⅱ')+'</div>'
  else txt=sportBoard(m)+skillTag(m)+'<div class="tools">'+(m.bench.length?button('KeyB',m.pending?'⇄ ✓':m.recommend()?'⇄ !':'⇄'):'')+button('Escape','Ⅱ')+'</div><div class="hint">'+(m.team?L('دفاع F  •  تبديل E  •  صدّ Space','F Guard • E Switch • Space Block'):L('هاجم يمينًا ↘  •  اضغط Space وأفلت عند الأخضر  •  تمرير E','Attack right ↘ • Hold Space, release on green • E Pass'))+'</div>'
  }
  if(lastHUD!==txt){hud.innerHTML=txt;lastHUD=txt}
@@ -63,8 +64,9 @@ function overlay(){
  let tile=(k,s)=>'<button data-key="'+k+'" class="'+(k==='Space'||k==='KeyE'?'primary':'')+'">'+s+'</button>'
  touch.innerHTML='<div class=pad>'+(m?tile('KeyJ',L('تراجع','Back')):'<i></i>')+tile('KeyW','▲')+tile('ShiftLeft','»')+tile('KeyA','◂')+tile('KeyS','▼')+tile('KeyD','▸')+(m?tile('KeyL',L('انطلق','Burst')):'')+'</div><div class=acts>'+(m?tile('KeyC',L('تمهّل','Hesi'))+tile('KeyV',L('منطقة','Zone'))+tile('KeyZ',L('أرضية','Bounce'))+tile('KeyX',L('علوية','Lob'))+tile('KeyR','↻')+tile('KeyQ','⇄')+tile('Tab','T')+tile('KeyF',L('دفاع','F'))+tile('KeyE',L('مرّر','E'))+tile('Space',L('سدّد','Shot')):'<i></i>'+tile('KeyQ','⇄')+tile('KeyE',L('تفاعل','Talk')))+'</div>'
  if(m?.arc||m?.duel)touch.innerHTML='<div class="acts">'+tile('Space',L('سدّد','Shoot'))+'</div>'
- bindTouchButtons()
+  bindTouchButtons();lastHUD=''
  }
+ if(opt.touch&&touch.innerHTML)coachKeys(m)
 }
 function bindTouchButtons(){
  const held=new Map(),arrows=['KeyW','KeyA','KeyS','KeyD']
@@ -119,7 +121,7 @@ function update(dt){
  }else if(mode==='play'){
  let m=match
  if(m.arc||m.duel){if(m.duel)duelStep(m,dt,K);else arcStep(m,dt,K);if(mode==='play'){sportStep(m,dt);if(++record%4===0)filmMatch(m)}return}
- m.step(dt,K);sportStep(m,dt);if(commandPulse){keys.KeyG=false;commandPulse=false}
+ if(m.coach)coachStep(m,dt,K);else m.step(dt,K);sportStep(m,dt);if(commandPulse){keys.KeyG=false;commandPulse=false}
  if(++record%4===0)filmMatch(m)
  if(m.clinic&&m.clinic.id<3&&clinicCount(m)>=clinicGoal(m)&&(!m.delay||m.delay<.14)){result();return}
  if(m.done||activeEvent===0&&(m.stats[0].made>=3||m.stats[0].shots>=10&&m.owner)||storyGame&&!m.n&&m.stats[0].made&&m.delay<.35)result()

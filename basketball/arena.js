@@ -46,10 +46,9 @@ function sportBoard(m){
  let def=m.zone?L('منطقة','Zone'):L('رجل لرجل','Man')
  return '<div class="broadcast"><div class="strip" dir="ltr"><span class="squad">'+(m.n?team:L('ناجحة','Made'))+'</span><strong>'+(m.n?m.score[0]:m.stats[0].made)+'</strong><div class="timer">'+score+'</div><strong>'+(m.n?m.score[1]:m.stats[0].shots)+'</strong><span class="away">'+(m.n?(m.club?clubName(m.club):m.tryout?athleteName(m.tryout):L('المنافس','AWAY')):L('محاولات','Attempts'))+'</span>'+(m.n?'<em>'+Math.ceil(m.clock)+'</em>':'')+'</div><div class="ticker">'+(m.nightRun?nightStatus(m):m.youth?youthTicker(m):m.clinic?clinicStatus(m):m.tale?taleStatus(m):m.n?(m.team?'◀ ':'')+def+'　/　'+atk+(m.team?'':' ▶'):L('أفضل سلسلة ','Best streak ')+bestRun)+'</div></div>'+(info?'<div class="feedback">'+info+'</div>':'')
 }
-const skillNames=['عين الصقر|Hawk eye','البرق|Lightning','القناص|Sharpshooter','ثبات|Balance','المراوغ|Handles','الجدار|Wall']
 function skillTag(m){
  let p=m.user
- return '<button class="ace" onclick="keys.KeyG=true;commandPulse=true">'+T(skillNames[p.id]||skillNames[3])+'　'+(p.power>0?'◆':p.rest>0?Math.ceil(p.rest):'G')+'</button>'
+ return '<button class="ace" onclick="keys.KeyG=true;commandPulse=true">'+T(SIGNATURE[p.id]||SIGNATURE[3])+'　'+(p.power>0?'◆':p.rest>0?Math.ceil(p.rest):'G')+'</button>'
 }
 let commandPulse=false
 function boxScore(m,back){

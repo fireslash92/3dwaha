@@ -94,6 +94,7 @@ function paint(dt){
  if(!room&&!page.startsWith('talk'))floorLight(c,people,g.hour,g.weather,!!(venue&&m))
  cutMarker(c,m)
  if(zone==="court"&&!venue&&!page.startsWith("talk"))relayCourt(c,m,g)
+ if(m?.coach&&!replay)coachFloor(c,m)
  if(m?.duel&&!replay)duelFloor(c,m)
  if(m?.arc&&!replay)arcFloor(c,m)
  paintFX(c,m)

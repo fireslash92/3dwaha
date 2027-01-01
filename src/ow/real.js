@@ -11,7 +11,7 @@ OW.real={
     await Promise.all(Object.keys(REAL_TEX).map(k=>new Promise(ok=>{const t=new BABYLON.Texture(REAL_TEX[k],S,false,true,BABYLON.Texture.TRILINEAR_SAMPLINGMODE,ok,()=>{console.warn('real texture unavailable',k);ok();});t.anisotropicFilteringLevel=k==='sky'?1:GL.coarse?4:8;
       t.wrapU=BABYLON.Texture.WRAP_ADDRESSMODE;t.wrapV=k==='sky'?BABYLON.Texture.CLAMP_ADDRESSMODE:BABYLON.Texture.WRAP_ADDRESSMODE;REAL.tex[k]=t;})));
     const raw=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);};
-    for(const k in REAL_MODELS){const m=REAL_MODELS[k],q=m.s/32767*REAL.M;REAL.pr[k]={p:Array.from(raw(m.p,Int16Array),v=>v*q),n:Array.from(raw(m.n,Int8Array),v=>v/127),uv:Array.from(raw(m.u,Uint16Array),v=>v/65535),i:Array.from(raw(m.i,Uint16Array))};}
+    for(const k in REAL_MODELS){const m=REAL_MODELS[k],q=m.s/32767*REAL.M;REAL.pr[k]={p:Array.from(raw(m.p,Int16Array),v=>v*q),n:Array.from(raw(m.n,Int8Array),v=>v/127),uv:Array.from(raw(m.u,Uint16Array),v=>v/65535),i:Array.from(raw(m.i,Uint16Array))};if(m.l)REAL.pr[k].lite=Object.assign({},REAL.pr[k],{i:Array.from(raw(m.l,Uint16Array))});}
     this.sky();this.build();
     // his pictures are read as painted (sRGB), as this game's lights expect; every model of this version is asked for after this
     const ob=BABYLON.SceneLoader.OnPluginActivatedObservable;if(ob)ob.add(l=>{if('useSRGBBuffers' in l)l.useSRGBBuffers=false;});
@@ -179,18 +179,33 @@ void main(){vec3 d=normalize(vDir);float el=asin(clamp(d.y,-1.0,1.0))/3.14159265
   far(k,v){return k==='palmR'?[palmReal(v,true),0,this.plantMat()]:k==='acaciaR'?[samrReal(v,true),0,this.plantMat()]:k==='oakR'?[sidrReal(v,true),0,this.plantMat()]:k==='pineR'?[juniperReal(v,true),0,this.pineMat()]:null;},
   spring(S,base){const L=[];for(let i=0;i<30;i++){const a=i/30*TAU,j=h2(i,3);L.push([i%3,{x:S.x+Math.cos(a)*(S.rx+6+j*8),y:S.y+Math.sin(a)*(S.ry+6+j*8),h:base-4,s:.55+h2(i,9)*.65,a:i*1.7}]);}
     for(const k of [0,1,2]){const n=['b1','b2','b3'][k];OW.real.defs({});const ms=this.stamp(REAL.pr[n],L.filter(l=>l[0]===k).map(l=>l[1]),{mat:this.scan(n)});for(const m of ms)SCN.cast.push({m,x:S.x,y:S.y});}},
-  water(){
-    if(REAL.mats.water)return REAL.mats.water;const tx=rippleTex(1),m=new BABYLON.StandardMaterial('realwater',GL.scene);m.bumpTexture=tx;tx.level=.35;m.diffuseColor=new BABYLON.Color3(.16,.22,.17);m.specularColor=new BABYLON.Color3(.9,.82,.66);m.specularPower=220;m.alpha=.7;m.backFaceCulling=false;m.maxSimultaneousLights=2;LOOK.water.push({m,tx,sp:.010});
-    // clear when you look down into it, a mirror of the sky when you look along it
+  /* water: clear looking down into it, a mirror of the photographed sky looking along it. It runs the way `flow` says (x, z in units a second); a fountain's spreads in rings from `ring` */
+  water(name='pool',flow=[3,2],ring=null){
+    const id='water'+name;if(REAL.mats[id])return REAL.mats[id];const m=new BABYLON.StandardMaterial(id,GL.scene),tx=rippleTex(1),sky=REAL.tex.sky,n=k=>k.toFixed(3),d=GL.sun.direction.scale(-1).normalize();
+    m.diffuseColor=new BABYLON.Color3(.20,.27,.22);m.specularColor=BABYLON.Color3.Black();m.alpha=.7;m.backFaceCulling=false;m.maxSimultaneousLights=2;
+    const turn=.6-Math.atan2(d.z,d.x)/TAU;
     class RealWater extends BABYLON.MaterialPluginBase{
-      constructor(q){super(q,'RealWater',190,{RWATER:false});this._enable(true);}prepareDefines(d){d.RWATER=true;}getClassName(){return 'RealWater';}
-      getCustomCode(type){return type!=='fragment'?null:{CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR:`#ifdef RWATER
-{float fr=pow(1.0-abs(dot(normalize(vEyePosition.xyz-vPositionW),normalize(mix(vec3(0.0,1.0,0.0),normalW,0.5)))),3.0);color.rgb=mix(color.rgb,vec3(0.66,0.74,0.78),fr*0.75);color.a=mix(0.58,0.96,fr);}
+      constructor(q){super(q,'RealWater',190,{RWATER:false});this._enable(true);}prepareDefines(q){q.RWATER=true;}getClassName(){return 'RealWater'+name;}
+      getSamplers(s){s.push('rwN','rwSky');}getActiveTextures(a){a.push(tx,sky);}
+      getUniforms(){return {ubo:[{name:'rwT',size:1,type:'float'}],fragment:'#ifdef RWATER\nuniform float rwT;\n#endif\n'};}
+      bindForSubMesh(u){u.updateFloat('rwT',time%600);u.setTexture('rwN',tx);u.setTexture('rwSky',sky);}
+      getCustomCode(type){return type!=='fragment'?null:{CUSTOM_FRAGMENT_DEFINITIONS:'#ifdef RWATER\nuniform sampler2D rwN;uniform sampler2D rwSky;\n#endif\n',CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR:`#ifdef RWATER
+{vec3 V=normalize(vEyePosition.xyz-vPositionW);vec2 p=vPositionW.xz,f=vec2(${n(flow[0])},${n(flow[1])})*rwT;float far=length(vEyePosition.xyz-vPositionW);
+ vec2 w=(texture2D(rwN,(p-f)*0.021).xy-0.5)+(texture2D(rwN,mat2(0.8,0.6,-0.6,0.8)*(p-f*0.62)*0.043+0.37).xy-0.5)*0.7;
+ ${ring?`vec2 rc=p-vec2(${n(ring[0])},${n(-ring[1])});float rd=length(rc);w+=rc/max(rd,1.0)*sin(rd*0.62-rwT*5.2)*0.30*exp(-rd*0.022);`:''}
+ w*=1.0-smoothstep(300.0,1400.0,far)*0.8;vec3 N=normalize(vec3(w.x*0.42,1.0,w.y*0.42)),R=reflect(-V,N);R.y=abs(R.y);
+ float fr=0.04+0.96*pow(1.0-max(dot(N,V),0.0),4.0);vec2 uv=vec2(fract(atan(R.z,R.x)/6.2831853+${n(turn)}),clamp(1.0-(0.5-asin(clamp(R.y,0.0,1.0))/3.14159265)/0.516667,0.0,1.0));
+ vec3 s=texture2D(rwSky,uv,-4.0).rgb;s=mix(vec3(0.50,0.47,0.40),s*s*1.1+0.08,smoothstep(0.06,0.30,R.y));
+ // light caught by the ripples on the bed, and the sun itself
+ float bed=pow(clamp(0.5+dot(w,vec2(1.1,0.8)),0.0,1.0),3.0);color.rgb=mix(color.rgb*(0.72+bed*1.3),s,clamp(fr*1.15,0.0,0.92));
+ float sp=pow(max(dot(R,vec3(${n(d.x)},${n(d.y)},${n(d.z)})),0.0),260.0);color.rgb+=vec3(1.0,0.92,0.76)*sp*0.9;color.a=clamp(mix(0.52,0.97,fr*1.2)+sp,0.0,1.0);}
 #endif
 `};}
     }
-    try{new RealWater(m);}catch(err){console.warn('real water off',err);}return REAL.mats.water=m;
+    try{new RealWater(m);}catch(err){console.warn('real water off',err);}return REAL.mats[id]=m;
   },
+  // the small map in the colours of this land, not of the painting
+  map(cv){const g=cv.getContext('2d'),im=g.getImageData(0,0,cv.width,cv.height),d=im.data;for(let i=0;i<d.length;i+=4){const l=d[i]*.3+d[i+1]*.59+d[i+2]*.11,gr=clamp((d[i+1]-d[i])/40,0,1),k=.5+.2*gr;d[i]=(l+(d[i]-l)*(1-k))*(.96-.06*gr)+4;d[i+1]=(l+(d[i+1]-l)*(1-k))*(.90-.05*gr)+2;d[i+2]=(l+(d[i+2]-l)*(1-k))*(.80-.14*gr);}g.putImageData(im,0,0);},
   /* the scanned cliff set into the canyon walls, so that they break into real ledges and corners */
   cliffs(){
     const R=mulberry(808),near=[],W=OW.wadi,pr=REAL.pr.cliff;
@@ -198,7 +213,8 @@ void main(){vec3 d=normalize(vDir);float el=asin(clamp(d.y,-1.0,1.0))/3.14159265
       const f=heightAt(x,c);let o=80;while(o<420&&heightAt(x,c+sd*o)<f+70)o+=8;if(o>=420)continue;const y=c+sd*o;if(Math.hypot(x-OW.spring.x,(y-OW.spring.y)*1.2)<150)continue;
       const e=(nearLine(W,x+60,420).y-nearLine(W,x-60,420).y)/120,s=.52+R()*.2;near.push({x,y:y+sd*30,h:heightAt(x,y)-88-R()*18,s,sy:1.05+R()*.35,a:(sd<0?0:Math.PI)+Math.atan(e)*.9+(R()-.5)*.35});
       const hw=s*300,n=5;for(let i=0;i<n;i++){const k=(i/(n-1)-.5)*1.5*hw*.5;addSolid({x:x+k,y:y+sd*34+e*k,r:52,top:170,base:f});}}
-    for(let i=0;i<near.length;i+=4){const L=near.slice(i,i+4),ms=this.stamp(pr,L,{mat:this.scan('cliff')}),x=L.reduce((a,l)=>a+l.x,0)/L.length,y=L.reduce((a,l)=>a+l.y,0)/L.length;for(const m of ms)SCN.cast.push({m,x,y});}
+    // each in full when he is near it, a fifth of the faces from further off
+    for(const l of near){const full=this.stamp(pr,[l],{mat:this.scan('cliff')})[0],lite=this.stamp(pr.lite||pr,[l],{mat:this.scan('cliff')})[0];SCN.lod.push({x:l.x,y:l.y,full,lite});for(const m of [full,lite])SCN.cast.push({m,x:l.x,y:l.y});}
     REAL.cliffN=near;
   }
 };

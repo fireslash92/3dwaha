@@ -7,7 +7,7 @@
   if(w<4&&h<4||d<=1.7)return;const z=cz+d/2,c=hex3(col).map(v=>v*.86),k=this.p.length/3;
   [[cx+w/2,y0+h],[cx-w/2,y0+h],[cx-w/2,y0],[cx+w/2,y0]].forEach(q=>{this.p.push(q[0],q[1],z);this.n.push(0,0,1);this.c.push(...c,1);});this.i.push(k,k+1,k+2,k,k+2,k+3);};}
 
-const SCN={cells:[],cast:[],spin:[]};
+const SCN={cells:[],cast:[],spin:[],lod:[]};
 /* many copies of one plant or rock in a cell of the land: two draw calls whatever their number */
 function stampMesh(pr,list,o={}){if(pr.uv&&!pr.leaf)return OW.real.stamp(pr,list,o);
   const out=[],top=pr.leaf?plantTop(pr):60,t=o.tint||[1,1,1],sw=o.sway||0,M=new Float32Array(list.length*16),q=new BABYLON.Quaternion(),mt=new BABYLON.Matrix();
@@ -63,7 +63,7 @@ function plantLand(){
     const fo=smooth(-240,-500,c.y),gr=[mix(.62,.45,fo),mix(.75,.58,fo),mix(.34,.28,fo)];
     for(const k in c.by){const [pr,sw,mat]=def[k](v),L=c.by[k],small=/grass|flower|wheat/.test(k);
       const ms=stampMesh(pr,L,{sway:sw,foot:small,recv:small||/rock/.test(k),tint:k==='flower'?FL[v%4]:k==='wheat'?[.92,.78,.48]:small&&!k.endsWith('R')?gr:null,mat});
-      (small?c.small:c.near).push(...ms);if(/pine|oak|palm|acacia/.test(k)){const f=OW.real&&OW.real.far(k,v);c.far.push(...(f?stampMesh(f[0],L,{mat:f[2]}):stampMesh(farProto(k),L)));}else if(/rock/.test(k))c.far.push(...stampMesh(pr,L,{mat}));}
+      (small?c.small:c.near).push(...ms);if(/pine|oak|palm|acacia/.test(k)){const f=OW.real&&OW.real.far(k,v);c.far.push(...(f?stampMesh(f[0],L,{mat:f[2]}):stampMesh(farProto(k),L)));}else if(/rock/.test(k))c.far.push(...stampMesh(pr.lite||pr,L,{mat}));}
     for(const m of c.near)m.__cast=1;SCN.cells.push(c);delete c.by;}
 }
 /* a building made at the origin and set down on the land */
@@ -98,7 +98,7 @@ function buildVillage(){
   const list=[];OW.fountain=buildFountain(MAP.fountain,list);for(const m of list)if(m.name==='fstone'){SCN.cast.push({m,x:576,y:436});}
   // the plaza is walked round from every side now: the basin a true circle
   OW.fountain.root.scaling.z=1;addSolid({x:MAP.fountain.x,y:MAP.fountain.y,r:68,top:16,stand:true});addSolid({x:MAP.fountain.x,y:MAP.fountain.y,r:17,top:62});
-  const w=MB().CreateGround('falaj',{width:F.w-3,height:F.h},GL.scene);w.position.set(F.x+F.w/2,4.4,-(F.y+F.h/2));w.material=OW.real?OW.real.water():waterMat('#4f9fb8',.8,.6);if(OW.real)OW.fountain.water.material=OW.fountain.bowl.material=OW.real.water();w.freezeWorldMatrix();
+  const w=MB().CreateGround('falaj',{width:F.w-3,height:F.h},GL.scene);w.position.set(F.x+F.w/2,4.4,-(F.y+F.h/2));w.material=OW.real?OW.real.water('falaj',[0,26]):waterMat('#4f9fb8',.8,.6);if(OW.real)OW.fountain.water.material=OW.fountain.bowl.material=OW.real.water('fountain',[2,1],[MAP.fountain.x,MAP.fountain.y]);w.freezeWorldMatrix();
 }
 function buildLandmarks(){
   const C=OW.clearing,H=OW.hill,S=OW.spring;
@@ -120,18 +120,19 @@ function buildLandmarks(){
     for(const k of [-1,1]){const b0=kp.length/3,c=hex3((i+k)%2?'#b8ab94':'#a89a82');for(const [o,e] of [[W-1,-7],[W-1,3.4],[W+6,3.4],[W+6,-7]]){kp.push(q[0]+sx*o*k,h+e,-(q[1]+sy*o*k));kn.push(sx*k*(o===W-1?-.4:.4),.9,-sy*k*(o===W-1?-.4:.4));kc.push(...c,1);}
       if(i<L.length-1)for(let e=0;e<3;e++)ki.push(b0+e,b0+e+1,b0+e+8,b0+e+1,b0+e+9,b0+e+8);}});
   const mesh=(P,N,U,C2,I,mat)=>{const m=new BABYLON.Mesh('falajbed',GL.scene),vd=new BABYLON.VertexData();vd.positions=P;vd.normals=N;if(U)vd.uvs=U;if(C2)vd.colors=C2;vd.indices=I;vd.applyToMesh(m);m.hasVertexAlpha=false;m.material=mat;m.receiveShadows=true;m.freezeWorldMatrix();return m;};
-  const wm=OW.real?OW.real.water():waterMat('#4f9fb8',.85,1);mesh(p,n,u,null,ix,wm);mesh(kp,kn,null,kc,ki,OW.real?OW.real.stone():GL.mats.solid);
+  const wm=OW.real?OW.real.water('run',[-30,0]):waterMat('#4f9fb8',.85,1);mesh(p,n,u,null,ix,wm);mesh(kp,kn,null,kc,ki,OW.real?OW.real.stone():GL.mats.solid);
 }
 /* near cells in full, far ones as simple shapes, the farthest not at all; only what is near throws a shadow */
 let scnAt=[1e9,1e9],scnQ=null;
 function sceneryTick(force){
-  const x=GL.tgt.x,y=GL.tgt.y;if(!force&&scnQ===OPT.quality&&Math.hypot(x-scnAt[0],y-scnAt[1])<70)return;scnAt=[x,y];scnQ=OPT.quality;
-  const sv=OPT.quality==='saver',N=sv?620:GL.coarse?880:1250,Gd=sv?430:GL.coarse?650:850,cast=[];
+  const x=GL.tgt.x,y=GL.tgt.y;const slow=OW.real&&OPT.quality!=='saver'&&(GL.auto||1)<.7,qk=OPT.quality+(slow?'-':'');if(!force&&scnQ===qk&&Math.hypot(x-scnAt[0],y-scnAt[1])<70)return;scnAt=[x,y];scnQ=qk;      // a phone that has had to drop pixels twice gets a shorter view of full detail as well
+  const sv=OPT.quality==='saver',N=sv?620:slow?700:GL.coarse?880:1250,Gd=sv?430:slow?480:GL.coarse?650:850,Ld=sv||slow?330:GL.coarse?520:850,cast=[];
   for(const c of SCN.cells){const d=Math.hypot(Math.max(0,Math.abs(c.x-x)-280),Math.max(0,Math.abs(c.y-y)-280)),near=d<N-280,far=!near&&d<(sv?2300:3600);
     if(c.st!==(near?2:far?1:0)){c.st=near?2:far?1:0;for(const m of c.near)m.setEnabled(near);for(const m of c.far)m.setEnabled(far);}
     const g=d<Gd-280;if(c.gr!==g){c.gr=g;for(const m of c.small)m.setEnabled(g);}
     if(d<300)cast.push(...c.near);}
-  for(const o of SCN.cast)if(Math.hypot(o.x-x,o.y-y)<800)cast.push(o.m);
+  for(const o of SCN.lod){const n=Math.hypot(o.x-x,o.y-y)<Ld;if(o.n!==n){o.n=n;o.full.setEnabled(n);o.lite.setEnabled(!n);}}
+  for(const o of SCN.cast)if(Math.hypot(o.x-x,o.y-y)<800&&o.m.isEnabled())cast.push(o.m);
   if(GL.casters)for(const m of GL.casters)if(!m.isDisposed())cast.push(m);
   GL.sg.getShadowMap().renderList=cast;
 }

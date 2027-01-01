@@ -30,7 +30,7 @@ function flashHurt(){const e=$('hurt');e.classList.remove('show');void e.offsetW
 function drawMap(){
   const cv=$('map'),D=132;if(cv.width!==D*2){cv.width=cv.height=D*2;}const g=cv.getContext('2d'),R=D,span=860,k=R*2/span/1,mk=OW.map.width/OW.w,my=OW.map.height/OW.h;
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,R*2,R*2);g.save();g.beginPath();g.arc(R,R,R-5,0,TAU);g.clip();g.fillStyle='#7d8b5a';g.fillRect(0,0,R*2,R*2);g.translate(R,R);g.rotate(-CAMR.yaw);g.scale(k,k);g.translate(-H.x,-H.y);
-  g.drawImage(OW.map,OW.x0,OW.y0,OW.w,OW.h);g.fillStyle='#a9643f';for(const h of MAP.houses)g.fillRect(h.x,h.base-112,h.w,112);
+  g.drawImage(OW.map,OW.x0,OW.y0,OW.w,OW.h);g.fillStyle=OW.real?'#d9cdb4':'#a9643f';for(const h of MAP.houses)g.fillRect(h.x,h.base-112,h.w,112);
   g.fillStyle='#5cb8d6';ell(g,OW.spring.x,OW.spring.y,OW.spring.rx,OW.spring.ry);g.fill();
   for(const f of FOES)if(!f.dead){g.fillStyle='#e2382a';g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.arc(f.x,f.y,17,0,TAU);g.fill();g.stroke();}
   g.restore();const [fx,fy]=fwdOf(H.yaw),a=Math.atan2(fx,-fy)-CAMR.yaw;g.save();g.translate(R,R);g.rotate(a);g.fillStyle='#fff';g.strokeStyle='#2a1c12';g.lineWidth=4;g.beginPath();g.moveTo(0,-15);g.lineTo(11,12);g.lineTo(0,6);g.lineTo(-11,12);g.closePath();g.stroke();g.fill();g.restore();

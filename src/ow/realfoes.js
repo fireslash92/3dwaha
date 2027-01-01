@@ -61,6 +61,7 @@ OW.real.foe=function(type){
 
 /* one frame of a beast. What it is doing is blended in and out (M.k) so that nothing jumps */
 function beastPose(f,dt,t){
+  {const C=GL.cam.position,near=Math.hypot(C.x-f.x,C.z+f.y)<(OPT.quality==='saver'?480:820);if(f.m.near!==near){f.m.near=near;for(const m of f.m.meshes)if(m.__noAO)m.setEnabled(near);}}     // the hair of the coat is only worth its faces close by
   const M=f.m,K=f.K,B=BEAST[f.type],R=M.bones,s=K.size,c=Math.cos(f.a),sn=Math.sin(f.a),[sx,sy]=slopeAt(f.x,f.y,20),k=M.k,st=f.st;
   const to=(n,v,sp)=>k[n]=(k[n]||0)+(v-(k[n]||0))*(1-Math.exp(-dt*sp)),run=clamp((f.sp-K.walk)/(K.run*.75-K.walk),0,1),turnS=Math.abs(angDiff(f.a,M.a0==null?f.a:M.a0))/Math.max(dt,.001);M.w=(M.w||0)+(clamp(angDiff(f.a,M.a0==null?f.a:M.a0)/Math.max(dt,.001),-5,5)-(M.w||0))*(1-Math.exp(-dt*9));M.a0=f.a;
   const go=to('run',run,8),dead=f.dead?ease(f.dieT/(f.type==='wolf'?.62:.45)):0,striking=st==='strike'&&K.kind!=='sting',mv=to('mv',f.dead||striking?0:clamp(Math.max(f.sp/16,turnS*.5),0,1),12);

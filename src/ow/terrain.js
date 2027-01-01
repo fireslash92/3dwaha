@@ -96,7 +96,7 @@ function paintLand(){
   g.setTransform(1,0,0,1,0,0);return cv;
 }
 function buildLand(){
-  const s=GL.scene,cv=paintLand();OW.map=document.createElement('canvas');OW.map.width=OW.map.height=640;OW.map.getContext('2d').drawImage(cv,0,0,640,640);
+  const s=GL.scene,cv=paintLand();OW.map=document.createElement('canvas');OW.map.width=OW.map.height=640;OW.map.getContext('2d').drawImage(cv,0,0,640,640);if(OW.real)OW.real.map(OW.map);
   const t=new BABYLON.DynamicTexture('land',cv,s,true,BABYLON.Texture.TRILINEAR_SAMPLINGMODE);t.wrapU=t.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;t.anisotropicFilteringLevel=GL.coarse?4:8;t.update(true);
   const m=new BABYLON.StandardMaterial('land',s);m.diffuseTexture=t;m.specularColor=BABYLON.Color3.Black();m.backFaceCulling=false;m.maxSimultaneousLights=2;if(OW.real)OW.real.land(m);else glToonGround(m,true,false);
   // drawn in tiles, so what is behind the camera costs nothing

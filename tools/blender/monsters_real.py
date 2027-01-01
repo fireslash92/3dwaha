@@ -120,7 +120,7 @@ def wolf():
     U = []; C = [coat(p, n, w) for p, n, w in zip(P, NO, W)]
     for p in me.polygons:
         q = [me.vertices[i] for i in p.vertices]; w = W[p.vertices[0]]; v = leg(w) > .5 or tail(w) > .5; n = p.normal
-        for i in p.vertices: c = P[i]; lat = c.z if abs(n.x) > .5 else c.x; a, b = ((c.z, c.y if abs(n.x) > .5 else c.x) if v else (c.y, lat)); U.append((a * .75, b * .75))
+        for i in p.vertices: c = P[i]; lat = c.z if abs(n.x) > .5 else c.x; a, b = ((c.z, c.y if abs(n.x) > .5 else c.x) if v else (c.y, lat)); q_ = 1.9 if headw(w) > .4 or leg(w) > .5 else 1; U.append((a * .75 * q_, b * .75 * q_))
     # the nose, the lips and the inside of the mouth, by where they stand
     tip = min(P, key=lambda p: p.y); print('## nose', tip[:], 'height', max(p.z for p in P))
     for i, p in enumerate(P):
@@ -140,7 +140,7 @@ def wolf():
     E0 = lambda p: V3((math.copysign(.226, p.x), -2.036, 3.065))
     def length(p, n, w):
         L, t, hw = leg(w), tail(w), headw(w)
-        if hw > .35: return .075 + .17 * ss(-2.0, -1.72, p.y) * ss(3.35, 3.1, p.z) if p.y > -2.32 and (p - E0(p)).length > .13 and p.z < 3.42 else 0
+        if hw > .35: return .075 + .17 * ss(-2.0, -1.72, p.y) * ss(3.35, 3.1, p.z) if p.y > (-2.0 if p.z < 2.86 else -2.32) and (p - E0(p)).length > .13 and p.z < 3.42 else 0
         if t > .5: return .44
         neck = ss(.5, -.5, p.y); l = .22 + .14 * neck + .10 * ss(.4, .9, n.z) + .07 * ss(.3, .9, -n.z)
         return l * (1 - L * ss(2.5, 1.55, p.z)) + (.085 if L > .5 and p.z > .2 else 0)

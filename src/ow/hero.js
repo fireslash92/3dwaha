@@ -39,7 +39,7 @@ function hairFollow(I){
   h.freezeWorldMatrix(H.hairM.multiply(w));h.setEnabled(I.root.isEnabled());
 }
 const heroGround=()=>floorAt(H.x,H.y,H.h);
-const heroBusy=()=>H.down>0||H.act==='dodge'||H.act==='atk'||H.act==='hurt';
+const heroBusy=()=>H.down>0||!!H.act;
 
 /* ---------- what the buttons ask for ---------- */
 function heroJump(){H.jumpQ=.14;}
@@ -47,35 +47,39 @@ function heroAttack(){H.atkQ=.22;}
 function heroDodge(){
   if(H.down>0||H.act==='dodge'||H.dodgeCd>0||H.air)return;
   const m=moveInput();let d=[m.x,m.y];if(Math.hypot(...d)<.2)d=fwdOf(H.yaw);const l=Math.hypot(...d);
-  H.act='dodge';H.at=0;H.dir=[d[0]/l,d[1]/l];H.yaw=yawTo(...H.dir);H.inv=Math.max(H.inv,.4);H.queue=false;H.combo=0;snd('dodge',.6);puffDust(H.x,H.y,H.h,7);
+  H.guard=false;H.act='dodge';H.at=0;H.dir=[d[0]/l,d[1]/l];H.yaw=yawTo(...H.dir);H.inv=Math.max(H.inv,.4);H.queue=false;H.combo=0;snd('dodge',.6);puffDust(H.x,H.y,H.h,7);
 }
 function startBlow(){
   const b=BLOWS[H.combo];H.act='atk';H.at=0;H.hitDone=false;H.queue=false;H.atkQ=0;H.trail.length=0;
   // turned by the stick, then helped onto the nearest monster in reach
   const m=moveInput();if(Math.hypot(m.x,m.y)>.3)H.yaw=yawTo(m.x,m.y);
-  let best=null,bs=1e9;for(const f of FOES){if(f.dead)continue;const dx=f.x-H.x,dy=f.y-H.y,d=Math.hypot(dx,dy);if(d>185||Math.abs(f.h-H.h)>60)continue;const s=d+70*Math.abs(angDiff(yawTo(dx,dy),H.yaw));if(s<bs){bs=s;best=f;}}
+  let best=null,bs=1e9;for(const f of targets()){if(f.dead)continue;const dx=f.x-H.x,dy=f.y-H.y,d=Math.hypot(dx,dy);if(d>185||Math.abs(f.h-H.h)>60)continue;const s=d+70*Math.abs(angDiff(yawTo(dx,dy),H.yaw))-(f===H.lock?400:0);if(s<bs){bs=s;best=f;}}
   if(best){H.yaw=yawTo(best.x-H.x,best.y-H.y);const gap=Math.hypot(best.x-H.x,best.y-H.y)-best.r-26;H.go=clamp(gap/b.hit,0,330);}else H.go=b.go;
   snd(b.big?'heavy':'swing',.6);
 }
-function landBlow(){
-  const b=BLOWS[H.combo],[fx,fy]=fwdOf(H.yaw);let any=false;
-  for(const f of FOES){if(f.dead)continue;const dx=f.x-H.x,dy=f.y-H.y,d=Math.hypot(dx,dy);if(d>b.reach+f.r||Math.abs(f.h-H.h)>52)continue;if(d>f.r+12&&Math.acos(clamp((dx*fx+dy*fy)/d,-1,1))>b.arc)continue;
-    const crit=Math.random()<.04+stat('luk')*.01,atk=stat('atk');foeHurt(f,rollDmg(Math.max(atk*.55,atk*2-f.d.def)*b.k*(crit?1.6:1)),fx,fy,b,crit);any=true;}
-  if(any){OWT.stop=b.big?.085:.045;shakeCam(b.big?5:2.2);snd(b.big?'smash':'hit',.75);buzz(b.big?28:12);}
-  else if(b.big)puffDust(H.x+fx*40,H.y+fy*40,H.h,6);
+function landBlow(){const b=BLOWS[H.combo],[fx,fy]=fwdOf(H.yaw);if(!strikeArc(b)&&b.big)puffDust(H.x+fx*40,H.y+fy*40,H.h,6);}
+function strikeArc(b){
+  const [fx,fy]=fwdOf(H.yaw);let any=false;
+  for(const f of targets()){if(f.dead)continue;const dx=f.x-H.x,dy=f.y-H.y,d=Math.hypot(dx,dy);if(d>b.reach+f.r||Math.abs(f.h-H.h)>52)continue;if(d>f.r+12&&Math.acos(clamp((dx*fx+dy*fy)/d,-1,1))>b.arc)continue;
+    const reel=f.st==='stun'&&!f.boss&&f.stunT,crit=!!reel||Math.random()<.04+stat('luk')*.01,atk=stat('atk');foeHurt(f,rollDmg(Math.max(atk*.55,atk*2-f.d.def)*b.k*(crit?1.6:1)),fx,fy,b,crit);any=true;}
+  if(any){OWT.stop=b.big?.085:.045;shakeCam(b.big?5:2.2);snd(b.big?'smash':'hit',.75);buzz(b.big?28:12);gainMP(1);gauge(b.big?7:4);}
+  return any;
 }
-function heroHurt(dmg,fromX,fromY){
-  if(H.inv>0||H.down>0)return false;
-  P.hp=Math.max(0,curHP()-dmg);H.calm=0;H.hurtT=0;H.inv=.75;const d=Math.hypot(H.x-fromX,H.y-fromY)||1;H.kx=(H.x-fromX)/d*230;H.ky=(H.y-fromY)/d*230;H.act='hurt';H.at=0;H.queue=false;H.combo=0;
+// f: who struck, for a guard to answer; shot: a thing thrown, which cannot be made to reel
+function heroHurt(dmg,fromX,fromY,f=null,shot=false){
+  if(H.inv>0||H.down>0)return false;if(A.ward>0)dmg=Math.ceil(dmg*.65);
+  if(H.guard&&Math.abs(angDiff(yawTo(fromX-H.x,fromY-H.y),H.yaw))<1.9){if(H.guardT<PARRY){parried(shot?null:f);return 'parry';}
+    dmg=Math.max(1,Math.round(dmg*.25));P.hp=Math.max(1,curHP()-dmg);H.calm=0;H.inv=.35;const q=Math.hypot(H.x-fromX,H.y-fromY)||1;H.vx=(H.x-fromX)/q*210;H.vy=(H.y-fromY)/q*210;popNum(H.x,H.y,H.h+56,AR(dmg),'dim');snd('guard',.6);shakeCam(2);gauge(3);return true;}
+  gauge(4);P.hp=Math.max(0,curHP()-dmg);H.calm=0;H.hurtT=0;H.inv=.75;const d=Math.hypot(H.x-fromX,H.y-fromY)||1;H.kx=(H.x-fromX)/d*230;H.ky=(H.y-fromY)/d*230;H.act='hurt';H.at=0;H.queue=false;H.combo=0;
   popNum(H.x,H.y,H.h+56,AR(dmg),'bad');snd('hurt',.7);shakeCam(6);buzz(45);flashHurt();
-  if(P.hp<=0){H.down=.001;H.act=null;H.inv=9;snd('down',.8);toast('وقع ناصر…','يرجع للنافورة بعد لحظات');for(const f of FOES)if(!f.dead&&f.st!=='wander')foeSet(f,'back');}
+  if(P.hp<=0){H.down=.001;H.act=null;H.inv=9;snd('down',.8);toast('وقع ناصر…',A.in&&A.down<=0&&A.cd.life<=0?'عائشة قريبة':BOSS.on?'الحارس يرجع لحجره':'يرجع للنافورة بعد لحظات');H.lock=null;for(const f of FOES)if(!f.dead&&f.st!=='wander')foeSet(f,'back');}
   return true;
 }
-function heroHome(){H.x=576;H.y=560;H.h=0;H.vx=H.vy=H.vh=0;H.air=false;H.act=null;H.down=0;H.inv=2;H.yaw=Math.PI;P.hp=stat('hp');CAMR.yaw=0;CAMR.snap=true;saveOW();}
+function heroHome(far){const w=far==='clearing';H.x=w?590:576;H.y=w?-1690:560;H.h=w?heightAt(H.x,H.y):0;H.vx=H.vy=H.vh=0;H.lock=null;H.guard=false;P.mp=stat('mp');H.air=false;H.act=null;H.down=0;H.inv=2;H.yaw=Math.PI;P.hp=stat('hp');CAMR.yaw=0;CAMR.snap=true;if(A.in){A.down=0;A.st='follow';P.ally.hp=allyMax();allyTo();}saveOW();}
 
 function heroStep(dt){
   H.at+=dt;H.hurtT+=dt;H.calm+=dt;H.landT+=dt;H.inv=Math.max(0,H.inv-dt);H.dodgeCd=Math.max(0,H.dodgeCd-dt);H.jumpQ=Math.max(0,H.jumpQ-dt);H.atkQ=Math.max(0,H.atkQ-dt);H.comboT=Math.max(0,H.comboT-dt);
-  if(H.down>0){H.down+=dt;H.vx=H.vy=0;if(H.down>3.2)heroHome();}
+  if(H.down>0){H.down+=dt;H.vx=H.vy=0;if(H.down>3.2)heroHome(Math.hypot(H.x-OW.clearing.x,H.y-OW.clearing.y)<BOSS.R+10?'clearing':0);}
   const m=moveInput(),ml=Math.min(1,Math.hypot(m.x,m.y)),running=ml>.05&&(m.run||ml>.86);
   let wx=0,wy=0,acc=11;
   if(H.down>0){}
@@ -87,16 +91,17 @@ function heroStep(dt){
     if(!H.hitDone&&H.at>=b.hit){H.hitDone=true;landBlow();}
     if(H.queue&&H.hitDone&&H.at>=b.next){H.combo=(H.combo+1)%BLOWS.length;startBlow();}
     else if(H.at>=b.T||(H.hitDone&&H.at>b.next+.05&&ml>.3)){H.act=null;H.comboT=.45;H.combo=(H.combo+1)%BLOWS.length;}
-  }else{
-    const sp=running?RUN*(heroSpeed()/SPEED):WALK*Math.max(.35,ml/.86);if(ml>.05){wx=m.x/Math.hypot(m.x,m.y)*sp;wy=m.y/Math.hypot(m.x,m.y)*sp;H.yaw+=angDiff(yawTo(m.x,m.y),H.yaw)*Math.min(1,dt*(H.air?5:14));}
+  }else if(SKACT[H.act]){[wx,wy,acc]=skillMove();skillStep(dt);}
+  else{
+    const sp=H.guard?46:running?RUN*(heroSpeed()/SPEED):WALK*Math.max(.35,ml/.86);if(ml>.05){wx=m.x/Math.hypot(m.x,m.y)*sp;wy=m.y/Math.hypot(m.x,m.y)*sp;if(!H.guard)H.yaw+=angDiff(yawTo(m.x,m.y),H.yaw)*Math.min(1,dt*(H.air?5:14));}
     if(H.air)acc=3.2;
-    if(H.atkQ>0&&!H.air){if(H.comboT<=0)H.combo=0;startBlow();}
+    if(H.atkQ>0&&!H.air&&!H.guard){if(H.comboT<=0)H.combo=0;startBlow();}
     if(H.jumpQ>0&&H.coyote>0){H.vh=JUMP;H.air=true;H.jumpQ=0;H.coyote=0;snd('jump',.4);puffDust(H.x,H.y,H.h,4);}
   }
   const e=1-Math.exp(-dt*acc);H.vx+=(wx-H.vx)*e;H.vy+=(wy-H.vy)*e;
   const ox=H.x,oy=H.y;moveBody(H,H.vx*dt,H.vy*dt,9,H.h,H.air);
   // bodies do not stand inside each other
-  if(H.act!=='dodge')for(const f of FOES){if(f.dead||Math.abs(f.h-H.h)>40)continue;const dx=H.x-f.x,dy=H.y-f.y,d=Math.hypot(dx,dy)||.01,q=f.r+8;if(d<q)moveBody(H,dx/d*(q-d),dy/d*(q-d),9,H.h,H.air);}
+  if(H.act!=='dodge')for(const f of targets()){if(f.dead||f.type==='wisp'||f.boss&&f.st==='swoop'||Math.abs(f.h-H.h)>40)continue;const dx=H.x-f.x,dy=H.y-f.y,d=Math.hypot(dx,dy)||.01,q=f.r+8;if(d<q)moveBody(H,dx/d*(q-d),dy/d*(q-d),9,H.h,H.air);}
   const g=heroGround();
   if(H.air){H.vh-=GRAV*dt;H.h+=H.vh*dt;if(H.h<=g&&H.vh<=0){H.air=false;H.h=g;H.landT=0;if(H.vh<-120){snd('land',.45);puffDust(H.x,H.y,H.h,5);}H.vh=0;}H.coyote=Math.max(0,H.coyote-dt);}
   else if(g<H.h-14){H.air=true;H.vh=-20;}
@@ -120,7 +125,7 @@ function heroPose(dt,t){
     // the body turns about its middle, not its feet
     x-=fx*c*fr;z+=fy*c*fr;h+=c*(1-up)-(real?Math.min(1,Math.sin(Math.PI*k)*1.7)*(13+19*Math.min(0,up)+(k>.5?12*Math.min(1,(k-.5)*8,(1-k)*12):0)):0);}
   if(H.down>0){pitch=1.45*ease(H.down/.45);h+=2*ease(H.down/.45);}
-  rigDrive(I,{x,z,h,wx:H.x,wy:H.y,yaw:H.yaw,snap:H.act==='dodge',moving:walking,phase:H.ph,speed:clamp(sp/68,.6,2),dt,t,pitch,shut:H.down>.4,mood:H.down>0||H.hurtT<.5?'pain':H.act==='atk'||H.fight?'fierce':curHP()<=stat('hp')*.25?'tired':'calm'});
+  rigDrive(I,{x,z,h,wx:H.x,wy:H.y,yaw:H.yaw,snap:H.act==='dodge',moving:walking,phase:H.ph,speed:clamp(sp/68,.6,2),dt,t,pitch,shut:H.down>.4,mood:H.down>0||H.hurtT<.5?'pain':H.act==='atk'||SKACT[H.act]||H.fight?'fierce':curHP()<=stat('hp')*.25?'tired':'calm'});
   if(OW.real)OW.real.heroFace(I,t,H.down>.4);
   const Bd=(n,a,b=0,c=0)=>{const q=I.bend[n]||[0,0,0];rigBend(I,n,q[0]+a,q[1]+b,q[2]+c);};
   const r=H.run,s=Math.sin(H.ph),c=Math.cos(H.ph);
@@ -131,8 +136,9 @@ function heroPose(dt,t){
   if(H.air){const up=clamp(H.vh/JUMP,-1,1);Bd('thigh.L',-1.05+.25*up);Bd('shin.L',1.25);Bd('thigh.R',-.15-.3*up);Bd('shin.R',.75);Bd('upperarm.L',-.5-.5*up,0,.75);Bd('upperarm.R',-.4-.5*up,0,-.75);Bd('forearm.L',-.5);Bd('forearm.R',-.5);Bd('chest',.14);}
   if(land>0){Bd('thigh.L',-.6*land);Bd('thigh.R',-.6*land);Bd('shin.L',1.0*land);Bd('shin.R',1.0*land);Bd('chest',.25*land);}
   if(H.act==='dodge'){const k=Math.sin(clamp(H.at/ROLL_T,0,1)*Math.PI);Bd('chest',.75*k);Bd('head',.5*k);for(const q of ['L','R']){Bd('thigh.'+q,-1.9*k);Bd('shin.'+q,2.0*k);Bd('upperarm.'+q,-1.2*k);Bd('forearm.'+q,-1.4*k);}}
+  if(H.gk>.01){const g=H.gk,p=H.parryT<.3?Math.sin(H.parryT/.3*Math.PI):0;Bd('upperarm.R',(-1.15-.5*p)*g,0,.05*g);Bd('forearm.R',(-.75+.5*p)*g);Bd('upperarm.L',(-1.25-.5*p)*g,0,-.05*g);Bd('forearm.L',(-.7+.5*p)*g);Bd('chest',(.12+.15*p)*g);Bd('thigh.L',-.35*g);Bd('shin.L',.5*g);Bd('thigh.R',.12*g);Bd('shin.R',.3*g);Bd('head',-.05*g);I.root.position.y-=1.3*g;}
   if(H.act==='hurt'){const k=Math.sin(clamp(H.at/.36,0,1)*Math.PI);Bd('chest',-.45*k);Bd('head',-.3*k);Bd('upperarm.L',-.7*k,0,.4*k);Bd('upperarm.R',-.5*k,0,-.4*k);Bd('thigh.L',-.4*k);}
-  H.swing=0;
+  H.swing=SKACT[H.act]?skillPose(Bd,I):0;
   if(H.act==='atk'){
     const b=BLOWS[H.combo],w=b.hit*.62,k=H.at,wind=ease(k/w)*(1-ease((k-w)/(b.hit*.75))),cut=ease((k-w)/(b.hit*.85)),out=1-ease((k-b.hit*1.55)/(b.T-b.hit*1.45)),on=out*ease(k/.05);H.swing=on;
     if(b.big){                                   // overhead, both hands, thrown down with the whole body
@@ -155,10 +161,10 @@ const _up=new BABYLON.Vector3(0,1,0);
 function staffFollow(){
   if(H.hair)hairFollow(H.rig);
   const I=H.rig,hand=rigBoneAt(I,'hand.R'),el=I.nodes['forearm.R'].getAbsolutePosition(),arm=hand.subtract(el).normalize(),[fx,fy]=fwdOf(I.yaw),k=H.swing||0,rn=H.run||0;
-  const carry=V3(fx*(.2+.75*rn),1-.45*rn,-fy*(.2+.75*rn)).normalize(),dir=carry.scale(1-k).add(arm.scale(k)).normalize();if(H.act==='dodge'||H.down>0)dir.copyFrom(V3(fy,.12,fx).normalize());
+  const carry=V3(fx*(.2+.75*rn),1-.45*rn,-fy*(.2+.75*rn)).normalize(),dir=carry.scale(1-k).add(arm.scale(k)).normalize(),g=(H.gk||0)*(1-k);if(g>.01)dir.copyFrom(dir.scale(1-g).add(V3(fy,.34,fx).scale(g)).normalize());if(H.act==='dodge'||H.down>0)dir.copyFrom(V3(fy,.12,fx).normalize());
   const ax=BABYLON.Vector3.Cross(_up,dir),l=ax.length(),an=Math.atan2(l,BABYLON.Vector3.Dot(_up,dir));H.staff.rotationQuaternion.copyFrom(l<1e-4?BABYLON.Quaternion.Identity():BABYLON.Quaternion.RotationAxis(ax.scale(1/l),an));
-  const off=5+15*k,ao=OW.real?0:2;H.staff.position.set(hand.x+arm.x*ao+dir.x*off,hand.y+arm.y*ao+dir.y*off,hand.z+arm.z*ao+dir.z*off);
-  const T=H.trail,on=H.act==='atk'&&H.at>BLOWS[H.combo].hit*.5&&H.at<BLOWS[H.combo].hit*1.9;
+  const off=(5+15*k)*(1-g)-9*g,ao=OW.real?0:2;H.staff.position.set(hand.x+arm.x*ao+dir.x*off,hand.y+arm.y*ao+dir.y*off,hand.z+arm.z*ao+dir.z*off);
+  const T=H.trail,on=H.act==='atk'&&H.at>BLOWS[H.combo].hit*.5&&H.at<BLOWS[H.combo].hit*1.9||H.act==='falcon'&&H.at>.1&&H.at<.42||H.act==='wadi'&&H.at>.45&&H.at<.75;
   if(on){const p=H.staff.position;T.unshift([p.x+dir.x*25,p.y+dir.y*25,p.z+dir.z*25,p.x-dir.x*2,p.y-dir.y*2,p.z-dir.z*2]);if(T.length>H.trailN)T.pop();}else if(T.length)T.splice(-2,2);
   H.trailM.setEnabled(T.length>2);if(T.length>2){const a=new Float32Array(H.trailN*6);for(let i=0;i<H.trailN;i++)a.set(T[Math.min(i,T.length-1)],i*6);H.trailM.updateVerticesData(BABYLON.VertexBuffer.PositionKind,a);}
 }

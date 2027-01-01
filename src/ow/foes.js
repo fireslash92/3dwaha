@@ -7,7 +7,7 @@ const FOE_KIND={
   lizard:{r:17,size:.86,sight:250,walk:36,run:118,wind:.72,rest:1.25,near:58,kind:'spin',area:72,gait:[.30,46],hy:46},
   wolf:{r:17,size:.92,sight:330,walk:46,run:158,wind:.6,rest:1.05,near:132,kind:'leap',area:36,go:165,gait:[.44,62],hy:62},
   scorpion:{r:21,size:.98,sight:270,walk:32,run:112,wind:.7,rest:1.15,near:76,kind:'sting',area:40,go:46,gait:[.30,34],hy:66}};
-const FOES=[];const FOE_HOME=[['lizard',1335,300],['wolf',560,-1080],['scorpion',2380,400]];
+const FOES=[];const FOE_HOME=[['lizard',1335,300],['wolf',560,-1080],['scorpion',2380,400],['lizard',1040,-520],['wolf',330,-1480],['lizard',1900,420],['scorpion',2860,330]];   // the first three are the trial's own; the test counts on their order
 const LEASH=640;
 const foeModels=()=>Object.keys(FOE_KIND).map(k=>(OW.real?'real_':'mon_')+k);
 
@@ -47,36 +47,39 @@ function warnTex(ring){const k=ring?'wr':'wf';if(OW[k])return OW[k];const t=new 
 function drape(m,x,y,r){const p=m.getVerticesData('position'),u=m.__uv||(m.__uv=m.getVerticesData('uv').slice());for(let i=0;i<p.length/3;i++){const a=x+(u[i*2]*2-1)*r,b=y+(u[i*2+1]*2-1)*r;p[i*3]=a;p[i*3+1]=heightAt(a,b)+1.6;p[i*3+2]=-b;}m.updateVerticesData('position',p);m.refreshBoundingInfo();m.setEnabled(true);}
 function foeSet(f,s){f.st=s;f.t=0;if(s!=='wind'&&s!=='strike'){f.ring.setEnabled(false);f.fill.setEnabled(false);}}
 function foeHurt(f,dmg,dx,dy,b,crit){
+  if(f.hurt){f.hurt(f,dmg,dx,dy,b,crit);return;}
   f.hp-=dmg;f.hitT=0;f.vx=dx*b.push;f.vy=dy*b.push;f.seen=true;popNum(f.x,f.y,f.h+f.K.hy+8,AR(dmg),crit?'crit':'');puffHit(f.x-dx*8,f.y-dy*8,f.h+22,b.big);
   if(f.hp<=0){f.dead=true;f.dieT=0;foeSet(f,'dead');snd('down',.6);puffDust(f.x,f.y,f.h,12);P.kills[f.type]=(P.kills[f.type]||0)+1;
-    const l0=levelOf(P.xp);P.xp+=f.d.xp;popNum(f.x,f.y,f.h+f.K.hy+30,'خبرة +'+AR(f.d.xp),'xp');if(levelOf(P.xp)>l0){P.hp=stat('hp');toast('ارتفع مستواك إلى '+AR(levelOf(P.xp)),'زادت صحتك وقوتك');snd('level',.6);}else toast('غلبت '+f.d.name);saveOW();return;}
+    if(!gainXP(f.d.xp,f.x,f.y,f.h+f.K.hy+30))toast('غلبت '+f.d.name);saveOW();return;}
   // heavy blows break an attack; light ones only interrupt the walk
-  if(b.big||f.st!=='wind'&&f.st!=='strike')foeSet(f,'stun');
+  if(b.light){if(f.st==='wander'||f.st==='back')foeSet(f,'notice');return;}
+  if(f.st==='stun'&&f.stunT&&f.t<f.stunT)return;
+  if(b.big||f.st!=='wind'&&f.st!=='strike'){foeSet(f,'stun');f.stunT=0;}
 }
 function foeStep(f,dt){
-  f.t+=dt;f.hitT+=dt;const K=f.K,dx=H.x-f.x,dy=H.y-f.y,dist=Math.hypot(dx,dy),alive=H.down<=0,home=Math.hypot(f.hx-f.x,f.hy-f.y),face=Math.atan2(dy,dx);
+  f.t+=dt;f.hitT+=dt;const K=f.K;if(f.at===A&&(!A.in||A.down>0||f.st==='wander')||H.down>0&&A.in&&A.down<=0&&f.at!==A)f.at=f.at===A?null:A;const V=f.at||H,dx=V.x-f.x,dy=V.y-f.y,dist=Math.hypot(dx,dy),alive=V.down<=0,home=Math.hypot(f.hx-f.x,f.hy-f.y),face=Math.atan2(dy,dx);
   let gx=0,gy=0,turn=6;const go=(x,y,v)=>{const a=x-f.x,b=y-f.y,l=Math.hypot(a,b)||1;gx=a/l*v;gy=b/l*v;return l;};
   if(f.st==='dead'){f.dieT+=dt;f.vx*=1-Math.min(1,dt*5);f.vy*=1-Math.min(1,dt*5);if(f.dieT>24&&Math.hypot(H.x-f.hx,H.y-f.hy)>420){f.dead=false;f.x=f.hx;f.y=f.hy;f.h=heightAt(f.x,f.y);f.hp=f.d.hp;f.seen=false;f.vx=f.vy=0;foeSet(f,'wander');}}
   else if(f.st==='wander'){
     if(!f.goal){if(f.t>f.wait){const a=Math.random()*TAU,r=40+Math.random()*170,x=f.hx+Math.cos(a)*r,y=f.hy+Math.sin(a)*r;if(Math.hypot(...slopeAt(x,y,20))<.6){f.goal=[x,y];f.t=0;}}}
     else if(go(...f.goal,K.walk)<14||f.t>7){f.goal=null;f.t=0;f.wait=.8+Math.random()*2.6;gx=gy=0;}
     // it sees ahead of itself, and hears someone running close behind
-    const front=Math.cos(angDiff(face,f.a));if(alive&&dist<K.sight*(front>-.1?1:H.speed>120?.7:.4)&&Math.abs(H.h-f.h)<130&&home<LEASH*.8){foeSet(f,'notice');f.goal=null;f.seen=true;snd('alert',.35);}
+    const front=Math.cos(angDiff(face,f.a));if(alive&&dist<K.sight*(front>-.1?1:H.speed>120?.7:.4)&&!BOSS.on&&Math.abs(H.h-f.h)<130&&home<LEASH*.8){foeSet(f,'notice');f.goal=null;f.seen=true;snd('alert',.35);}
   }else if(f.st==='notice'){turn=9;f.want=face;if(f.t>.55){foeSet(f,'chase');if(f.type==='wolf')snd('growl',.5);}}
   else if(f.st==='chase'){
     if(!alive||dist>LEASH||home>LEASH)foeSet(f,'back');
-    else if(dist<K.near&&Math.abs(H.h-f.h)<34){foeSet(f,'wind');f.aim=face;}
-    else go(H.x,H.y,K.run);
+    else if(dist<K.near&&Math.abs(V.h-f.h)<34){foeSet(f,'wind');f.aim=face;}
+    else go(V.x,V.y,K.run);
   }else if(f.st==='wind'){
     f.want=face;turn=f.t<K.wind*.7?7:0;if(turn)f.aim=face;const [ax,ay,r]=foeAim(f);drape(f.ring,ax,ay,r);drape(f.fill,ax,ay,r*clamp(f.t/K.wind,.05,1));f.ring.material.alpha=.65+.35*Math.sin(f.t*22);
     if(f.t>=K.wind){f.mark=[ax,ay,r];foeSet(f,'strike');f.did=false;snd('swing',.5);if(f.type!=='scorpion')snd('growl',.4);}
   }else if(f.st==='strike'){
     turn=0;const T=.26;if(K.go&&f.t<T){f.vx=Math.cos(f.aim)*K.go/T;f.vy=Math.sin(f.aim)*K.go/T;}
-    if(!f.did&&f.t>T*.62&&f.t<T+.06){const hit=K.kind==='leap'?dist<f.r+20:Math.hypot(H.x-f.mark[0],H.y-f.mark[1])<f.mark[2]+5;
-      if(hit&&H.h-heightAt(H.x,H.y)<(K.kind==='spin'?20:32)&&heroHurt(rollDmg(Math.max(2,f.d.atk*1.8-stat('def'))),f.x,f.y))f.did=true;}
+    if(!f.did&&f.t>T*.62&&f.t<T+.06){const hit=K.kind==='leap'?dist<f.r+20:Math.hypot(V.x-f.mark[0],V.y-f.mark[1])<f.mark[2]+5;
+      if(hit&&V.h-heightAt(V.x,V.y)<(K.kind==='spin'?20:32)&&hurtMember(V,rollDmg(Math.max(2,f.d.atk*1.8-stat('def'))),f.x,f.y,f))f.did=true;if(f.st!=='strike')return;}
     if(f.t>T+.1){f.ring.setEnabled(false);f.fill.setEnabled(false);foeSet(f,'rest');}
-  }else if(f.st==='rest'){turn=3;f.want=face;if(f.t>.45&&dist<K.near*1.2&&alive){gx=-Math.cos(face)*K.walk;gy=-Math.sin(face)*K.walk;}if(f.t>K.rest)foeSet(f,alive?'chase':'back');}
-  else if(f.st==='stun'){turn=0;if(f.t>.5)foeSet(f,'chase');}
+  }else if(f.st==='rest'){turn=3;f.want=face;if(f.t>.45&&dist<K.near*1.2&&alive){gx=-Math.cos(face)*K.walk;gy=-Math.sin(face)*K.walk;}if(f.t>K.rest){foeSet(f,alive?'chase':'back');if(A.in&&A.down<=0)f.at=Math.random()<.28?A:null;}}
+  else if(f.st==='stun'){turn=0;if(f.t>(f.stunT||.5)){f.stunT=0;foeSet(f,'chase');}}
   else if(f.st==='back'){f.hp=Math.min(f.d.hp,f.hp+dt*f.d.hp*.2);if(go(f.hx,f.hy,K.run*.7)<30||f.t>14){if(f.t>14){f.x=f.hx;f.y=f.hy;f.h=heightAt(f.x,f.y);}foeSet(f,'wander');f.seen=false;}
     else if(alive&&f.t>2&&dist<150&&home<LEASH*.55)foeSet(f,'chase');}
   if(f.st!=='strike'||!K.go){const e=1-Math.exp(-dt*(f.st==='stun'?5:9));f.vx+=(gx-f.vx)*e;f.vy+=(gy-f.vy)*e;}

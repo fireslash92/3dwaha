@@ -16,8 +16,8 @@ function inputInit(){
   addEventListener('keydown',e=>{
     if(/^(Arrow|Space|Tab)/.test(e.code))e.preventDefault();if(KEY[e.code])return;KEY[e.code]=true;if(e.code==='Escape'){if(PAUSED)closeMenu();else if(state==='play'&&STARTED)openMenu();return;}
     if(PAUSED||!STARTED)return;
-    if(e.code==='Space')heroJump();else if(e.code==='KeyJ')heroAttack();else if(e.code==='KeyK'||e.code==='KeyC'||e.code==='ControlLeft')heroDodge();});
-  addEventListener('keyup',e=>{KEY[e.code]=false;});addEventListener('blur',()=>{for(const k in KEY)KEY[k]=false;stickOff();LOOKT.id=null;MOUSE.drag=false;});
+    if(e.code==='Space')heroJump();else if(e.code==='KeyJ')heroAttack();else if(e.code==='KeyK'||e.code==='KeyC'||e.code==='ControlLeft')heroDodge();else if(e.code==='KeyQ'||e.code==='Tab')toggleLock();else if(e.code==='KeyE')doThing();else if(/^Digit[1-4]$/.test(e.code))useSkill(+e.code[5]-1);});
+  addEventListener('keyup',e=>{KEY[e.code]=false;});addEventListener('blur',()=>{for(const k in KEY)KEY[k]=false;H.gBtn=false;stickOff();LOOKT.id=null;MOUSE.drag=false;});
   // touch: the left part of the screen moves him, everything else turns the camera
   const stickOff=()=>{STICK.id=null;STICK.x=STICK.y=0;pad.classList.remove('on');pad.style.left=pad.style.top='';knob.style.transform='';};
   const zone=$('touch');
@@ -36,10 +36,10 @@ function inputInit(){
   const btn=(id,f)=>{const b=$(id);let px=0,py=0,on=null;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();on=e.pointerId;px=e.clientX;py=e.clientY;try{b.setPointerCapture(on);}catch(_){}b.classList.add('down');if(!PAUSED&&STARTED)f();});
     b.addEventListener('pointermove',e=>{if(e.pointerId===on&&e.pointerType!=='mouse'){camTurn((e.clientX-px)*.0062,(e.clientY-py)*.0045);px=e.clientX;py=e.clientY;}});
     for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{on=null;b.classList.remove('down');});};
-  btn('bAtk',heroAttack);btn('bJump',heroJump);btn('bDodge',heroDodge);
+  btn('bAtk',heroAttack);btn('bJump',heroJump);btn('bDodge',heroDodge);btn('bGuard',()=>{H.gBtn=true;});btn('bLock',toggleLock);for(let i=0;i<4;i++)btn('bS'+(i+1),()=>useSkill(i));btn('bDo',doThing);for(const n of ['pointerup','pointercancel','lostpointercapture'])$('bGuard').addEventListener(n,()=>{H.gBtn=false;});
   // mouse: a click holds the pointer (where the browser allows it), otherwise dragging turns the camera
   zone.addEventListener('mousedown',e=>{if(PAUSED||!STARTED||e.sourceCapabilities&&e.sourceCapabilities.firesTouchEvents)return;
-    if(MOUSE.lock){if(e.button===0)heroAttack();else if(e.button===2)heroDodge();return;}
+    if(MOUSE.lock){if(e.button===0)heroAttack();else if(e.button===2)heroDodge();else if(e.button===1){e.preventDefault();toggleLock();}return;}
     MOUSE.drag=true;MOUSE.x=e.clientX;MOUSE.y=e.clientY;MOUSE.mv=0;if(e.button===2)heroDodge();
     if(e.button===0&&!MOUSE.no)try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{MOUSE.no=true;});}catch(_){MOUSE.no=true;}});
   addEventListener('mousemove',e=>{if(PAUSED)return;if(MOUSE.lock)camTurn(clamp(e.movementX,-160,160)*.0026,clamp(e.movementY,-160,160)*.0022);else if(MOUSE.drag){const a=e.clientX-MOUSE.x,b=e.clientY-MOUSE.y;MOUSE.mv+=Math.abs(a)+Math.abs(b);camTurn(a*.005,b*.004);MOUSE.x=e.clientX;MOUSE.y=e.clientY;}});

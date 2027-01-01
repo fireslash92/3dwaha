@@ -38,17 +38,19 @@ function camClear(px,py,ph,dx,dy,dh,want){
     for(const o of solidsAt(x,y))if(o.wall&&h<o.base+o.top+4&&(o.w?x>o.x-7&&x<o.x+o.w+7&&y>o.y-7&&y<o.y+o.h+7:Math.hypot(x-o.x,y-o.y)<o.r+7))return Math.max(26,s-12);}
   return want;
 }
+// in the clearing it stays this side of the trees, so no branch hides the guardian
+function rimIn(x,y,bx,by){const c=OW.clearing,l=Math.hypot(bx,by)||1,px=x-c.x,py=y-c.y,b=(px*bx+py*by)/l,R=BOSS.R+22;return (-b+Math.sqrt(Math.max(0,b*b-(px*px+py*py-R*R))))/l;}
 function camStep(dt){
   const C=CAMR,port=view.h>view.w,cam=GL.cam;C.touch+=dt;
-  cam.fov=port?1.02:.88;const want=(port?186:158)*C.zoom*(H.fight?1.1:1);
+  cam.fov=port?1.02:.88;let want=(port?186:158)*C.zoom*(BOSS.on?port?1.55:1.5:H.fight?1.1:1);C.bs=(C.bs||0)+((BOSS.on?1:0)-(C.bs||0))*Math.min(1,dt*2);
   // left alone, it drifts round behind him as he runs
   if(C.touch>1.6&&!MOUSE.lock&&H.speed>60&&!H.act&&H.down<=0){const [fx,fy]=fwdOf(H.yaw),a=angDiff(Math.atan2(fx,-fy),C.yaw);if(Math.abs(a)<2.5)C.yaw+=a*Math.min(1,dt*.95)*Math.min(1,(C.touch-1.6)*1.5);C.pitch+=(.27-C.pitch)*Math.min(1,dt*.5);}
   const k=C.snap?1:1-Math.exp(-dt*13),kh=C.snap?1:1-Math.exp(-dt*(H.air?6:10));C.x+=(H.x-C.x)*k;C.y+=(H.y-C.y)*k;C.h+=(H.h-C.h)*kh;
-  const [fx,fy]=camF(),cp=Math.cos(C.pitch),sp=Math.sin(C.pitch),th=C.h+40,bx=-fx*cp,by=-fy*cp,free=camClear(C.x,C.y,th,bx,by,sp,want);
+  const [fx,fy]=camF(),cp=Math.cos(C.pitch),sp=Math.sin(C.pitch),th=C.h+40,bx=-fx*cp,by=-fy*cp,q0=BOSS.on?(want=Math.min(want,Math.max(120,rimIn(C.x,C.y,bx,by)))):0,free=camClear(C.x,C.y,th,bx,by,sp,want);
   C.d+=(free-C.d)*(C.snap||free<C.d?Math.min(1,C.snap?1:dt*22):Math.min(1,dt*3));C.snap=false;
   let x=C.x+bx*C.d,y=C.y+by*C.d,h=Math.max(th+sp*C.d,heightAt(C.x+bx*C.d,C.y+by*C.d)+8),sx=0,sy=0;
   if(C.shake>.05){C.ph+=dt*60;sx=Math.sin(C.ph*1.7)*C.shake*.5;sy=Math.cos(C.ph*2.3)*C.shake*.5;C.shake*=Math.exp(-dt*9);}
   cam.position.set(x+sx,h+sy,-y);
-  const lh=C.h+36+(port?6:9);cam.setTarget(V3(C.x+fx*24+sx,lh+(h+sy-(th+sp*C.d))*.4,-(C.y+fy*24)));
+  const lh=C.h+36+(port?6:9)+C.bs*16;cam.setTarget(V3(C.x+fx*24+sx,lh+(h+sy-(th+sp*C.d))*.4,-(C.y+fy*24)));
   CINE.see.set(H.x,H.h+26,-H.y,30);GL.tgt.x=H.x;GL.tgt.y=H.y;shadowBox();
 }

@@ -31,3 +31,8 @@
 - الضبّ والعقرب: منحوتان بالكامل في `tools/blender/monsters_real.py`، وخاماتهما (القشور والدرع) مولّدة فيه.
 - إعادة البناء: شغّل `monsters_real.py` لكل وحش (سطر الاستعمال في أوله)، ثم `node tools/pack-one.mjs in.glb assets/real/mon_X.glb 512`.
 - ألوان النقاط محفوظة كما تُرسم (sRGB)، و`src/ow/realfoes.js` يلغي تفتيح المحمّل لها مرة واحدة.
+
+## عائشة الواقعية (`aisha.glb`) وحارس النور (`mon_guardian.glb`)
+- عائشة: الجسم والبشرة والعيون والحذاء من بيانات MakeHuman نفسها التي لناصر (CC0)، والثوب واللحاف والحزام والمغزل مبنية في `tools/blender/aisha_real.py`.
+- الحارس: بومة منحوتة بالكامل في `tools/blender/guardian_real.py`، بلا ملفات من الخارج.
+- إعادة البناء: شغّل الملف (سطر الاستعمال في أوله)، ثم `node tools/pack-one.mjs in.glb out.glb 512` لعائشة و`1024` للحارس.

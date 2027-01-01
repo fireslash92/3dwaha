@@ -48,14 +48,14 @@ OW.real.foe=function(type){
   const key='real_'+type,CK=BABYLON.VertexBuffer.ColorKind;for(const m of RIG.cs[key].meshes){const d=!m.__asPainted&&m.getVerticesData&&m.getVerticesData(CK);if(!d)continue;for(let i=0;i<d.length;i++)if(i%4!==3)d[i]=Math.pow(d[i],2.2);m.setVerticesData(CK,d,false,4);m.__asPainted=true;}
   const sc=GL.scene,r=RIG.cs[key].instantiateModelsToScene(n=>'rf_'+n,false),root=new BABYLON.TransformNode('mon',sc),lift=new BABYLON.TransformNode('ml',sc),flip=new BABYLON.TransformNode('mflip',sc),g0=r.rootNodes[0];lift.parent=root;flip.parent=lift;flip.rotation.y=Math.PI;g0.parent=flip;
   for(const g of r.animationGroups)g.dispose();
-  const C=(a,b,c)=>new BABYLON.Color3(a,b,c),LK={fur:[C(1.25,1.2,1.1),C(.25,.25,.26),C(.03,.03,.03),10],tufts:[C(1.5,1.42,1.28),C(.33,.33,.33),C(.05,.045,.04),14],scales:[C(1.12,1.07,1),C(.18,.18,.19),C(.10,.095,.085),22],chitin:[C(1.6,1.4,1.3),C(.42,.40,.40),C(.62,.60,.58),42],gloss:[C(1,1,1),C(.25,.25,.25),C(.75,.75,.75),110]};
+  const C=(a,b,c)=>new BABYLON.Color3(a,b,c),LK={fur:[C(1.25,1.2,1.1),C(.25,.25,.26),C(.03,.03,.03),10],tufts:[C(1.5,1.42,1.28),C(.33,.33,.33),C(.05,.045,.04),14],scales:[C(1.12,1.07,1),C(.18,.18,.19),C(.10,.095,.085),22],chitin:[C(1.6,1.4,1.3),C(.42,.40,.40),C(.62,.60,.58),42],gloss:[C(1,1,1),C(.25,.25,.25),C(.75,.75,.75),110],glow:[C(1,1,1),C(.7,.7,.7),C(.8,.8,.8),120]};
   const meshes=g0.getChildMeshes(false).filter(m=>m.getTotalVertices());
   for(const m of meshes){const p=m.material,k=p.name.replace(/2$/,''),id='beast_'+type+p.name;let n=REAL.mats[id];
-    if(!n){const q=LK[k];n=REAL.mats[id]=new BABYLON.StandardMaterial(id,sc);n.diffuseTexture=p.albedoTexture||null;if(p.bumpTexture){n.bumpTexture=p.bumpTexture;n.invertNormalMapX=p.invertNormalMapX;n.invertNormalMapY=p.invertNormalMapY;}n.diffuseColor=q[0];n.emissiveColor=q[1];n.specularColor=q[2];n.specularPower=q[3];n.maxSimultaneousLights=2;n.backFaceCulling=k!=='tufts';if(k!=='tufts'&&k!=='fur')beastShine(n,...({gloss:[1.1,160,.35],chitin:[.55,34,.42],scales:[.10,16,.10]}[k]));
+    if(!n){const q=LK[k];n=REAL.mats[id]=new BABYLON.StandardMaterial(id,sc);n.diffuseTexture=p.albedoTexture||null;if(p.bumpTexture){n.bumpTexture=p.bumpTexture;n.invertNormalMapX=p.invertNormalMapX;n.invertNormalMapY=p.invertNormalMapY;}n.diffuseColor=q[0];n.emissiveColor=q[1];n.specularColor=q[2];n.specularPower=q[3];n.maxSimultaneousLights=2;n.backFaceCulling=k!=='tufts';if(k!=='tufts'&&k!=='fur')beastShine(n,...({gloss:[1.1,160,.35],glow:[1.2,190,.25],chitin:[.55,34,.42],scales:[.10,16,.10]}[k]));
       for(const t of [n.diffuseTexture,n.bumpTexture])if(t)t.anisotropicFilteringLevel=4;
       if(k==='tufts'){n.diffuseTexture.hasAlpha=true;n.alphaCutOff=.42;}}
-    m.material=n;m.hasVertexAlpha=false;m.useVertexColors=true;m.receiveShadows=false;m.alwaysSelectAsActiveMesh=true;m.isPickable=false;if(k!=='tufts'&&k!=='gloss')glCast(m);else if(k==='tufts'){m.__noAO=true;rigNoAO();}}
-  const all=g0.getDescendants(false).filter(n=>n.getClassName()==='TransformNode'&&/^rf_(body|hips|head|abd|spine|chest|neck2?|jaw|sting|tail\d|[fb]\d[LR]|l\d[ab][LR]|arm\d[LR]|claw[LR]|thumb[LR])$/.test(n.name));
+    m.material=n;m.hasVertexAlpha=false;m.useVertexColors=true;m.receiveShadows=false;m.alwaysSelectAsActiveMesh=true;m.isPickable=false;if(k!=='gloss'&&k!=='glow'&&(k!=='tufts'||type==='guardian'))glCast(m);if(k==='tufts'){m.__noAO=true;rigNoAO();}}
+  const all=g0.getDescendants(false).filter(n=>n.getClassName()==='TransformNode'&&/^rf_(body|hips|head|abd|spine|chest|neck2?|jaw|sting|tail\d?|w\d[LR]|leg[LR]|[fb]\d[LR]|l\d[ab][LR]|arm\d[LR]|claw[LR]|thumb[LR])$/.test(n.name));
   return {root,lift,meshes,glb:r,flip,bones:new Bones(g0,all),ph:Math.random(),k:{},T:{},flashA:.3,pose:beastPose};
 };
 

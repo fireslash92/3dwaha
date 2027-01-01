@@ -20,7 +20,7 @@ function shade3(h,k){const c=hex3(h);return '#'+c.map(v=>Math.round(clamp(v*(1+k
 const rollDmg=base=>Math.max(1,Math.round(base*(.9+Math.random()*.2)));
 // the three monsters: names and numbers from the first game (battle.js, elements.js); defence eased for real-time blows
 const ENEMIES={
-  lizard:{name:'ضبّ شوكي',hp:24,atk:9,def:5,agi:5,xp:14},
-  wolf:{name:'ذئب الوادي',hp:38,atk:11,def:7,agi:11,xp:26},
-  scorpion:{name:'عقرب الوادي',hp:46,atk:14,def:8,agi:8,xp:34},
+  lizard:{name:'ضبّ شوكي',hp:24,atk:9,def:5,agi:5,xp:28},
+  wolf:{name:'ذئب الوادي',hp:38,atk:11,def:7,agi:11,xp:52},
+  scorpion:{name:'عقرب الوادي',hp:46,atk:14,def:8,agi:8,xp:68},
 };

@@ -81,17 +81,18 @@ void main(){vec3 d=normalize(vDir);float el=asin(clamp(d.y,-1.0,1.0))/3.14159265
     try{new RealLand(m);}catch(err){console.warn('real land off',err);}
   },
   /* Nasser himself: a boy's own skin, hair and cloth from photographs (assets/real/nasser.glb), lit by the sun alone, without the painted bands of light */
-  hero(I){
+  hero(I){REAL.hero=this.person(I,'nas');H.staff.dispose();H.staff=this.staff();},
+  person(I,tag='ais'){
     const C=(r,g,b)=>new BABYLON.Color3(r,g,b),src={};for(const m of RIG.cs[I.key].meshes)src[m.name]=m.material;
     const LK={skin:[C(1,.96,.92),C(.22,.17,.14),C(.10,.085,.075),22],hair:[C(1,1,1),C(.22,.22,.24),C(.13,.12,.11),28],eyes:[C(1,1,1),C(.14,.14,.14),C(.65,.65,.65),120],brass:[C(1,1,1),C(.1,.08,.05),C(.8,.65,.4),40],leather:[C(1.5,1.4,1.3),C(.22,.20,.18),C(.13,.11,.09),24],shoes:[C(1,1,1),C(.08,.08,.08),C(.14,.12,.1),24]},mats={};
     for(const m of I.meshes){if(!m.getTotalVertices||!m.getTotalVertices())continue;const p=src[m.name.replace(/^nasser_/,'')];if(!p)continue;const k=p.name;
-      if(!mats[k]){const q=LK[k]||[C(1,1,1),C(.15,.16,.18),C(.02,.02,.02),8],n=mats[k]=new BABYLON.StandardMaterial('nas'+k,GL.scene);n.diffuseTexture=p.albedoTexture;if(p.bumpTexture){n.bumpTexture=p.bumpTexture;n.invertNormalMapX=p.invertNormalMapX;n.invertNormalMapY=p.invertNormalMapY;}
+      if(!mats[k]){const q=LK[k]||[C(1,1,1),C(.15,.16,.18),C(.02,.02,.02),8],n=mats[k]=new BABYLON.StandardMaterial(tag+k,GL.scene);n.diffuseTexture=p.albedoTexture;if(p.bumpTexture){n.bumpTexture=p.bumpTexture;n.invertNormalMapX=p.invertNormalMapX;n.invertNormalMapY=p.invertNormalMapY;}
         n.diffuseColor=q[0];n.emissiveColor=q[1];n.specularColor=q[2];n.specularPower=q[3];n.maxSimultaneousLights=2;n.backFaceCulling=false;n.twoSidedLighting=true;
         for(const t of [n.diffuseTexture,n.bumpTexture])if(t)t.anisotropicFilteringLevel=4;
         if(/hair|lash|brows|eyes/.test(k)){n.diffuseTexture.hasAlpha=true;n.transparencyMode=/lash|brows/.test(k)?BABYLON.Material.MATERIAL_ALPHATESTANDBLEND:BABYLON.Material.MATERIAL_ALPHATEST;n.alphaCutOff=k==='hair'?.35:.2;n.useAlphaFromDiffuseTexture=/lash|brows/.test(k);if(/lash|brows/.test(k))n.zOffset=-1;}}
       m.material=mats[k];m.hasVertexAlpha=false;m.useVertexColors=true;if(/lash|brows|eyes/.test(k)){GL.sg.removeShadowCaster(m,false);m.__noAO=true;rigNoAO();}
       if(m.morphTargetManager&&m.morphTargetManager.numTargets)(I.lids=I.lids||[]).push(m.morphTargetManager.getTarget(0));}
-    REAL.hero=mats;H.staff.dispose();H.staff=this.staff();
+    return mats;
   },
   // a cut branch, not quite straight, worn smooth: a knob left at the head, a leather grip, an iron foot
   staff(){

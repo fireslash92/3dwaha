@@ -1,3 +1,3 @@
 ["src/core/helpers.js","src/world/village-map.js","src/ow/shim.js","src/rpg/data.js","src/audio/zzfx.js","src/gl/bjs-assets.js",
-"src/gl/engine.js","src/gl/look.js","src/gl/style.js","src/gl/surface.js","src/gl/cinema.js","src/gl/lighting.js","src/gl/water2.js","src/gl/faces.js","src/gl/hero-rig.js","src/gl/people.js","src/gl/builders.js","src/gl/nature.js","src/gl/omani.js","src/gl/monsters3d.js",
-"src/ow/terrain.js","src/ow/scenery.js","src/ow/sound.js","src/ow/hero.js","src/ow/foes.js","src/ow/camera.js","src/ow/input.js","src/ow/hud.js","src/ow/main.js"]
+"src/gl/engine.js","src/gl/look.js","src/gl/style.js","src/gl/surface.js","src/gl/cinema.js","src/gl/lighting.js","src/gl/water2.js","src/gl/faces.js","src/gl/hero-rig.js","src/gl/people.js","src/gl/builders.js","src/gl/nature.js","src/gl/omani.js","src/gl/monsters3d.js","src/gl/bosses3d.js",
+"src/ow/terrain.js","src/ow/scenery.js","src/ow/sound.js","src/ow/hero.js","src/ow/foes.js","src/ow/combat.js","src/ow/ally.js","src/ow/boss.js","src/ow/camera.js","src/ow/input.js","src/ow/hud.js","src/ow/main.js"]

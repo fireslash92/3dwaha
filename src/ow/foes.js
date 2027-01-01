@@ -9,6 +9,7 @@ const FOE_KIND={
   scorpion:{r:21,size:.98,sight:270,walk:32,run:112,wind:.7,rest:1.15,near:76,kind:'sting',area:40,go:46,gait:[.30,34],hy:66}};
 const FOES=[];const FOE_HOME=[['lizard',1335,300],['wolf',560,-1080],['scorpion',2380,400]];
 const LEASH=640;
+const foeModels=()=>Object.keys(FOE_KIND).map(k=>(OW.real?'real_':'mon_')+k);
 
 function gaitPlugin(mat,box){
   class GaitPlugin extends BABYLON.MaterialPluginBase{
@@ -29,7 +30,7 @@ function gaitPlugin(mat,box){
 }
 function foeInit(){
   for(const [type,x,y] of FOE_HOME){
-    const d=ENEMIES[type],K=FOE_KIND[type],m=makeMonster3D({type,d}),f={type,d,K,m,r:K.r,x,y,hx:x,hy:y,h:heightAt(x,y),a:Math.random()*TAU,hp:d.hp,st:'wander',t:0,wait:1,vx:0,vy:0,ph:0,hitT:9,dieT:0,goal:null,sp:0};
+    const d=ENEMIES[type],K=FOE_KIND[type],m=OW.real?OW.real.foe(type):makeMonster3D({type,d}),f={type,d,K,m,r:K.r,x,y,hx:x,hy:y,h:heightAt(x,y),a:Math.random()*TAU,hp:d.hp,st:'wander',t:0,wait:1,vx:0,vy:0,ph:0,hitT:9,dieT:0,goal:null,sp:0};
     m.root.scaling.setAll(K.size);
     for(const me of m.meshes)if(/T_tex/.test(me.name)&&me.material){const v=me.getVerticesData('position'),mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<v.length;i++){const k=i%3;if(v[i]<mn[k])mn[k]=v[i];if(v[i]>mx[k])mx[k]=v[i];}   // the packed file keeps its own small units: the bounding box is in the world's
       f.box={min:mn,size:mx.map((q,k)=>q-mn[k])};f.gait=gaitPlugin(me.material,f.box);}
@@ -86,7 +87,12 @@ function foeStep(f,dt){
 }
 function foeAim(f){const K=f.K,q=K.kind==='spin'?0:K.kind==='leap'?K.go*.72:K.go*.5+34;return [f.x+Math.cos(f.aim)*q,f.y+Math.sin(f.aim)*q,K.kind==='leap'?K.area+6:K.area];}
 function foePose(f,dt,t){
-  const m=f.m,K=f.K,far=Math.hypot(f.x-GL.tgt.x,f.y-GL.tgt.y)>1500;if(far||f.dead&&f.dieT>1.6){m.root.setEnabled(false);return;}m.root.setEnabled(true);
+  const m=f.m,K=f.K,far=Math.hypot(f.x-GL.tgt.x,f.y-GL.tgt.y)>1500;if(far||f.dead&&f.dieT>(m.pose?4:1.6)){m.root.setEnabled(false);return;}m.root.setEnabled(true);if(m.pose)m.pose(f,dt,t);else foePose0(f,m,K,t,dt);
+  // the bones follow the body in the same frame; left to themselves they lag behind a quick turn or leap and stretch the skin
+  for(const n of f.nodes||(f.nodes=[m.root,...m.root.getDescendants(false).filter(n=>n.computeWorldMatrix)]))n.computeWorldMatrix(true);
+  const fl=f.hitT<.1||f.st==='wind'&&f.t>K.wind-.12;if(m.flash!==fl){m.flash=fl;for(const me of m.meshes){me.renderOverlay=fl;me.overlayColor=f.st==='wind'?new BABYLON.Color3(1,.35,.2):BABYLON.Color3.White();me.overlayAlpha=m.flashA||.6;}}
+}
+function foePose0(f,m,K,t,dt){
   const [sx,sy]=slopeAt(f.x,f.y,16),c=Math.cos(f.a),s=Math.sin(f.a);
   let y=f.h,pit=Math.atan(sx*c+sy*s),yaw=f.a,rol=0,qx=1,qy=1+.02*Math.sin(t*2.2+f.hx),qz=1;const mv=clamp(f.sp/(K.run*.8),0,1.1);
   f.ph+=f.sp*dt/K.gait[1]*TAU;if(f.gait)f.gait.g=[f.ph,K.gait[0]*Math.min(1,f.sp/30)*(.6+.4*mv),f.type==='wolf'?.52:.34];
@@ -97,7 +103,4 @@ function foePose(f,dt,t){
   if(f.hitT<.3){const w=1-f.hitT/.3;qy*=1-.18*w;qx*=1+.1*w;rol+=.16*w*Math.sin(f.hitT*50);}
   let k=1;if(f.dead){const q=ease(f.dieT/.45);rol+=1.5*q;y+=5*q-Math.max(0,f.dieT-1)*30;k=1-.4*ease((f.dieT-1)/.6);}
   m.root.position.set(f.x,y,-f.y);m.root.rotation.set(0,yaw,0);m.lift.rotation.set(rol,0,pit);m.root.scaling.set(K.size*qx*k,K.size*qy*k,K.size*qz*k);
-  // the bones follow the body in the same frame; left to themselves they lag behind a quick turn or leap and stretch the skin
-  for(const n of f.nodes||(f.nodes=[m.root,...m.root.getDescendants(false).filter(n=>n.computeWorldMatrix)]))n.computeWorldMatrix(true);
-  const fl=f.hitT<.1||f.st==='wind'&&f.t>K.wind-.12;if(m.flash!==fl){m.flash=fl;for(const me of m.meshes){me.renderOverlay=fl;me.overlayColor=f.st==='wind'?new BABYLON.Color3(1,.35,.2):BABYLON.Color3.White();me.overlayAlpha=.6;}}
 }

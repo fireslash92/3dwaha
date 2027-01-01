@@ -25,3 +25,9 @@
 - القماش والجلد: `rough_linen` و`brown_leather` و`hessian_230` من Poly Haven (CC0).
 - ذيل الثوب واللثمة والحزام والشنطة والحركات مبنية في `tools/blender/nasser_real.py`.
 - إعادة البناء: شغّل `nasser_real.py` (سطر الاستعمال في أوله)، ثم `node tools/pack-one.mjs in.glb assets/real/nasser.glb` (يحتاج @gltf-transform وmeshoptimizer وsharp).
+
+## الوحوش الواقعية (`mon_wolf.glb`، `mon_lizard.glb`، `mon_scorpion.glb`)
+- الذئب: جسمه وعظامه من «Wolf» في OpenGameArt ‏(CC0، https://opengameart.org/content/wolf-1 ، الملف `wolf.zip`). الفرو والألوان والعيون والأنياب والمخالب من عندنا.
+- الضبّ والعقرب: منحوتان بالكامل في `tools/blender/monsters_real.py`، وخاماتهما (القشور والدرع) مولّدة فيه.
+- إعادة البناء: شغّل `monsters_real.py` لكل وحش (سطر الاستعمال في أوله)، ثم `node tools/pack-one.mjs in.glb assets/real/mon_X.glb 512`.
+- ألوان النقاط محفوظة كما تُرسم (sRGB)، و`src/ow/realfoes.js` يلغي تفتيح المحمّل لها مرة واحدة.

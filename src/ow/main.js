@@ -15,13 +15,13 @@ async function boot(){
   const say=async(t,k)=>{$('loadText').textContent=t;$('loadBar').style.width=k+'%';await frame();};
   try{
     await say('نجهّز المشهد…',6);glInit();if(!GL.ok)throw new Error('no-webgl');GL.ownMats=[];loadOW();if(OW.real)await OW.real.load(say);lightInit();if(OW.real)OW.real.light();sizeView();
-    rigReady(heroModel());monPreload();
+    rigReady(heroModel());if(OW.real)foeModels().forEach(rigReady);else monPreload();
     await say('نرفع الجبال ونحفر الوادي…',18);buildHeights();await frame();buildLand();
     await say('نبني عين الوادي…',42);buildVillage();
     await say('نملأ العين والفلج…',52);buildLandmarks();
     await say('نزرع الغابة والنخيل…',62);plantLand();if(OW.real)OW.real.cliffs();
     await say('ناصر يلبس حذاءه…',82);
-    const ok=await waitFor(()=>[heroModel(),'mon_wolf','mon_lizard','mon_scorpion'].every(k=>rigReady(k)||RIG.st[k]==='failed'),45000);if(!ok||RIG.st[heroModel()]!=='ready')throw new Error('no-models');
+    const ok=await waitFor(()=>[heroModel(),...foeModels()].every(k=>rigReady(k)||RIG.st[k]==='failed'),45000);if(!ok||RIG.st[heroModel()]!=='ready')throw new Error('no-models');
     H.h=heightAt(H.x,H.y);CAMR.yaw=H.back?CAMR.yaw:0;H.yaw=CAMR.yaw+Math.PI;heroInit();fxInit();foeInit();
     await say('نفتح الطريق…',93);sceneryTick(true);step(1/60);draw(1/60);await frame();glDraw();
     OWT.ready=true;$('loadBar').style.width='100%';$('loading').classList.add('ready');$('start').disabled=false;$('start').textContent=H.back?'أكمل':'ابدأ';$('loadText').textContent='';

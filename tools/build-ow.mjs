@@ -9,12 +9,12 @@ const root=join(dirname(fileURLToPath(import.meta.url)),'..'),REAL=process.argv[
 const order=JSON.parse(read('src/ow/load-order.json')),b64=p=>readFileSync(join(root,p)).toString('base64');
 mkdirSync(join(out,'vendor'),{recursive:true});
 for(const f of ['babylon.min.js','meshopt_decoder.js'])copyFileSync(join(root,'vendor',f),join(out,'vendor',f));
-// only the four models and four sounds this trial uses; the realistic version has its own Nasser (tools/blender/nasser_real.py)
-const glb=k=>k==='nasser_real'?'assets/real/nasser.glb':`assets/models-packed/${k}.glb`;
-writeFileSync(join(out,'models.js'),'window.MODEL_DATA={'+[REAL?'nasser_real':'nasser_tunic','mon_wolf','mon_lizard','mon_scorpion'].map(k=>`${k}:"data:model/gltf-binary;base64,${b64(glb(k))}"`).join(',')+'};\n');
+// only the four models and four sounds this trial uses; the realistic version has its own Nasser and beasts (tools/blender/nasser_real.py, monsters_real.py)
+const glb=k=>k==='nasser_real'?'assets/real/nasser.glb':k.startsWith('real_')?`assets/real/mon_${k.slice(5)}.glb`:`assets/models-packed/${k}.glb`;
+writeFileSync(join(out,'models.js'),'window.MODEL_DATA={'+[...(REAL?['nasser_real','real_wolf','real_lizard','real_scorpion']:['nasser_tunic','mon_wolf','mon_lizard','mon_scorpion'])].map(k=>`${k}:"data:model/gltf-binary;base64,${b64(glb(k))}"`).join(',')+'};\n');
 writeFileSync(join(out,'sounds.js'),'window.SOUND_DATA={'+['step_sand1','step_sand2','step_sand3','amb_birds'].map(k=>`${k}:"${b64(`assets/sounds/${k}.mp3`)}"`).join(',')+'};\n');
 // the sample's scanned pictures and shapes (assets/real, CC0)
-if(REAL){order.splice(order.indexOf('src/ow/camera.js'),0,'src/ow/real.js');
+if(REAL){order.splice(order.indexOf('src/ow/camera.js'),0,'src/ow/real.js','src/ow/realfoes.js');
   writeFileSync(join(out,'real.js'),'window.REAL_TEX={'+readdirSync(join(root,'assets/real')).filter(f=>f.endsWith('.webp')).sort().map(f=>`${f.slice(0,-5)}:"data:image/webp;base64,${b64('assets/real/'+f)}"`).join(',')+'};\nwindow.REAL_MODELS='+read('assets/real/models.json')+';\n');}
 const TITLE='أسرار عين الوادي: '+(REAL?'النسخة الواقعية':'العالم المفتوح');
 const code=order.map(p=>`// ---- ${p} ----\n`+read(p).replace(/^'use strict';\n/m,'')).join('\n');

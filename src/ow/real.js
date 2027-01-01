@@ -13,8 +13,8 @@ OW.real={
     const raw=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);};
     for(const k in REAL_MODELS){const m=REAL_MODELS[k],q=m.s/32767*REAL.M;REAL.pr[k]={p:Array.from(raw(m.p,Int16Array),v=>v*q),n:Array.from(raw(m.n,Int8Array),v=>v/127),uv:Array.from(raw(m.u,Uint16Array),v=>v/65535),i:Array.from(raw(m.i,Uint16Array))};}
     this.sky();this.build();
-    // his pictures are read as painted (sRGB), as this game's lights expect; he is the first model asked for after this
-    const ob=BABYLON.SceneLoader.OnPluginActivatedObservable;if(ob)ob.addOnce(l=>{if('useSRGBBuffers' in l)l.useSRGBBuffers=false;});
+    // his pictures are read as painted (sRGB), as this game's lights expect; every model of this version is asked for after this
+    const ob=BABYLON.SceneLoader.OnPluginActivatedObservable;if(ob)ob.add(l=>{if('useSRGBBuffers' in l)l.useSRGBBuffers=false;});
   },
   /* the photographed sky, turned so that its sun stands where the light comes from */
   sky(){

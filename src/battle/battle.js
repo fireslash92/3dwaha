@@ -21,7 +21,7 @@ const ABILITIES=[
 ];
 const SPECIAL={id:'wadi',name:'ضربة عين الوادي',icon:'gem',desc:'حين يمتلئ شريط العزيمة، تضرب كل الأعداء ضربة هائلة.'};
 const ABILITY_TEASER={name:'؟؟؟',desc:'مهارة خاصة تظهر لاحقًا في رحلتك.'};
-const abilityOpen=a=>a.mon?hasNode(a.node):!isMon()&&levelOf(P.xp)>=a.lv;
+const abilityOpen=a=>a.node==='grip'?gripOpen():a.mon?hasNode(a.node):!isMon()&&levelOf(P.xp)>=a.lv;
 const battleEl=$('battle'),bMsg=$('bMsg'),bCmds=$('bCmds'),bParty=$('bParty'),bUi=$('bUi');
 let B=null;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -199,11 +199,11 @@ canvas.addEventListener('pointerdown',e=>{
 function rollDmg(base){return Math.max(1,Math.round(base*(.9+Math.random()*.2)));}
 async function runRound(){
   if(!B||B.busy)return;
-  B.busy=true;showCmds('main');B.round++;fearRound();
+  B.busy=true;showCmds('main');B.round++;fearRound();inkStart();
   const cm=B.cmds;if(B.stare&&await stareHit(cm.hero))return;if(!B||B.ended)return;if(await aishaHand())return;if(!B||B.ended)return;
   members().forEach(id=>{B.m[id].guard=!!cm[id]&&(cm[id].kind==='defend'||cm[id].kind==='talk');});   // he talks from behind his paws
   const order=[];
-  members().forEach(id=>{if(alive(id)&&(cm[id]||B.st[id].sleep>0))order.push({id,agi:mStat(id,'agi')+Math.random()*4+(cm[id]&&['flee','defend'].includes(cm[id].kind)?99:0)});});
+  members().forEach(id=>{if(alive(id)&&(cm[id]||B.st[id].sleep>0))order.push({id,agi:mStat(id,'agi')+Math.random()*4+(cm[id]&&['flee','defend'].includes(cm[id].kind)||cm[id]&&cm[id].a&&cm[id].a.id==='m_grip'?99:0)});});
   for(const id of petsUp())order.push({pet:id,agi:B[id].s.agi+Math.random()*4});
   aliveEnemies().forEach(e=>order.push({e,agi:e.d.agi+Math.random()*4}));
   order.sort((a,b)=>b.agi-a.agi);

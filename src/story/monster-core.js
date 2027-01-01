@@ -43,7 +43,7 @@ function buyNode(id){
 }
 
 /* ---------- forms ---------- */
-const monChapter=()=>P.flags.m15_told?15:P.flags.m14_told?14:P.flags.m13_told?13:P.flags.m12_told?12:P.flags.c10boss?11:10;
+const monChapter=()=>P.flags.m16_told?16:P.flags.m15_told?15:P.flags.m14_told?14:P.flags.m13_told?13:P.flags.m12_told?12:P.flags.c10boss?11:10;
 const formBefore=f=>f.tier===1?null:f.tier===2?FORMS.dabling:Object.values(FORMS).find(q=>q.path===f.path&&q.tier===f.tier-1);
 function formState(id){
   const f=FORMS[id],nd=TIER_NEED[f.tier],pv=formBefore(f);

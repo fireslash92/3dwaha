@@ -186,6 +186,14 @@ function drawFrozenAltar(g){g.fillStyle='rgba(0,0,0,.35)';ell(g,0,0,34,9);g.fill
    ========================================================= */
 const AREAS={};
 const onPathList=(paths,x,y,m)=>paths.some(p=>{for(let i=0;i<p.pts.length-1;i++){const a=p.pts[i],b=p.pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((x-a[0])*dx+(y-a[1])*dy)/l:0;t=clamp(t,0,1);if(Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y)<p.w/2+m)return true;}return false;});
+/* ---------- a river: two wandering banks and the dry places between them ---------- */
+const riverBank=(R,t,hi)=>hi?R.b+Math.sin(t/210+1)*20:R.a+Math.sin(t/170)*22;
+function riverWet(cfg,x,y,m=0){const R=cfg.river,t=R.v?y:x,s=R.v?x:y;if(s<riverBank(R,t)+m||s>riverBank(R,t,1)-m)return false;return !R.isles.some(([a,b,rx,ry])=>((x-a)/(rx+m))**2+((y-b)/(ry+m))**2<1);}
+function riverPath(g,cfg,W,H,m=0){const R=cfg.river,L=R.v?H:W;g.beginPath();for(let t=0;t<=L;t+=20){const q=riverBank(R,t)-m;R.v?g.lineTo(q,t):g.lineTo(t,q);}for(let t=L;t>=0;t-=20){const q=riverBank(R,t,1)+m;R.v?g.lineTo(q,t):g.lineTo(t,q);}g.closePath();}
+function paintRiver(g,cfg,W,H,B0){
+  riverPath(g,cfg,W,H,16);g.fillStyle='rgba(190,170,120,.4)';g.fill();riverPath(g,cfg,W,H,5);g.fillStyle='rgba(20,16,30,.55)';g.fill();riverPath(g,cfg,W,H);g.fillStyle=B0.water[1];g.fill();
+  for(const [x,y,rx,ry] of cfg.river.isles){const s=rx<60;g.fillStyle=s?'#14301e':'rgba(200,180,130,.75)';ell(g,x,y,rx+(s?3:12),ry+(s?3:9));g.fill();g.fillStyle=s?'#3a8a5a':B0.base[2];ell(g,x,y,rx,ry);g.fill();if(s){g.strokeStyle='rgba(190,250,200,.4)';g.lineWidth=1.5;for(let i=0;i<9;i++){const a=i/9*TAU;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*rx*.9,y+Math.sin(a)*ry*.9);g.stroke();}}}
+}
 function defineArea(cfg){
   const B0=BIOMES[cfg.biome],sc={id:cfg.id,area:cfg,biome:cfg.biome,W:cfg.W,H:cfg.H,bg:B0.base[1],colliders:[],statics:null,dark:!!B0.dark||!!cfg.dark,lights:[],
     music:cfg.music||(cfg.kind==='town'?B0.townMusic:B0.music),step:B0.step,enc:cfg.enc,name:cfg.name,safe:cfg.kind==='town'};
@@ -195,7 +203,7 @@ function defineArea(cfg){
   else{
     const paths=sc.paths=cfg.paths||[];
     // edges: dense trees all around except where exits open
-    const open=(x,y)=>(cfg.exits||[]).some(e=>Math.hypot(x-e.x,y-e.y)<(e.r||70))||(cfg.sea&&y<cfg.sea+10)||(cfg.ponds||[]).some(p=>((x-p.x)/(p.rx+16))**2+((y-p.y)/(p.ry+16))**2<1);
+    const open=(x,y)=>!!cfg.river&&(riverWet(cfg,x,y,-30)||cfg.river.isles.some(([a,b,rx,ry])=>((x-a)/(rx+20))**2+((y-b)/(ry+20))**2<1))||(cfg.exits||[]).some(e=>Math.hypot(x-e.x,y-e.y)<(e.r||70))||(cfg.sea&&y<cfg.sea+10)||(cfg.ponds||[]).some(p=>((x-p.x)/(p.rx+16))**2+((y-p.y)/(p.ry+16))**2<1);
     const add=(x,y,kind,v)=>{props.push({x,y,kind,v});circC(x,y-3,kind==='rock'?14:9,'tree');};
     for(let x=10;x<cfg.W;x+=38){if(!open(x,24))add(x+(R()-.5)*10,26+R()*10,cfg.edgeTree||'tree',(R()*3)|0);if(!open(x,cfg.H-12))add(x+(R()-.5)*10,cfg.H-8,cfg.edgeTree||'tree',(R()*3)|0);}
     for(let y=70;y<cfg.H-40;y+=40){if(!open(18,y))add(16+R()*8,y+(R()-.5)*10,'tree',(R()*3)|0);if(!open(cfg.W-16,y))add(cfg.W-18-R()*8,y+(R()-.5)*10,'tree',(R()*3)|0);}
@@ -274,6 +282,7 @@ function buildAreaGround(sc,S){
     if(sc.biome==='swamp')for(let k=0;k<6;k++){const a=R()*TAU,rr2=R()*.7;g.fillStyle='#5f8a44';ell(g,p.x+Math.cos(a)*p.rx*rr2,p.y+Math.sin(a)*p.ry*rr2,6,3.4);g.fill();if(R()<.4){g.fillStyle='#f3d6e0';circ(g,p.x+Math.cos(a)*p.rx*rr2+2,p.y+Math.sin(a)*p.ry*rr2-1,1.8);}}});
   else if(cfg.ponds)cfg.ponds.forEach(p=>{g.fillStyle='#9fc4d8';ell(g,p.x,p.y,p.rx,p.ry);g.fill();g.fillStyle='rgba(255,255,255,.5)';ell(g,p.x-p.rx*.3,p.y-p.ry*.3,p.rx*.4,p.ry*.25);g.fill();g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=2;ell(g,p.x,p.y,p.rx,p.ry);g.stroke();
     g.strokeStyle='rgba(120,160,185,.5)';g.lineWidth=.8;g.beginPath();for(let i=0;i<6;i++){const a=R()*TAU;g.moveTo(p.x,p.y);g.lineTo(p.x+Math.cos(a)*p.rx*.8,p.y+Math.sin(a)*p.ry*.8);}g.stroke();});
+  if(cfg.river)paintRiver(g,cfg,sc.W,sc.H,B0);
   g.lineCap='round';g.lineJoin='round';
   for(const p of sc.paths){g.strokeStyle=B0.pathEdge;g.lineWidth=p.w+8;g.beginPath();p.pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();
     g.strokeStyle=B0.path;g.lineWidth=p.w;g.stroke();
@@ -284,7 +293,7 @@ function buildAreaGround(sc,S){
     else if(B0.plaza==='deck'){g.save();ell(g,z.x,z.y,z.rx,z.ry);g.clip();g.strokeStyle='rgba(50,28,20,.55)';g.lineWidth=1.6;for(let y=z.y-z.ry,k=0;y<z.y+z.ry;y+=15,k++){if(k%2){g.fillStyle='rgba(60,30,16,.12)';g.fillRect(z.x-z.rx,y,z.rx*2,15);}g.beginPath();g.moveTo(z.x-z.rx,y);g.lineTo(z.x+z.rx,y);for(let x=z.x-z.rx+(k*47)%90;x<z.x+z.rx;x+=90){g.moveTo(x,y);g.lineTo(x,y+15);}g.stroke();}g.restore();}
     else for(let r=20;r<z.rx;r+=18){ell(g,z.x,z.y,r,r*z.ry/z.rx);g.stroke();}}
   if(cfg.rails)cfg.rails.forEach(r=>{g.strokeStyle='#6b4a2b';g.lineWidth=2;g.beginPath();r.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.strokeStyle='#7d7f82';g.lineWidth=1.4;[-5,5].forEach(o=>{g.beginPath();r.forEach((q,i)=>i?g.lineTo(q[0],q[1]+o):g.moveTo(q[0],q[1]+o));g.stroke();});});
-  for(let i=0;i<sc.W*sc.H/14000;i++){const x=R()*sc.W,y=R()*sc.H;if(onPathList(sc.paths,x,y,4))continue;g.strokeStyle=B0.grass;g.lineWidth=1;g.beginPath();for(let k=-1;k<=1;k++){g.moveTo(x,y);g.lineTo(x+k*3,y-6);}g.stroke();}
+  for(let i=0;i<sc.W*sc.H/14000;i++){const x=R()*sc.W,y=R()*sc.H;if(onPathList(sc.paths,x,y,4)||cfg.river&&riverWet(cfg,x,y,-8))continue;g.strokeStyle=B0.grass;g.lineWidth=1;g.beginPath();for(let k=-1;k<=1;k++){g.moveTo(x,y);g.lineTo(x+k*3,y-6);}g.stroke();}
   (sc.props||[]).forEach(p=>softShadow(g,p.x+6,p.y+2,p.kind==='rock'?24:22,7,.25));
   (cfg.houses||[]).forEach(h=>softShadow(g,h.x+h.w/2+10,h.base+4,h.w*.62,16,.3));
   return cv;
@@ -357,7 +366,7 @@ function areaAct(tg){
   if(f.kind==='heart'&&f.onAct)f.onAct();
 }
 function areaEncOk(){
-  const sc=scene;if(!sc.enc||sc.safe)return false;
+  const sc=scene;if(!sc.enc||sc.safe||sc.area.river&&riverWet(sc.area,hero.x,hero.y,-14))return false;
   if((sc.area.quiet||[]).some(q=>Math.hypot(hero.x-q[0],hero.y-q[1])<q[2]))return false;
   if(sc.area.kind==='dungeon'){if(Math.hypot(hero.x-sc.start.x,hero.y-sc.start.y)<120)return false;if(sc.area.bossRoom&&Math.hypot(hero.x-sc.end.x,hero.y-sc.end.y)<140)return false;return true;}
   return !(sc.area.exits||[]).some(e=>Math.hypot(hero.x-e.x,hero.y-e.y)<120);
@@ -383,6 +392,7 @@ function drawAreaMini(g,sc){
   g.fillStyle=B0.base[0];g.fillRect(0,0,sc.W,sc.H);
   g.strokeStyle=B0.path;g.lineCap='round';sc.paths.forEach(p=>{g.lineWidth=p.w;g.beginPath();p.pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();});
   if(sc.area.plaza){const z=sc.area.plaza;g.fillStyle=B0.path;ell(g,z.x,z.y,z.rx,z.ry);g.fill();}
+  if(sc.area.river)paintRiver(g,sc.area,sc.W,sc.H,B0);
   g.fillStyle='#4f8faa';(sc.area.ponds||[]).forEach(p=>{ell(g,p.x,p.y,p.rx,p.ry);g.fill();});if(sc.area.sea)g.fillRect(0,0,sc.W,sc.area.sea);
   g.fillStyle='#5f7a6a';sc.props.forEach(p=>{if(p.kind==='tree')g.fillRect(p.x-10,p.y-16,20,16);});
   (sc.area.houses||[]).forEach(h=>{g.fillStyle='#b9532f';g.fillRect(h.x-6,h.base-h.wallH-h.roofH+10,h.w+12,h.wallH+h.roofH-10);});

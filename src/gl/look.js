@@ -150,6 +150,7 @@ function glWater(sc){
     q.setEnabled(!dryVillage());W3.dyn.push({m:q,vis:()=>!dryVillage()});}
   if(sc.area){const cfg=sc.area;
     if(cfg.sea){const m=waterMat('#1f6f8f',.55,3);const q=MB().CreateGround('sea',{width:sc.W+3000,height:cfg.sea+1400},GL.scene);q.position.set(sc.W/2,1,-(cfg.sea-(cfg.sea+1400)/2));q.material=m;add(q);}
+    if(cfg.river)glRiver(sc,add);
     (cfg.ponds||[]).forEach(p=>{const B0=BIOMES[sc.biome],m=waterMat(B0.water?B0.water[0]:'#6fa8c0',.55,.4);const d=MB().CreateDisc('pond',{radius:1,tessellation:32},GL.scene);d.rotation.x=Math.PI/2;d.scaling.set(p.rx*.94,p.ry*.94,1);d.position.set(p.x,1.1,-p.y);d.material=m;add(d);});
   }
   if(sc.wadi){const s=WADI.spring,m=waterMat('#4f9fb8',.6,.5);

@@ -123,7 +123,7 @@ function artYeti(g,t,p,o,e){
 async function genBossAction(e){
   e.turn=(e.turn||0)+1;const d=e.d,ms=members().filter(alive).concat(petsUp());if(!ms.length)return;
   if(!e.enraged&&e.hp<e.max*.5){e.enraged=true;e.atkK=1.25;SFX.play('growl');shake(10,.7);await say(d.moves.rage||`${e.name} يغضب، وتشتد ضرباته!`,1300);}
-  if(d.moves.mute&&await monMute(e))return;if(d.moves.copy&&await shadeCopy(e))return;if(d.moves.buy&&await souqBuy(e))return;if(d.moves.stare&&await stareAct(e))return;
+  if(d.moves.mute&&await monMute(e))return;if(d.moves.copy&&await shadeCopy(e))return;if(d.moves.buy&&await souqBuy(e))return;if(d.moves.stare&&await stareAct(e))return;if(B.maw===e&&await mawStrike(e))return;if(d.moves.maw&&await mawAct(e))return;
   const pw=e.atkK||1;e.actT=time;
   const big=d.moves.big,every=d.moves.every||3;
   if(big&&e.turn%every===0){
@@ -152,7 +152,7 @@ ALLY_SPELLS.push(
   {id:'dawn',name:'فجر جديد',mp:30,lv:35,target:'party',icon:'heart',gen:{heal:5,add:60,revive:true},desc:'يعيد الساقطين ويملأ صحة الفريق.'},
 );
 async function genAbility(id,a,cmd){
-  const g=a.gen,w=mStat(id,'wis');if(g.selfHeal||g.shell||g.drain||g.shout)return monAbility(a,cmd);
+  const g=a.gen,w=mStat(id,'wis');if(g.grip)return gripAct(retarget(cmd.target));if(g.selfHeal||g.shell||g.drain||g.shout)return monAbility(a,cmd);
   if(g.heal){SFX.play('heal');for(const m of members()){if(!alive(m)){if(!g.revive)continue;setHP(m,mStat(m,'hp')*.3);}const b=mHP(m);setHP(m,b+w*g.heal+g.add);healPop(m,mHP(m)-b);}renderParty();await say(`${a.name} ${g.revive?'يعيد الفريق كله إلى المعركة':'تعيد للفريق صحته'}!`,950);return;}
   if(g.strike){await strike(id,retarget(cmd.target),g.strike,a.name,.12);return;}
   if(g.strikeAll){for(const e of aliveEnemies())await strike(id,e,g.strikeAll,a.name,.05);return;}

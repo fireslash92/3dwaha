@@ -260,7 +260,7 @@ function glCamera(dt){
   else if(ANBAR){tx=mix(ANBAR.C.x,hero.x,.35);ty=mix(ANBAR.C.y,hero.y,.35)+12;}
   else if(IRR){tx=IRR.cx;ty=IRR.cy;}
   else if(BOIL){tx=BOIL.cx;ty=BOIL.cy;}
-  else{tx=hero.x;ty=hero.y-(view.h>view.w*1.15?-GL.halfD*.12:GL.halfD*.06);}
+  else{tx=hero.x;ty=hero.y-(view.h>view.w*1.15?-GL.halfD*.12:GL.halfD*.06)-(scene.id==='m_rapids'?GL.halfD*.85:0);}
   const mx=Math.min(scene.W/2,GL.halfW*.72),my=Math.min(scene.H/2,GL.halfD*.5);
   tx=clamp(tx,mx,scene.W-mx);ty=clamp(ty,my,scene.H-my+(scene.interior?0:GL.halfD*.2));
   if(scene.interior){tx=scene.W/2;ty=mix(scene.H*.56,ty,.35);}

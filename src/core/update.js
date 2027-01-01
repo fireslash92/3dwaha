@@ -87,7 +87,7 @@ function update(dt){
   if(state==='play'||state==='dialog'||state==='fish')P.clock=(P.clock??540)+dt*DAY_RATE;
   for(const n of NPCS)if(n.scene===scene.id)updateNpc(n,dt);
   if(state==='play'){
-    const v=inputVector();
+    const v=raftMove(dt,inputVector());
     if(v){
       hero.dir=chooseDir(v,hero.dir);
       const sp=heroSpeed(),cl=collidersFor(hero);let p=resolve(hero.x+v.x*sp*dt,hero.y+v.y*sp*dt,HERO_R,cl,scene.W,scene.H);
@@ -131,7 +131,7 @@ function update(dt){
   const vw=view.w/view.zoom,vh=view.h/view.zoom;
   let tx,ty;
   if(state==='title'){tx=576+Math.sin(time*.12)*170-vw/2;ty=430+Math.cos(time*.1)*70-vh/2;}
-  else{const portrait=view.h>view.w*1.15;tx=hero.x-vw/2;ty=hero.y-18-vh/2+(portrait?vh*.1:0);}
+  else{const portrait=view.h>view.w*1.15;tx=hero.x-vw/2;ty=hero.y-18-vh/2+(portrait?vh*.1:0)-(scene.id==='m_rapids'?vh*.24:0);}
   tx=vw>=scene.W?(scene.W-vw)/2:clamp(tx,0,scene.W-vw);
   ty=vh>=scene.H?(scene.H-vh)/2:clamp(ty,0,scene.H-vh);
   const k=1-Math.exp(-dt*(state==='title'?2:OPT.camera==='snappy'?16:7));
@@ -139,7 +139,7 @@ function update(dt){
 }
 function snapCamera(){
   const vw=view.w/view.zoom,vh=view.h/view.zoom,portrait=view.h>view.w*1.15;
-  const tx=hero.x-vw/2,ty=hero.y-18-vh/2+(portrait?vh*.1:0);
+  const tx=hero.x-vw/2,ty=hero.y-18-vh/2+(portrait?vh*.1:0)-(scene.id==='m_rapids'?vh*.24:0);
   view.camX=vw>=scene.W?(scene.W-vw)/2:clamp(tx,0,scene.W-vw);
   view.camY=vh>=scene.H?(scene.H-vh)/2:clamp(ty,0,scene.H-vh);
 }

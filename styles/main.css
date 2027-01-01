@@ -517,12 +517,12 @@ button.row{cursor:pointer}
 .b-cmds .tone.wide{grid-column:1/-1;white-space:normal;line-height:1.35}
 .skill.treaty.on{border-color:#5fb89a!important}.tbar{display:block;height:6px;border-radius:9px;background:rgba(0,0,0,.35);margin:6px 0 8px;overflow:hidden}.tbar b{display:block;height:100%;background:#8fe0d0;border-radius:9px}
 /* the black noon: how hot his skin is; and two brothers beside him */
-:is(#heat,#gaze){position:absolute;z-index:6;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(36,20,40,.86);border:1.5px solid #e8a04a;color:#ffe8c4;font:600 13px/1.2 var(--font-body);pointer-events:none}
-:is(#heat,#gaze)[hidden]{display:none}:is(#heat,#gaze) i{display:block;width:112px;height:8px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden}:is(#heat,#gaze) u{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8a04a,#ff5a3c);border-radius:9px}
-:is(#heat,#gaze) small:empty{display:none}:is(#heat,#gaze).cool{border-color:#8a6ac8}:is(#heat,#gaze).cool u{background:#8a6ac8}:is(#heat,#gaze).hot{animation:heatp .5s infinite alternate}@keyframes heatp{to{border-color:#ff5a3c;box-shadow:0 0 14px #ff5a3c88}}
+:is(#heat,#gaze,#lethe){position:absolute;z-index:6;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(36,20,40,.86);border:1.5px solid #e8a04a;color:#ffe8c4;font:600 13px/1.2 var(--font-body);pointer-events:none}
+:is(#heat,#gaze,#lethe)[hidden]{display:none}:is(#heat,#gaze,#lethe) i{display:block;width:112px;height:8px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden}:is(#heat,#gaze,#lethe) u{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8a04a,#ff5a3c);border-radius:9px}
+:is(#heat,#gaze,#lethe) small:empty{display:none}:is(#heat,#gaze,#lethe).cool{border-color:#8a6ac8}:is(#heat,#gaze,#lethe).cool u{background:#8a6ac8}:is(#heat,#gaze,#lethe).hot{animation:heatp .5s infinite alternate}@keyframes heatp{to{border-color:#ff5a3c;box-shadow:0 0 14px #ff5a3c88}}
 .pm.pet.duo{padding:1px 6px}.pm.pet.duo .nm{font-size:13px}.pm.pet.duo .bar span{font-size:10px}
 @media (max-width:640px) and (orientation:portrait){.b-party:has(.duo){display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}.b-party:has(.duo)>:not(.duo){grid-column:1/-1}}
-@media (max-width:640px) and (orientation:portrait){:is(#heat,#gaze){top:calc(66px + env(safe-area-inset-top));left:12px;transform:none;padding:6px 11px}:is(#heat,#gaze) i{width:78px}}
+@media (max-width:640px) and (orientation:portrait){:is(#heat,#gaze,#lethe){top:calc(66px + env(safe-area-inset-top));left:12px;transform:none;padding:6px 11px}:is(#heat,#gaze,#lethe) i{width:78px}}
 /* the dream market: choosing a caravan, and the auction */
 .tpicks{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:4px 0 10px}
 .tpick{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;padding:8px;border-radius:12px;border:1.5px solid rgba(190,170,255,.28);background:rgba(255,255,255,.05);color:inherit;font:600 14px/1.35 var(--font-body);cursor:pointer}
@@ -541,3 +541,7 @@ button.row{cursor:pointer}
 .gatebar{height:12px;border-radius:6px;background:#1c0c10;overflow:hidden;margin:4px 0 12px}.gatebar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8a4a,#ffe08a);transition:width .15s}.drumhit{min-width:170px!important;min-height:58px!important;font-size:22px!important;touch-action:manipulation}
 /* the gaze of the one who never sleeps, and Aisha's gifts */
 #gaze{border-color:#ffd27a;background:rgba(16,22,58,.9)}#gaze.cool{border-color:#8fa4e8}#gaze u{background:linear-gradient(90deg,#ffe08a,#ff7a3a)}.tpick.gift15 small{line-height:1.5}
+/* the black river: forgetting, the boat, and what hands know */
+#lethe{border-color:#6ab0c8;background:rgba(10,18,44,.9)}#lethe.cool{border-color:#9ae0b0}#lethe u{background:linear-gradient(90deg,#8ff0ff,#3a5ad0)}
+#trace16{position:absolute;inset:0;z-index:30;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:8px;background:radial-gradient(circle at 50% 40%,rgba(30,70,110,.5),rgba(6,10,28,.88))}#trace16[hidden]{display:none}
+#trace16 .aucbox{box-sizing:border-box;border-color:#6ab0c8;background:linear-gradient(#24406a,#101a3a);padding:10px 14px}#trace16 h3{margin:0;color:#bff0ff}#trace16 .dtxt{margin:4px 0 6px;min-height:1.5em}#trace16 canvas{display:block;margin:0 auto;width:min(100%,calc((100dvh - 170px)*1.23),480px);aspect-ratio:320/260;border-radius:14px;touch-action:none;cursor:crosshair}#trace16 canvas:focus-visible{outline:3px solid #ffcf5a}#trace16 .actions{margin-top:8px}

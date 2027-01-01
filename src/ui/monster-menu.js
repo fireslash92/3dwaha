@@ -36,7 +36,7 @@ function tabForm(){
 
 /* ---------- the tree: drawn as a real tree of light, one touch to read a node, one to open it ---------- */
 function tabTree(){
-  const T=treeNow(),wide=T.length<TREE.length?404:458,CX=x=>40+x*54,CY=y=>420-y*88,top=P.flags.m15_told?-248:P.flags.m14_told?-160:P.flags.m12_told?-72:0,s=treeSel&&nodeOf(treeSel)||T.find(n=>nodeState(n)==='open')||T[0],st=nodeState(s);treeSel=s.id;
+  const T=treeNow(),wide=T.length<TREE.length?404:458,CX=x=>40+x*54,CY=y=>420-y*88,top=P.flags.m16_told?-340:P.flags.m15_told?-248:P.flags.m14_told?-160:P.flags.m12_told?-72:0,s=treeSel&&nodeOf(treeSel)||T.find(n=>nodeState(n)==='open')||T[0],st=nodeState(s);treeSel=s.id;
   let lines='',dots='';
   for(const n of T)for(const r of n.req||[]){const q=nodeOf(r),on=P.mon.nodes[r],own=P.mon.nodes[n.id];
     lines+=`<path d="M${CX(q.x)} ${CY(q.y)}C${CX(q.x)} ${CY(q.y)-44} ${CX(n.x)} ${CY(n.y)+44} ${CX(n.x)} ${CY(n.y)}" stroke="${TREE_BR[n.br][1]}" class="${own?'own':on?'open':''}"/>`;}
@@ -47,7 +47,7 @@ function tabTree(){
   return `<div class="treebox"><svg class="tree" viewBox="0 ${top} ${wide} ${484-top}" role="group" aria-label="شجرة المهارات"><path class="trunk" d="M202 484C196 430 206 380 202 300S198 120 202 40"/>${lines}${dots}${names}</svg>
   <aside class="treeinfo"><p class="big"><b>${AR(P.mon.sparks)}</b> شرارة</p><p class="muted">فتحت ${AR(own)} من ${AR(T.length)}</p>
     <div class="quest"><h4 style="margin-top:0">${s.name} <span class="chip">${TREE_BR[s.br][0]}</span></h4><p>${s.desc}</p>${s.ab?`<p class="muted">تكلّف ${AR(s.ab.mp)} طاقة في المعركة.</p>`:''}
-    ${st==='own'?'<span class="chip up">مفتوحة</span>':st==='shut'?`<p class="muted">${s.req.some(r=>!P.mon.nodes[r])?'افتح قبلها: '+s.req.filter(r=>!P.mon.nodes[r]).map(r=>nodeOf(r).name).join('، '):s.need==='c12boss'?'تُفتح حين يعود إليك ظلّك.':s.need==='c14boss'?'تُفتح حين تعود إليك شجاعتك.':s.need==='c15boss'?'تُفتح حين يعود إليك نومك.':'تُفتح حين يعود إليك صوتك.'}</p>`:`<button type="button" class="btn" data-buy="${s.id}"${P.mon.sparks<s.cost?' disabled':''}>افتح بـ${AR(s.cost)} شرارة</button>`}</div>
+    ${st==='own'?'<span class="chip up">مفتوحة</span>':st==='shut'?`<p class="muted">${s.req.some(r=>!P.mon.nodes[r])?'افتح قبلها: '+s.req.filter(r=>!P.mon.nodes[r]).map(r=>nodeOf(r).name).join('، '):s.need==='c12boss'?'تُفتح حين يعود إليك ظلّك.':s.need==='c14boss'?'تُفتح حين تعود إليك شجاعتك.':s.need==='c15boss'?'تُفتح حين يعود إليك نومك.':s.need==='c16boss'?'تُفتح حين تعود إليك يداك.':'تُفتح حين يعود إليك صوتك.'}</p>`:`<button type="button" class="btn" data-buy="${s.id}"${P.mon.sparks<s.cost?' disabled':''}>افتح بـ${AR(s.cost)} شرارة</button>`}</div>
     <p class="muted">الشرر يأتي من كل وحش تهزمه، ومن الجمرات المضيئة في الطريق (تعود كل يوم)، وثلاث شرارات مع كل مستوى${townLv('shrine')?'، ومن حجر الشرر في القرية':''}.</p></aside></div>`;
 }
 
@@ -135,7 +135,7 @@ function tabMbag(){
 }
 function tabJourney(){
   const Q=monQuest(),back=MON_ARC.map(([n,t,got],i)=>{const done=!!P.flags[`c${10+i}boss`],now=!done&&i===(monPart()-10);return `<li class="${done?'done':''}"><i>${done?'✓':''}</i><span class="grow"><b>${done||now?t:'؟؟؟'}</b><br><span class="muted">الفصل ${n}${done||now?` · ${done?'عاد إليك':'تبحث عن'}: ${got}`:''}</span></span></li>`;}).join('');
-  return `<h3>${['الفصل العاشر: الضُّبيب','الفصل الحادي عشر: صوت بلا فم','الفصل الثاني عشر: ظلّ يمشي وحده','الفصل الثالث عشر: سوق الأحلام','الفصل الرابع عشر: حرب القطعان','الفصل الخامس عشر: العين التي لا تنام'][monPart()-10]}</h3><div class="quest${Q.every(q=>q[0])?' done':''}"><ul class="check one">${Q.map(([ok,t])=>`<li class="${ok?'done':''}"><i>${ok?'✓':''}</i><span class="grow"><b>${t}</b></span></li>`).join('')}</ul></div>
+  return `<h3>${['الفصل العاشر: الضُّبيب','الفصل الحادي عشر: صوت بلا فم','الفصل الثاني عشر: ظلّ يمشي وحده','الفصل الثالث عشر: سوق الأحلام','الفصل الرابع عشر: حرب القطعان','الفصل الخامس عشر: العين التي لا تنام','الفصل السادس عشر: نهر النسيان'][monPart()-10]}</h3><div class="quest${Q.every(q=>q[0])?' done':''}"><ul class="check one">${Q.map(([ok,t])=>`<li class="${ok?'done':''}"><i>${ok?'✓':''}</i><span class="grow"><b>${t}</b></span></li>`).join('')}</ul></div>
   <h3>الطريق إلى وجهك</h3><p class="muted">عشرة فصول، وفي كل فصل يعود إليك شيء مما فقدته.</p><ul class="check">${back}</ul>`;
 }
 function tabWild(){
@@ -177,13 +177,13 @@ menuEl.addEventListener('click',e=>{
   if(d.tr){const [k,val]=d.tr.split(':');TRK[k]=k==='p'?+val:val;return ok(true,'tap');}
   if(d.send){const [a,q,i]=d.send.split(':'),v=sendCaravan(a,q,+i);TRK.p=null;return ok(v,'confirm','انطلقت القافلة في الضباب. ستعود وحدها.');}
   if(d.dream)return ok(buyDream(d.dream),'coin','طازج، ما زال فيه نصف حلم.');
-  if(d.craft){const r=MON_CRAFT.find(q=>q[0]===d.craft);if(!hasRes(r[2]))return ok(false);payRes(r[2]);P.inv[r[0]]=(P.inv[r[0]]||0)+r[1];bagMsg=`صنعت ${ITEMS[r[0]].name}.`;saveGame();return ok(true,'confirm');}
+  if(d.craft){const r=MON_CRAFT.find(q=>q[0]===d.craft);if(!hasRes(r[2]))return ok(false);payRes(r[2]);const n=r[1]*(P.flags.c16boss?2:1);P.inv[r[0]]=(P.inv[r[0]]||0)+n;bagMsg=`صنعت ${n>1?AR(n)+' × ':''}${ITEMS[r[0]].name}.`;saveGame();return ok(true,'confirm');}
 });
 
 /* ---------- battle buttons ---------- */
 function monCmds(items){
   const full=(P.gauge||0)>=100,sk=!(B.mute>0)&&!soldNow('skills')&&ABILITIES.filter(a=>a.mon&&abilityOpen(a)).length,tk=talkOn();
-  return `<button type="button" data-c="attack">انقضاض</button><button type="button" data-c="skills"${sk?'':' disabled'}>${soldNow('skills')?'مبيعة':'قدرات'}</button><button type="button" data-c="tame"${B.boss||B.arena?' disabled':''}>نداء</button>${tk?`<button type="button" data-c="talk"${B.mute>0||!B.enemies.some(canTalk)?' disabled':''}>${B.mute>0?'صامت':'حديث'}</button>`:''}<button type="button" data-c="defend"${soldNow('defend')?' disabled':''}>${soldNow('defend')?'مبيع':'تكوّر'}</button>
+  return `<button type="button" data-c="attack">انقضاض</button><button type="button" data-c="skills"${sk?'':' disabled'}>${soldNow('skills')?B.sold.ink?'منسيّة':'مبيعة':'قدرات'}</button><button type="button" data-c="tame"${B.boss||B.arena?' disabled':''}>نداء</button>${tk?`<button type="button" data-c="talk"${B.mute>0||!B.enemies.some(canTalk)?' disabled':''}>${B.mute>0?'صامت':'حديث'}</button>`:''}<button type="button" data-c="defend"${soldNow('defend')?' disabled':''}>${soldNow('defend')?'مبيع':'تكوّر'}</button>
     <button type="button" data-c="items"${items&&!soldNow('items')?'':' disabled'}>${soldNow('items')?'مبيع':'زاد'}</button><button type="button" data-c="flee"${B.boss||B.arena?' disabled':''}>فرار</button>
     <button type="button" class="special" data-c="special"${full?'':' disabled'} style="grid-column:span ${tk?1:2}">غضبة<small>${full?'غضبة الوحش':'الغضب '+AR(Math.floor(P.gauge||0))+'٪'}</small></button>`;
 }

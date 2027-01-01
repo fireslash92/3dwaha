@@ -57,6 +57,7 @@ function side(i){
 }
 function result(){
  if(match?.nightRun)return finishNight(match)
+ if(match?.duo)return endDuo(match)
  if(match?.youth)return endYouth(match)
  if(match?.clinic)return endClinic(match)
  let event=activeEvent,m=match,g=game,w=m.score[0]>m.score[1],s=g.step,train=!m.n,stats=m.stats[0]
@@ -87,7 +88,7 @@ function result(){
  if(trial)reaction=trial
  if(cup&&!end)reaction='الموعد القادم • '+quest()[2].replace('|','|Next • ')
  if(end&&s!==10)reaction='مريم • ما وصلنا للنهائي، بس شوف كم فريق سجل للموسم الجاي!|Maryam • We missed the final. Look at the teams signing up for next season!'
- function panel(){show(end?T(g.ending):train?L('التدريب','Practice'):L(w?'فوز':'خسارة',w?'Victory':'Defeat'),()=>'<h2 dir=ltr>'+m.score.join(' — ')+'</h2>'+starLine(m.box)+T(reaction)+(opened?'<p><b>'+L('حكاية جديدة في الهاتف • ','New phone story • ')+T(districtTales[m.club][0])+'</b></p>':'')+growth+'<p><b>'+L('تسديدات ناجحة','Makes')+' '+stats.made+'/'+stats.shots+' · '+L('تمريرات','Passes')+' '+stats.passes+' · '+L('متابعات','Rebounds')+' '+stats.rebounds+'</b></p>'+L('انتشار ثقافة السلة','Basketball culture')+' '+g.culture+'%'+menu(B(quickOnly?L('البداية','Title'):L('العودة للحارة','Back to the court'),quickOnly?home:explore,'primary'),m.clip?B(L('لقطة المباراة','Top play'),()=>cinemaStart(m,panel),'topPlay'):'',B(L('إعادة بطيئة','Slow replay'),()=>{reset();replay={at:0,back:panel}}),cup?B(L('المؤتمر الصحفي','Press room'),()=>interview(m.box,panel),'pressBtn'):'',cup?B(L('أرقام الموسم','Season stats'),()=>statsPage(g,panel)):'',B(L("تحليل المباراة","Box score"),()=>boxScore(m,panel),"wide"),cup&&!opt.still?B(L('مشهد الختام','Closing scene'),m.showScene):'',cup?B(L('جدول الدوري','League table'),()=>leagueScreen(panel,g.league.length>=5?2:0),'wide'):'' ),null)}
+ function panel(){show(end?T(g.ending):train?L('التدريب','Practice'):L(w?'فوز':'خسارة',w?'Victory':'Defeat'),()=>'<h2 dir=ltr>'+m.score.join(' — ')+'</h2>'+starLine(m.box)+T(reaction)+(opened?'<p><b>'+L('حكاية جديدة في الهاتف • ','New phone story • ')+T(districtTales[m.club][0])+'</b></p>':'')+growth+'<p><b>'+L('تسديدات ناجحة','Makes')+' '+stats.made+'/'+stats.shots+' · '+L('تمريرات','Passes')+' '+stats.passes+' · '+L('متابعات','Rebounds')+' '+stats.rebounds+'</b></p>'+L('انتشار ثقافة السلة','Basketball culture')+' '+g.culture+'%'+(m.goalStars?'<p class="won">'+'★'.repeat(m.goalStars)+' '+L('من تحديات اليوم','from today’s goals')+'</p>':'')+menu(B(quickOnly?L('البداية','Title'):L('العودة للحارة','Back to the court'),quickOnly?home:explore,'primary'),m.clip?B(L('لقطة المباراة','Top play'),()=>cinemaStart(m,panel),'topPlay'):'',B(L('إعادة بطيئة','Slow replay'),()=>{reset();replay={at:0,back:panel}}),cup?B(L('المؤتمر الصحفي','Press room'),()=>interview(m.box,panel),'pressBtn'):'',cup?B(L('أرقام الموسم','Season stats'),()=>statsPage(g,panel)):'',B(L("تحليل المباراة","Box score"),()=>boxScore(m,panel),"wide"),cup&&!opt.still?B(L('مشهد الختام','Closing scene'),m.showScene):'',cup?B(L('جدول الدوري','League table'),()=>leagueScreen(panel,g.league.length>=5?2:0),'wide'):'' ),null)}
  mode='result'
  if(cup&&!opt.still)m.showScene()
  else{m.outro=null;panel()}

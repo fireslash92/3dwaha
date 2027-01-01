@@ -5,7 +5,7 @@ function command(k){
  if(replay?.auto&&!veil.innerHTML&&['Space','KeyE','Escape'].includes(k)){if(replay.age>.35)endAuto();return}
  if(k==='Escape'){if(veil.innerHTML)veil.back?.();else pause();return}
  if(veil.innerHTML)return
- if(k==='KeyB'&&mode==='play'&&match.n>1){benchPanel(resume);return}
+ if(k==='KeyB'&&mode==='play'&&match.n>1&&!match.duo){benchPanel(resume);return}
  if(k==='KeyH'&&mode==='play'){guide(resume);return}
  if(mode==='intro'&&(k==='Space'||k==='KeyE'))explore()
  else if(mode==='explore'){
@@ -22,14 +22,16 @@ onkeydown=e=>{
  if(bindKey){if(e.code!=='Escape'){for(let k in opt.bindings)if(opt.bindings[k]===bindKey)delete opt.bindings[k];opt.bindings[e.code]=bindKey;apply()}bindKey='';bindings();return}
  let k=opt.bindings[e.code]||e.code
  if(!veil.innerHTML||k==='Escape')e.preventDefault()
+ if(mode==='play'&&match?.duo&&!veil.innerHTML&&P2[e.code]){if(!e.repeat){keys2[P2[e.code]]=true;if(replay)command(P2[e.code])}return}
  if(!e.repeat){keys[k]=true;command(k)}
 }
-onkeyup=e=>{keys[opt.bindings[e.code]||e.code]=false}
-onblur=()=>{keys={};if(!veil.innerHTML&&['play','explore'].includes(mode))pause()}
+onkeyup=e=>{if(P2[e.code])keys2[P2[e.code]]=false;keys[opt.bindings[e.code]||e.code]=false}
+onblur=()=>{keys={};keys2={};if(!veil.innerHTML&&['play','explore'].includes(mode))pause()}
 function pad(){if(el('drill'))return;
- let gp=navigator.getGamepads?.()[0];if(!gp){padKeys={};return}
- let a=gp.axes,b=gp.buttons,down=i=>!!b[i]?.pressed
- padKeys={KeyW:a[1]<-.35||down(12),KeyA:a[0]<-.35||down(14),KeyS:a[1]>.35||down(13),KeyD:a[0]>.35||down(15),Space:down(0),KeyE:down(2),KeyQ:down(3),KeyF:down(1),ShiftLeft:down(7),KeyR:down(5),Escape:down(9),KeyP:down(8),Tab:down(4),KeyV:down(10),KeyC:down(6),KeyG:down(11)}
+ const gps=[...(navigator.getGamepads?.()||[])].filter(Boolean);if(!gps.length){padKeys={};pad2={};return}
+ const readPad=gp=>{let a=gp.axes,b=gp.buttons,down=i=>!!b[i]?.pressed
+ return {KeyW:a[1]<-.35||down(12),KeyA:a[0]<-.35||down(14),KeyS:a[1]>.35||down(13),KeyD:a[0]>.35||down(15),Space:down(0),KeyE:down(2),KeyQ:down(3),KeyF:down(1),ShiftLeft:down(7),KeyR:down(5),Escape:down(9),KeyP:down(8),Tab:down(4),KeyV:down(10),KeyC:down(6),KeyG:down(11)}}
+ padKeys=readPad(gps[0]);pad2=match?.duo?readPad(gps[1]||gps[0]):{}
  for(let k in padKeys)if(padKeys[k]&&!previous[k]){
  if(veil.innerHTML){let items=[...veil.querySelectorAll('button')],i=items.indexOf(document.activeElement);if(k==='Space')items[Math.max(0,i)]?.click();else if(k==='KeyF'||k==='Escape')veil.back?.();else if(items.length)items[(i+items.length+(['KeyW','KeyA'].includes(k)?-1:1))%items.length].focus()}
  else command(k)}
@@ -56,7 +58,7 @@ function overlay(){
  }else if(mode==='play'){
  if(m.coach)txt=coachHUD(m)+skillTag(m)+'<div class="tools">'+'<button onclick="coachSkip()">'+L('تخطَّ الدرس','Skip lesson')+'</button>'+button('Escape','Ⅱ')+'</div>'
  else if(m.arc||m.duel)txt=(m.duel?duelHUD(m):arcHUD(m))+'<div class="tools">'+button('Escape','Ⅱ')+'</div>'
- else txt=sportBoard(m)+skillTag(m)+'<div class="tools">'+(m.bench.length?button('KeyB',m.pending?'⇄ ✓':m.recommend()?'⇄ !':'⇄'):'')+button('Escape','Ⅱ')+'</div><div class="hint">'+(m.team?L('اثبت F  •  انقر F لما تلمع الكرة  •  صدّ Space','Hold F to guard • Tap F when the ball glows • Space Block'):L('هاجم يمينًا ↘  •  اضغط Space وأفلت عند الأخضر  •  تمرير E','Attack right ↘ • Hold Space, release on green • E Pass'))+'</div>'
+ else txt=sportBoard(m)+skillTag(m)+'<div class="tools">'+(m.bench.length?button('KeyB',m.pending?'⇄ ✓':m.recommend()?'⇄ !':'⇄'):'')+button('Escape','Ⅱ')+'</div><div class="hint">'+(m.duo?L('لاعب 1: WASD و Space  •  لاعب 2: الأسهم و Enter','1: WASD, Space • 2: arrows, Enter'):m.team?L('اثبت F  •  انقر F لما تلمع الكرة  •  صدّ Space','Hold F to guard • Tap F when the ball glows • Space Block'):L('هاجم يمينًا ↘  •  اضغط Space وأفلت عند الأخضر  •  تمرير E','Attack right ↘ • Hold Space, release on green • E Pass'))+'</div>'
  }
  if(lastHUD!==txt){hud.innerHTML=txt;lastHUD=txt}
  if(touch.innerHTML&&mode==='explore'){let key=touch.querySelector('[data-key=KeyE]');let label=near?(near.kind?L('تفاعل','Use'):T(names[near.id])):L('تتبّع','Track');if(key&&key.textContent!==label)key.textContent=label}
@@ -102,7 +104,7 @@ function update(dt){
  }
  if(mode==='play'&&match.entry){match.entry+=dt;if(match.entry>=5.7)kickOff(match);return}
  if(replay){cinemaTick(dt);return}
- let g=game,K={...keys};for(let k in padKeys)if(padKeys[k])K[k]=true
+ let g=game,K={...keys};if(!match?.duo||padCount()>1)for(let k in padKeys)if(padKeys[k])K[k]=true
  if(mode==='intro'){
  let prev=seq;seq+=dt
  if(prev<7.82&&seq>=7.82)fx('rim')
@@ -122,7 +124,7 @@ function update(dt){
  }else if(mode==='play'){
  let m=match
  if(m.arc||m.duel){if(m.duel)duelStep(m,dt,K);else arcStep(m,dt,K);if(mode==='play'){sportStep(m,dt);if(++record%4===0)filmMatch(m)}return}
- if(m.coach)coachStep(m,dt,K);else m.step(dt,K);sportStep(m,dt);atmosStep(m,dt);if(commandPulse){keys.KeyG=false;commandPulse=false}
+ if(m.coach)coachStep(m,dt,K);else if(m.duo)m.step(dt,duoK1(K),duoK2());else m.step(dt,K);sportStep(m,dt);atmosStep(m,dt);goalsStep(m);if(commandPulse){keys.KeyG=false;commandPulse=false}
  if(++record%4===0)filmMatch(m)
  autoReplay(m)
  if(m.clinic&&m.clinic.id<3&&clinicCount(m)>=clinicGoal(m)&&(!m.delay||m.delay<.14)){result();return}

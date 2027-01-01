@@ -51,6 +51,11 @@ function paint(dt){
   if(wide>=1)span+=smooth((Math.abs(vx)-115)/210)*80
  }
  
+ if(m.duo&&!replay&&!m.freeThrow){
+  // Both people stay in the picture, wherever the ball is.
+  const q=project(m.user2.x,m.user2.y)[0],lo=Math.min(A[0],q,D[0]),hi=Math.max(A[0],q,D[0])
+  span=Math.max(span,((hi-lo)*1.2+300)/(wide<1?.9:1));x=bound(x,hi+110+(hi-lo)*.1-span/2,lo-110-(hi-lo)*.1+span/2)
+ }
  if(m.entry){
   people=runIn(m);focus=people[0]
   const f=people[m.entry<2.55?0:m.n],a=project(f.x,f.y)
@@ -95,6 +100,7 @@ function paint(dt){
  cutMarker(c,m)
  if(zone==="court"&&!venue&&!page.startsWith("talk"))relayCourt(c,m,g)
  if(m?.coach&&!replay)coachFloor(c,m)
+ if(m?.duo&&!replay)duoFloor(c,m)
  if(m?.duel&&!replay)duelFloor(c,m)
  if(m?.arc&&!replay)arcFloor(c,m)
  paintFX(c,m)
@@ -123,7 +129,7 @@ function paint(dt){
   c.beginPath();c.ellipse(0,0,28,14,0,Math.PI*.1,Math.PI*.1+Math.PI*1.8*focus.energy);c.stroke()
   c.restore()
  }
- if(m&&mode==='play')paintDefense(c,m)
+ if(m&&mode==='play'){paintDefense(c,m);if(m.duo)paintDuo(c,m)}
  if(m&&opt.meter&&m.meter>=0){
  let [a,d]=pos(focus);a=bound(a-54,10,W-120);d=Math.max(78,d-118*cam.k)
  c.fillStyle='#0b172a';c.fillRect(a-3,d-3,114,16);c.fillStyle='#f5c269';c.fillRect(a,d,108,10);c.fillStyle='#088665';let width=match.o.assist?32:18;c.fillRect(a+78-width/2,d,width,10);c.fillStyle="#72ffce";c.fillRect(a+75,d,6,10);c.fillStyle='white';c.fillRect(a+106*m.meter,d-4,4,18)

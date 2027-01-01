@@ -68,7 +68,7 @@ function atmosStep(m,dt){
  const e=m.scoring?.[(m.scoring?.length||0)-1]
  if((m.scoring?.length||0)>a.made){
   a.made=m.scoring.length
-  const diff=m.score[0]-m.score[1],kind=m.lastMake?.kind,p=m.ball.shooter,home=!e.team,big=m.reaction?.big
+  const diff=m.score[0]-m.score[1],kind=m.lastMake?.kind,p=m.ball.shooter,home=!e.team||m.duo==='vs',big=m.reaction?.big
   crowdShout(home?'cheer':'groan',size*(home?big?1:.68:.45))
   if(home){
    if(big&&!opt.still&&/dunk|oop|putback/.test(kind)){cam.y+=13;cam.k*=1.02}
@@ -77,7 +77,7 @@ function atmosStep(m,dt){
    else if(p?.heat===3)call('fire',4)
    else if(e.value===3)call(['three','three2'],3)
    else if(a.diff<0&&!diff)call('tie',3)
-   else if(a.diff<=0&&diff>0&&a.made>2)call('lead',3)
+   else if(a.diff<=0&&diff>0&&a.made>2&&!m.duo)call('lead',3)
    else if(e.value>1){if(m.stats[0].assists>a.assists&&chance(.6))call('assist',2);else if(!m.youth&&callNames[p?.id]&&chance(.5))call(callNames[p.id],2);else call(['two','two2','two3'],2)}
   }else if(a.diff>0&&!diff)call('tie',3)
   else if(e.value===3)call('rival3',2)
@@ -85,19 +85,19 @@ function atmosStep(m,dt){
   a.diff=diff;a.assists=m.stats[0].assists
  }
  if(m.stats[0].blocks>a.blocks[0]){crowdShout('cheer',size*.9);if(m.grabbed>a.grab){a.grab=m.grabbed;call('grab',4)}else call(['block','block2'],3)}
- else if(m.stats[1].blocks>a.blocks[1])crowdShout('groan',size*.7)
+ else if(m.stats[1].blocks>a.blocks[1]){if(m.duo==='vs'){crowdShout('cheer',size*.9);call(['block','block2'],3)}else crowdShout('groan',size*.7)}
  a.blocks=m.stats.map(s=>s.blocks)
  if(m.stats[0].steals>a.steals){crowdShout('cheer',size*.45);if(chance(.6))call(['steal','steal2'],2)}a.steals=m.stats[0].steals
  if(m.walled>a.wall){a.wall=m.walled;if(chance(.5))call('wall',2)}
- if(m.broke&&m.broke.at>a.broke){a.broke=m.broke.at;crowdShout(m.broke.by.team?'groan':'cheer',size*.8);if(!m.broke.by.team)call('ankle',3)}
+ if(m.broke&&m.broke.at>a.broke){a.broke=m.broke.at;crowdShout(m.broke.by.team&&m.duo!=='vs'?'groan':'cheer',size*.8);if(!m.broke.by.team||m.duo==='vs')call('ankle',3)}
  if(a.time>10&&m.time<=10&&!m.done)call('last',3)
  if(m.time>a.time+5)call('over',4)
  a.time=m.time
  // Late in a close game the stands clap for a stop.
- m.chant=m.team===1&&!!m.owner&&m.time<32&&Math.abs(m.score[0]-m.score[1])<5&&!m.freeThrow
+ m.chant=m.duo!=='vs'&&m.team===1&&!!m.owner&&m.time<32&&Math.abs(m.score[0]-m.score[1])<5&&!m.freeThrow
  a.beat-=dt
  if(m.chant&&a.beat<=0){a.beat=1.9;if(ac&&opt.effects&&size>.3){const at=ac.currentTime+.03;for(const [d,k] of[[0,1],[.32,1],[.64,0],[.8,0],[.96,0]])for(let i=0;i<(k?1:3);i++)clapAt(at+d+Math.random()*.02,size*(k?.3:.16),k)}}
- if(m.done&&!a.end&&m.score[0]!==m.score[1]){a.end=true;const w=m.score[0]>m.score[1];call(w?'win':'loss',5);crowdShout(w?'cheer':'groan',size*1.1)}
+ if(m.done&&!a.end&&m.score[0]!==m.score[1]){a.end=true;const w=m.duo==='vs'||m.score[0]>m.score[1];call(w?'win':'loss',5);crowdShout(w?'cheer':'groan',size*1.1)}
 }
 // Slow motion for the home side's dunks, shown in the dead ball and never twice in quick succession.
 function autoReplay(m){
@@ -107,7 +107,7 @@ function autoReplay(m){
  if(made&&made!==m.seen){
   m.seen=made
   const over=m.time<=0||Math.max(...m.score)>=m.o.target
-  if(!e.team&&/dunk|oop|putback/.test(kind)&&!over&&m.t-(m.lastAuto??-99)>14&&highlight.length>24){const frames=highlight.slice(-46);m.slow={auto:true,kind,frames,hit:frames.length-1,side:1,value:e.value,score:[...m.score],index:m.players.indexOf(m.ball.shooter)};m.lastAuto=m.t}
+  if((!e.team||m.duo==='vs')&&/dunk|oop|putback/.test(kind)&&!over&&m.t-(m.lastAuto??-99)>14&&highlight.length>24){const frames=highlight.slice(-46);m.slow={auto:true,kind,frames,hit:frames.length-1,side:e.team?-1:1,value:e.value,score:[...m.score],index:m.players.indexOf(m.ball.shooter)};m.lastAuto=m.t}
  }
  const s=m.slow;if(!s)return
  if(s.frames.length<s.hit+12&&record%4===0&&m.delay>0)s.frames.push(highlight[highlight.length-1])

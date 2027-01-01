@@ -27,7 +27,7 @@ export async function boot(canvas,data){
  weatherFX();decalInit(flatP)
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();S.on=false;cv.style.display='none'});S.on=true
 }
-const ballTex=()=>canvasTex(1024,512,(c,w,h)=>{c.fillStyle='#d9682b';c.fillRect(0,0,w,h);for(let i=0;i<15000;i++){const x=(i*769.13)%w,y=(i*331.7+i*i*.013)%h;c.fillStyle=i%2?'#8e35121f':'#ffb06a2e';c.fillRect(x,y,3,3)}c.strokeStyle='#1c1512';c.lineWidth=11;const l=f=>{c.beginPath();for(let i=0;i<=128;i++)c.lineTo(i/128*w,f(i/128));c.stroke()};l(()=>h/2);for(const x of[0,.25,.5,.75,1]){if(x%.5===0){c.beginPath();c.moveTo(x*w,0);c.lineTo(x*w,h);c.stroke()}}l(u=>h/2+h*.29*cos(u*4*PI));l(u=>h/2-h*.29*cos(u*4*PI))})
+const ballTex=(base='#d9682b',seam='#1c1512',grain=true)=>canvasTex(1024,512,(c,w,h)=>{c.fillStyle=base;c.fillRect(0,0,w,h);for(let i=0;i<15000;i++){const x=(i*769.13)%w,y=(i*331.7+i*i*.013)%h;c.fillStyle=i%2?(grain?'#8e35121f':'#0000001c'):grain?'#ffb06a2e':'#ffffff1c';c.fillRect(x,y,3,3)}c.strokeStyle=seam;c.lineWidth=11;const l=f=>{c.beginPath();for(let i=0;i<=128;i++)c.lineTo(i/128*w,f(i/128));c.stroke()};l(()=>h/2);for(const x of[0,.25,.5,.75,1]){if(x%.5===0){c.beginPath();c.moveTo(x*w,0);c.lineTo(x*w,h);c.stroke()}}l(u=>h/2+h*.29*cos(u*4*PI));l(u=>h/2-h*.29*cos(u*4*PI))})
 function weatherFX(){
  const n=2600,p=new Float32Array(n*6),r=()=>Math.random();for(let i=0;i<n;i++){const x=r()*44-22,y=r()*16,z=r()*36-18;p.set([x,y,z,x,y+.55,z],i*6)}
  const g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(p,3))
@@ -85,6 +85,8 @@ function actor(p,seen){const k=Actor.key(p),n=seen[k]=(seen[k]||0)+1,id=k+'#'+n;
 function sweep(){for(const [k,a] of pool){if(a.stamp!==stamp){a.root.visible=false;if(stamp-a.stamp>600||pool.size>34){a.root.removeFromParent();a.dispose();pool.delete(k)}}}}
 let release={t:9,v:new T.Vector3},heldLast=false,spin=0
 const tmp=new T.Vector3,prevB=new T.Vector3
+let skin=0
+export function ballSkin(i,list){if(!ball||i===skin)return;skin=i;const [, ,a,b]=list[i];ball.material.map?.dispose();ball.material.map=i?ballTex(a,b,false):ballTex();ball.material.needsUpdate=true}
 function showBall(b,holder,dt){
  ball.visible=!!(b||holder);if(!ball.visible){heldLast=false;return}
  prevB.copy(ball.position)

@@ -1,3 +1,10 @@
+# 0.30 • Bring a friend, come back tomorrow
+
+- Two players on one screen, against each other (1v1 to 3v3) or on the same side (2v2, 3v3). Player 1: WASD, Space. Player 2: arrows, Enter, or a gamepad. Each has a colour, a number and a stamina bar, and the camera keeps both in view.
+- Between two people the helpers play alike on both sides, blocks need a truer jump, and a dunk only falls to perfect timing.
+- Three goals a day, the same for everybody on that date. Their stars open four balls and four quick-match kits. Progress is kept on the device.
+- Friendlies leave the story, the squad and the goals alone. New suites: duo30 (rules) and duo30 (page).
+
 # 0.29 • Win it on defense, hear the crowd
 
 - Blocks: rivals dip before a jumper and two rings over the shooter meet at the best moment. Perfect timing takes the ball out of the air. Normal and Competitive rivals answer with pump fakes.

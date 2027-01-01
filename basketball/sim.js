@@ -8,6 +8,8 @@ const trait=(p,i)=>((TRAITS[p.id]||[])[i]??3)-3;
 // defensive decisions, room left to the shooter, odds of jumping at a shot, reach into passing lanes and how much a
 // hand in the face bothers them.
 const LEVELS=[{aim:.82,crowd:.40,carry:5.2,chase:5.6,think:.44,room:1.7,jump:.18,reach:.46,hands:.24},{aim:.56,crowd:.33,carry:5.9,chase:6.35,think:.25,room:1.32,jump:.50,reach:.58,hands:.38},{aim:.33,crowd:.19,carry:6.5,chase:6.95,think:.12,room:1.05,jump:.88,reach:.68,hands:.52}];
+// Helpers on both sides play alike when two people face each other.
+const EVEN={aim:.53,crowd:.33,carry:6,chase:6.25,think:.22,room:1.23,jump:.49,reach:.58,hands:.4};
 // Court measurements in metres. All input edges, clocks and motion live at 120 Hz.
 class Match {
  constructor(opts={}){
@@ -22,9 +24,9 @@ class Match {
   this.ball={x:0,y:0,z:1,vx:0,vy:0,vz:0,mode:'held',angle:0};
   for(let team=0;team<(this.practice?1:2);team++){
    for(let slot=0;slot<Math.max(1,this.n);slot++){
-    const id=!team&&o.line?o.line[slot]:team?(o.rival??2)===1&&slot===0?1:[o.rival??2,8,9,10,11][slot]:[0,...(o.roster||[]).filter(i=>i!==0)][slot]??[0,1,5,4,12][slot];
+    const id=!team&&o.line?o.line[slot]:team&&o.line2?o.line2[slot]:team?(o.rival??2)===1&&slot===0?1:[o.rival??2,8,9,10,11][slot]:[0,...(o.roster||[]).filter(i=>i!==0)][slot]??[0,1,5,4,12][slot];
     this.players.push({id,team,slot,dir:team?-1:1,x:0,y:0,z:0,vx:0,vy:0,speed:0,face:0,action:'idle',phase:0,energy:1,power:0,rest:0,hand:1,has:false,bounce:1,
-     blocks:0,takeaways:0,seconds:0,completed:0,assists:0,boards:0,level:team?0:(o.levels?.[id]||0),number:team?[7,11,23,8,33][slot]:({0:7,18:6,19:21,1:11,5:23,4:8,12:33})[id],color:team?'#b43742':o.color,gait:0,beat:0,cool:0,lock:0,guard:0,think:0,wait:0,points:0});
+     blocks:0,takeaways:0,seconds:0,completed:0,assists:0,boards:0,level:team?0:(o.levels?.[id]||0),number:team&&!o.line2?[7,11,23,8,33][slot]:({0:7,18:6,19:21,1:11,5:23,4:8,12:33})[id],color:team?'#b43742':o.color,gait:0,beat:0,cool:0,lock:0,guard:0,think:0,wait:0,points:0});
    }
   }
   this.bench=[];this.pending=null;this.autoRelief=false;this.changes=[];
@@ -32,10 +34,20 @@ class Match {
    if(![...(o.line?[0]:[]),1,4,5,18,19].includes(id)||this.players.some(p=>p.id===id))continue;
    this.bench.push({...this.players[0],id,slot:-1,number:({0:7,18:6,19:21,1:11,4:8,5:23})[id],level:o.levels?.[id]||0});
   }
+  // Two people on one machine: 'vs' puts the second on the other side, 'co' next to the first.
+  this.duo=o.duo||'';this.K2={};this.keys2={};
   this.start(0,true);
+ }
+ human(p){return !!p&&(p===this.user||p===this.user2)}
+ // Control follows the ball inside a team, and never leaves a player the other person is using.
+ take(p){
+  if(this.duo==='vs'){if(p.team)this.user2=p;else this.user=p}
+  else if(!p.team&&!this.human(p)){if(this.duo&&this.ball.last===this.user2)this.user2=p;else this.user=p}
+  else if(!p.team&&!this.duo)this.user=p;
  }
  // The opponent's settings. Alone they need to be sharper, and three good defenders together need to be less so.
  get opp(){
+  if(this.duo==='vs')return EVEN;
   const d=this.o.difficulty,key=d*10+this.n;
   if(this.oppKey!==key){
    const A=LEVELS[d],[B,k]=this.n===1&&d===1?[LEVELS[2],.85]:this.n===1&&d===2?[LEVELS[1],-.7]:this.n>2&&d===2?[LEVELS[1],.1]:this.n>2&&d===1?[{...LEVELS[2],jump:.5},.25]:[A,0];
@@ -82,7 +94,7 @@ class Match {
    p.face=Match.angle(p.dir,0);p.action='idle';p.glide=p.style=null;p.energy=Math.min(1,p.energy+.025);
   }
   this.cut=initial?-9:this.t;
-  this.user=this.players[0]; this.clock=18;this.delay=0;
+  this.user=this.players[0];this.user2=this.duo==='vs'?this.players[this.n]:this.duo?this.players[1]:null;this.clock=18;this.delay=0;
   this.give(this.players[team*this.n],false);this.attach();
  }
  act(p,name,time){p.hold=0;p.action=name;p.length=p.lock=time;p.phase=0}
@@ -90,7 +102,7 @@ class Match {
   this.link=null;
   if(this.owner)this.owner.has=false;
   this.screen=null;this.owner=p;p.has=true;p.wait=0;p.think=0;
-  if(!p.team)this.user=p;
+  this.take(p);
   if(this.team!==p.team)this.clock=18;
   this.team=p.team;this.meter=-1;this.ball.mode='held';this.ball.target=null;
   if(animate&&!p.lock)this.act(p,'catch',.17);
@@ -126,7 +138,8 @@ class Match {
   this.act(p,dunk?'dunk':layup?'layup':'shoot',.67);
   p.style=dunk?(sky||p.power>0&&run>3?'windmill':p.id===5||p.id===3?'two':run>3?'tomahawk':'one'):layup?(gate<1.1&&run>2.6?'euro':'roll'):floater?'floater':p.fade>this.t?'fade':null;
   // Rivals dip before a jump shot. That is the tell a defender reads, and it is shorter on the harder settings.
-  if(p.team&&!dunk&&!layup&&!this.freeThrow)p.hold=[.27,.16,.04][this.o.difficulty]??.18;
+  if(this.duo==='vs'){if(!dunk&&!layup&&!this.freeThrow)p.hold=.1}
+  else if(p.team&&!dunk&&!layup&&!this.freeThrow)p.hold=[.27,.16,.04][this.o.difficulty]??.18;
   // Carry the run-up into the finish instead of stopping dead before the jump.
   const keep=dunk?.62:layup?.98:0;
   if(keep&&d>keep){
@@ -136,13 +149,13 @@ class Match {
   }else p.glide=floater?{x:p.x+tx/d*1.05,y:p.y+ty/d*1.05}:run>2?{x:p.x+p.vx*.085,y:p.y+p.vy*.085}:null;
  }
  release(p){
-  const b=this.ball,o=this.o,d=Math.hypot(12.4*p.dir-p.x,p.y);
+  const b=this.ball,o=this.o,d=Math.hypot(12.4*p.dir-p.x,p.y),home=!p.team||this.duo==='vs';
   const feed=this.link;
   this.launch(p,'shot');
   // Three straight makes light the shooter up. A miss puts the fire out.
   const heat=p.heat||0;if(!this.freeThrow){b.heat=heat;p.heat=0}else b.heat=-1;
   this.ball.helper=feed&&feed.to===p&&this.t-feed.at<=2.4&&!this.freeThrow?feed.from:null;
-  const green=Math.abs(p.quality-.72)<(!p.team&&o.assist?.155:.082);
+  const green=Math.abs(p.quality-.72)<(home&&o.assist?.155:.082);
   this.shotFeedback={timing:p.quality,d,perfect:green,pressure:0,team:p.team};
   this.perfect=!p.team&&green?1.25:0;
   let pressure=0;
@@ -151,10 +164,12 @@ class Match {
    pressure=Math.max(pressure,Math.max(0,1-gap/2.25)*(q.action==='block'?1.6:1));
    this.shotFeedback.pressure=Math.min(pressure,1);
    // The person playing gets a slightly longer arm, and only has to be on the basket side.
-   const mine=q===this.user&&p.team,front=((q.x-p.x)*(12.4*p.dir-p.x)-(q.y-p.y)*p.y)/(d||1);
-   const met=mine?gap<1.45&&q.z>.24&&front>-.15:gap<1.22&&q.z>.3&&q.z>p.z-.04&&(q.x-p.x)*p.dir>0&&Math.abs(p.y-q.y)<.9;
+   const mine=this.human(q),front=((q.x-p.x)*(12.4*p.dir-p.x)-(q.y-p.y)*p.y)/(d||1);
+   // Between two people the reach is honest: closer, higher, and a dunk only falls to perfect timing.
+   const best=q.leap?.at>this.t-.7&&q.leap.left>.24&&q.leap.left<.42,fair=this.duo==='vs';
+   const met=mine?fair?gap<1.16&&q.z>.34&&front>.1&&(p.action!=='dunk'||best):gap<1.45&&q.z>.24&&front>-.15:gap<1.22&&q.z>.3&&q.z>p.z-.04&&(q.x-p.x)*p.dir>0&&Math.abs(p.y-q.y)<.9;
    if(!(p.id===5&&p.power>0&&p.action==='dunk')&&q.action==='block'&&met){
-    if(mine&&q.leap?.at>this.t-.7&&q.leap.left>.24&&q.leap.left<.42){
+    if(mine&&best&&!fair){
      q.blocks++;this.stats[q.team].blocks++;q.boards++;this.give(q,false);this.roar(q.team,true);this.grabbed=this.t;
      o.sfx('block');o.notify('توقيت مثالي! خطفتها من الهواء','Perfect timing! You took it out of the air');return;
     }
@@ -167,14 +182,14 @@ class Match {
   b.value=this.freeThrow?1:d>=6.75||Math.abs(p.y)>6.6?3:2;
   const error=Math.max(0,Math.abs(.72-p.quality)-(green?.1:0));
   let spread=.025+error*(.78+d*.076)+pressure*(p.team?this.opp.crowd:.33)+Math.max(0,d-7)*.1+(1-p.energy)*.16;
-  if(!p.team)spread*=Math.max(.6,1-(o.skill||0)*.028-(o.assist?.15:0));
+  if(home)spread*=Math.max(.6,1-(o.skill||0)*.028-(o.assist?.15:0));
   if(p.power>0&&(p.id===0||p.id===2&&d>=6.75))spread*=.76;
   const deep=d>=6.75,sniper=p.id===4&&p.power>0;
   if(d>2.25)spread*=1-trait(p,0)*(deep?.07:.035);
   if(sniper)spread*=.6;
   if(p.junior)spread*=1-.08*p.level;
   if(p.id===4)spread*=1-.045*p.level;
-  if(!p.team&&!o.difficulty)spread*=.82;
+  if(home&&!o.difficulty)spread*=.82;
   if(heat>=3)spread*=.84;
   if(p.style==='fade'&&!sniper)spread*=1.07;
   if(p.style==='floater')spread*=.9;
@@ -187,7 +202,7 @@ class Match {
   if(p.action==='layup'&&Math.abs(p.y)>.85&&p.x*p.dir<12.35){x=13.56*p.dir;b.bank=true}
   b.vx=(x-b.x)/flight;b.vy=(y-b.y)/flight;
   b.vz=(3.05-b.z)/flight+4.905*flight;
-  if(!p.team&&green)o.notify('توقيت ممتاز!','Perfect release!');
+  if(home&&green)o.notify('توقيت ممتاز!','Perfect release!');
   p.energy=Math.max(0,p.energy-.045);
  }
  // The crowd reacts to more than baskets.
@@ -213,7 +228,7 @@ class Match {
  // Go up for the rebound and put it straight back.
  putback(p,s){
   const X=12.4*p.dir,r=Math.hypot(s.x-X,s.y)||1,k=Math.min(1,.7/r);
-  this.act(p,'dunk',.67);p.style='oop';p.quality=.72+(p===this.user?0:(Math.random()-.5)*.2);p.energy=Math.max(0,p.energy-.05);
+  this.act(p,'dunk',.67);p.style='oop';p.quality=.72+(this.human(p)?0:(Math.random()-.5)*.2);p.energy=Math.max(0,p.energy-.05);
   p.phase=Math.max(0,.47-s.T/.67);p.lock=p.length*(1-p.phase);p.tip=this.t+.5;
   p.glide={x:X+(s.x-X)*k-(r<.4?.5*p.dir:0),y:s.y*k};
  }
@@ -234,7 +249,7 @@ class Match {
   for(let a of this.players)if(a.team===p.team&&a!==p){
    const d=Match.dist(a,p)||1;
    const clearance=this.lane(p,a);
-   if(p.team&&clearance<.85)continue;
+   if(p.team&&this.duo!=='vs'&&clearance<.85)continue;
    const space=Match.dist(a,this.near(a,this.players.filter(w=>w.team!==p.team)));
    const cut=p.team?Math.min(3,space)*.74-Math.hypot(12.4*p.dir-a.x,a.y)*.16:0;
    const bonus=this.cutRun()?.from===a&&clearance>1.07&&!ix&&!iy&&space>1.1?4:0;
@@ -266,7 +281,7 @@ class Match {
  steal(p,q){
   if(p.cool>0||p.lock>0||!q)return;
   p.cool=1.22;this.act(p,'steal',.35);p.energy=Math.max(0,p.energy-.075);
-  const thief=p.id===18&&p.power>0,mine=p===this.user,open=mine?this.offered(q):this.exposed(q);
+  const thief=p.id===18&&p.power>0,mine=this.human(p),open=mine?this.offered(q):this.exposed(q);
   p.reach=mine?{at:this.t,open}:null;
   if(Match.dist(p,q)>(thief?1.8:1.36)||q.guard>0&&!thief||q.wait<(thief?.15:.38))return;
   if(Math.random()<(thief?.92:(mine?open?(this.coach?1:q.open>this.t?.9:.7):.16:.48)+.065*trait(p,3)-.03*trait(q,2)+(p.id===18?.04*p.level:0))){
@@ -280,7 +295,7 @@ class Match {
  foulShot(shooter){
   this.freeThrow=true;this.stripeTime=0;this.screen=null;
   this.o.sfx('whistle');
-  this.o.notify(shooter.team?'خطأ • رمية حرة للخصم':'رمية حرة • اضغط ثم أفلت',shooter.team?'Foul • Rival free throw':'Free throw • Hold and release');
+  this.o.notify(this.duo==='vs'?'خطأ • رمية حرة':shooter.team?'خطأ • رمية حرة للخصم':'رمية حرة • اضغط ثم أفلت',shooter.team?'Foul • Rival free throw':'Free throw • Hold and release');
   let i=0;
   for(const a of this.players){
    a.action='idle';a.z=a.speed=a.vx=a.vy=a.phase=a.lock=a.guard=a.think=0;
@@ -290,13 +305,16 @@ class Match {
   }
   this.give(shooter,false);this.attach();
  }
- stripe(dt,K){
+ remember(K){this.keys={...K};if(this.duo)this.keys2={...this.K2}}
+ stripe(dt,K0){
+  let K=K0;
   this.stripeTime+=dt;
   const p=this.owner;
   for(const a of this.players)this.animate(a,dt);
   if(this.owner){
    if(!p.lock){
-    if(p.team){
+    if(p===this.user2)K=this.K2;
+    if(p.team&&!this.human(p)){
      if(this.stripeTime>.94)this.shoot(p,.72+(Math.random()-.5)*.46);
     }else if(this.stripeTime>4)this.shoot(p,this.meter<0?.48:this.meter);
     else if(K.Space)this.meter=Math.min(1,Math.max(0,this.meter)+dt*1.35);
@@ -307,7 +325,7 @@ class Match {
    this.loose(dt);
    if(this.delay>0)this.freeThrow=false;
   }
-  this.keys={...K};
+  this.remember(K0);
  }
  drive(p,x,y,pace,dt,look){
   if(this.freeThrow)return;
@@ -346,11 +364,11 @@ class Match {
   const d=Math.hypot(12.4*p.dir-p.x,p.y)||1,side=(p.hand<0?-1:1)*p.dir;
   const lean=(q.vx*p.y/d+q.vy*(12.4*p.dir-p.x)/d)*side; // defender's speed along the side the ball is going to
   q.think=Math.max(q.think,.16);
-  if(q===this.user||q.lock||q.z>0)return false;
+  if(this.human(q)||q.lock||q.z>0)return false;
   const level=q.team?this.o.difficulty:1;
   const quick=p.id===1&&p.power>0||this.coach&&lean<-.3;
   const odds=quick?.85:.06+(lean<-.8?.2:0)+.045*trait(p,2)+(p.id===1?.02*(p.level||0):0)+(p.action==='stepback'&&q.speed>3?.1:0)-.02*level;
-  if(!quick&&this.t-(this.broke?.at??-20)<11||Math.random()>odds*(p===this.user?1:.45))return false;
+  if(!quick&&this.t-(this.broke?.at??-20)<11||Math.random()>odds*(this.human(p)?1:.45))return false;
   q.fell=this.t;this.roar(p.team,true);this.act(q,'stumble',.82);this.broke={by:p,at:this.t};
   this.o.sfx('squeak');this.o.notify(p.team?'كسر التوازن!':'كسرت الكاحل!',p.team?'Crossed up!':'Ankle breaker!');
   return true;
@@ -359,7 +377,7 @@ class Match {
  fake(p){
   this.act(p,'fake',.36);p.guard=Math.max(p.guard,.3);this.meter=-1;this.o.sfx('squeak');
   const again=this.t-(p.faked??-9)<4;p.faked=this.t;
-  for(const q of this.players)if(q.team!==p.team&&q!==this.user&&!q.lock&&Match.dist(p,q)<2.15){
+  for(const q of this.players)if(q.team!==p.team&&!this.human(q)&&!q.lock&&Match.dist(p,q)<2.15){
    const level=q.team?this.o.difficulty:1;
    if(Math.random()<[.72,.52,.36][level]*(again?.4:1)){this.act(q,'block',.58);q.think=.5}
   }
@@ -386,19 +404,19 @@ class Match {
   if(p.id===5&&set)p.guard=.9
   if(p.id===18&&this.owner&&this.owner.team!==p.team){p.cool=0;if(!p.lock)this.steal(p,this.owner)}
   if(p.id===19){p.energy=Math.min(1,p.energy+.45);for(const a of this.players)if(a.team===p.team&&a!==p)a.energy=Math.min(1,a.energy+.18)}
-  if(!p.team){this.o.sfx('squeak');const name=(SIGNATURE[p.id]||SIGNATURE[3]).split('|');if(!(this.broke?.at===this.t))this.o.notify(name[0],name[1])}
+  if(!p.team||this.human(p)){this.o.sfx('squeak');const name=(SIGNATURE[p.id]||SIGNATURE[3]).split('|');if(!(this.broke?.at===this.t))this.o.notify(name[0],name[1])}
   return true
  }
  control(p,dt,K,hit){
   if(hit('KeyG'))this.activate(p)
   const sx=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),sy=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);
   let x=22*sx+24*sy,y=40*sy-13*sx,l=Math.hypot(x,y)||1;x/=l;y/=l;
-  const guard=this.team===1&&K.KeyF;
+  const away=this.team!==p.team,prev=p===this.user2?this.keys2:this.keys,guard=away&&K.KeyF;
   // Hold the same key while a shot is up to box out: hips low, rival on your back.
   const seal=this.n>0&&!this.owner&&K.KeyF&&['shot','loose'].includes(this.ball.mode);
   p.seal=seal&&!p.lock;p.set=guard&&!p.lock&&!p.z;
-  if(hit('Tab')){this.screen=null;this.tactic=(this.tactic+1)%4;this.o.notify(['توازن','انتشار','اختراق','حاجز وانطلاق'][this.tactic],['Balanced','Spread','Cut','Pick & roll'][this.tactic])}
-  if(hit('KeyV')){
+  if(hit('Tab')&&!p.team){this.screen=null;this.tactic=(this.tactic+1)%4;this.o.notify(['توازن','انتشار','اختراق','حاجز وانطلاق'][this.tactic],['Balanced','Spread','Cut','Pick & roll'][this.tactic])}
+  if(hit('KeyV')&&!p.team){
    this.zone=!this.zone;
    this.o.notify(this.zone?'دفاع المنطقة':'رجل لرجل',this.zone?'Zone defense':'Man to man');
    for(const a of this.players)if(!a.team)a.think=0;
@@ -424,16 +442,16 @@ class Match {
    }
    if(this.meter>=0&&!K.Space&&p.has){if(this.meter<.17&&!p.lock&&this.n&&!this.duel&&!this.arc)this.fake(p);else this.shoot(p,this.meter)}
   }else{
-   if(hit('KeyE')&&this.team===1)this.user=this.near(this.ball,this.players.filter(q=>q.team===0&&q!==p))||p;
+   if(hit('KeyE')&&away){const q=this.near(this.ball,this.players.filter(q=>q.team===p.team&&!this.human(q)))||p;if(p===this.user2)this.user2=q;else this.user=q}
    if(hit('Space')&&!p.lock){
     const tip=this.tipSpot(p),q=this.owner;
     if(tip)this.putback(p,tip);
     else{this.act(p,q?'block':'rebound',.6);p.leap=q&&q.team!==p.team?{at:this.t,left:this.untilRelease(q),by:q}:null}
    }
    // Press while the ball is open to reach. Otherwise holding the key is only a stance, and a quick tap is a bad reach.
-   if(this.team===1&&this.owner){
+   if(away&&this.owner){
     if(hit('KeyF')){if(this.offered(this.owner))this.steal(p,this.owner);else p.tapped=this.t}
-    else if(this.keys.KeyF&&!K.KeyF&&this.t-p.tapped<.16)this.steal(p,this.owner);
+    else if(prev.KeyF&&!K.KeyF&&this.t-p.tapped<.16)this.steal(p,this.owner);
    }
    if((guard||seal)&&!p.lock)p.action='defend';
   }
@@ -518,14 +536,14 @@ class Match {
    y=[0,-4,4,-5,5][idx]*(tactic===1?1.24:1);
    if(tactic!==1&&Math.sin(this.t*1.45+p.slot*3)>.44&&q.x*dir>4){x=11.48*dir;y*=.38}
    // In balanced offense, give the ball carrier one cutter and keep the other wing clear.
-   if(!tactic&&!p.team&&this.n>1&&q.x>3){
-    const allies=this.players.slice(0,this.n).filter(a=>a!==q);
-    const score=a=>a.energy*2+(a.id===5?.9:a.id===1?.4:0)-Math.abs(11-a.x)*.08;
+   if(!tactic&&(!p.team||this.duo==='vs')&&this.n>1&&q.x*dir>3){
+    const allies=this.players.slice(p.team*this.n,(p.team+1)*this.n).filter(a=>a!==q);
+    const score=a=>a.energy*2+(a.id===5?.9:a.id===1?.4:0)-Math.abs(11-a.x*dir)*.08;
     const cutter=allies.reduce((a,b)=>score(a)>=score(b)?a:b);
-    if(p===cutter&&p.energy>.32&&this.lane(q,{x:11,y:1.6*Math.sign(p.y||1)})>1){
-     x=11.2;y=1.6*Math.sign(p.y||1);
+    if(p===cutter&&p.energy>.32&&this.lane(q,{x:11*dir,y:1.6*Math.sign(p.y||1)})>1){
+     x=11.2*dir;y=1.6*Math.sign(p.y||1);
     }else{
-     x=p.id===4?6.85:7.8;y=(idx%2?-1:1)*(idx>2?3.6:5.25);
+     x=(p.id===4?6.85:7.8)*dir;y=(idx%2?-1:1)*(idx>2?3.6:5.25);
     }
    }
    // Screen just off the on-ball defender's shoulder, then turn toward the basket.
@@ -583,7 +601,7 @@ class Match {
  }
  // Drive into a set defender and the ball comes loose from the body for a moment: the moment to reach.
  bump(h,q,dt){
-  if(q!==this.user||!q.set||h.lock||this.walled>this.t-7)return;
+  if(!this.human(q)||!q.set||h.lock||this.walled>this.t-7)return;
   const X=12.4*h.dir-h.x,d=Math.hypot(X,h.y)||1,front=((q.x-h.x)*X-(q.y-h.y)*h.y)/d;
   if(front<.35||(h.vx*X-h.vy*h.y)/d<1.6)return;
   h.vx*=.93;h.vy*=.93;h.press=(h.pressAt>this.t-.2?h.press:0)+dt;h.pressAt=this.t;
@@ -611,7 +629,7 @@ class Match {
   else if(this.lastMake.kind==='putback')this.o.notify('متابعة ساحقة!','Putback slam!');
   else if(this.lastMake.kind==='oop')this.o.notify('أليوب! تمريرة رقم '+(helper?.number??''),'Alley-oop! Pass by #'+(helper?.number??''));
   else if(helper)this.o.notify('+'+b.value+'  •  تمريرة حاسمة من رقم '+helper.number,'+'+b.value+'  •  Assist #'+helper.number);
-  else this.o.notify((b.value===1?'رمية حرة ناجحة!':b.value===3?'ثلاثية!':'نقطتان!')+(p.team?' للخصم':''),(p.team?'Opponent +':'Bucket! +')+b.value);
+  else this.o.notify((b.value===1?'رمية حرة ناجحة!':b.value===3?'ثلاثية!':'نقطتان!')+(p.team&&this.duo!=='vs'?' للخصم':''),(p.team&&this.duo!=='vs'?'Opponent +':'Bucket! +')+b.value);
   this.delay=.88;this.next=1-p.team;
   for(let a of this.players)this.act(a,a.team===p.team?'celebrate':'sad',.95);
  }
@@ -690,7 +708,7 @@ class Match {
   if(b.mode==='shot')return;
   // A defender gets one try at each pass. Beaten hands stay beaten, so a good read decides it and not mere proximity.
   if(b.mode==='pass')for(const q of this.players)if(q.team!==b.last.team&&!b.tried?.includes(q)&&b.z<1.85+q.z&&Match.dist(q,b)<(q.team?this.opp.reach:.58)){
-   const odds=(q.team?this.opp.hands:.4)+.07*trait(q,3)+(q===this.user?.2:0)-(b.kind==='bounce'&&b.age<.2?.14:0);
+   const odds=(q.team?this.opp.hands:.4)+.07*trait(q,3)+(this.human(q)?.2:0)-(b.kind==='bounce'&&b.age<.2?.14:0);
    if(Math.random()>odds)(b.tried??=[]).push(q);
   }
   const nearest=this.near(b,this.players.filter(a=>!(b.mode==='loose'&&a.sealed>this.t)&&!(b.mode==='pass'&&b.tried?.includes(a))&&b.z<1.85+a.z+(a.action==='rebound'?.49:b.oop&&a===b.target?a.z>.3?.55:-.6:0)&&!(a===b.last&&b.age<.24)));
@@ -728,8 +746,9 @@ class Match {
   p.bounce=.17+(.85-.14*Math.min(1,p.speed/6))*(1-4*Math.pow(p.beat-.5,2));
   if(p.beat<phase&&p.has&&!p.lock)this.o.sfx('bounce');
  }
- step(dt,K={}){
+ step(dt,K={},K2){
   if(this.done)return;
+  if(this.duo)this.K2=K2||{};
   this.t+=dt;this.perfect=Math.max(0,this.perfect-dt);
   this.net=this.net.map(a=>Math.max(0,a-dt*2.25));
   const hit=code=>K[code]&&!this.keys[code];
@@ -747,7 +766,7 @@ class Match {
     else if(this.time<=0){this.time=20;this.start(this.next);this.o.notify('وقت إضافي','Overtime')}
     else this.start(this.next);
    }
-   this.keys={...K};return;
+   this.remember(K);return;
   }
   if(this.freeThrow)return this.stripe(dt,K);
   if(!this.practice){
@@ -766,14 +785,15 @@ class Match {
     if(this.clock<=0){this.stop(1-this.team,'انتهى وقت الهجمة','Shot clock');return}
    }
   }
-  const human=this.user;
+  const human=this.user,human2=this.user2;
   for(const p of this.players){
    this.animate(p,dt);p.think-=dt;
    if(p===human)this.control(p,dt,K,hit);
+   else if(p===human2)this.control(p,dt,this.K2,code=>this.K2[code]&&!this.keys2[code]);
    else this.ai(p,dt);
-   if(this.freeThrow){this.keys={...K};return}
+   if(this.freeThrow){this.remember(K);return}
   }
-  this.keys={...K};
+  this.remember(K);
   for(let i=0;i<this.players.length;i++){
    const a=this.players[i];
    for(let j=i+1;j<this.players.length;j++){
@@ -788,10 +808,10 @@ class Match {
      const h=a.has?a:b.has?b:null;if(h&&a.team!==b.team&&!h.glide){h.vx*=.985;h.vy*=.985;this.bump(h,h===a?b:a,dt)}
     }
    }
-   if(!this.practice&&a.has&&a===human&&(Math.abs(a.x)>14||Math.abs(a.y)>7.5)){
-    this.stop(1,'خارج الملعب','Out of bounds');return;
+   if(!this.practice&&a.has&&(a===human||a===human2)&&(Math.abs(a.x)>14||Math.abs(a.y)>7.5)){
+    this.stop(1-a.team,'خارج الملعب','Out of bounds');return;
    }
-   const margin=(a.has&&a===human&&!this.practice)?0:.27;
+   const margin=(a.has&&(a===human||a===human2)&&!this.practice)?0:.27;
    a.x=Match.clamp(a.x,-14+margin,14-margin);a.y=Match.clamp(a.y,-7.5+margin,7.5-margin);
   }
   if(this.owner)this.attach();else this.loose(dt);

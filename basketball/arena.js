@@ -33,7 +33,7 @@ function paintFX(c,m){
  c.restore()
 }
 function sportBoard(m){
- let team=m.youth?L('الناشئون','Juniors'):game.name&&!quickOnly?esc(game.name).slice(0,14):L('فريقنا','HOME')
+ let team=m.duo==='vs'?L('لاعب 1','P1'):m.youth?L('الناشئون','Juniors'):game.name&&!quickOnly?esc(game.name).slice(0,14):L('فريقنا','HOME')
  let score=m.n?Math.floor(Math.ceil(m.time)/60)+':'+String(Math.ceil(m.time)%60).padStart(2,'0'):L('تدريب','DRILL')
  let feedback=lastRelease,info=''
  if(m.freeThrow)info=L('رمية حرة • نقطة واحدة','FREE THROW • 1 PT')
@@ -44,7 +44,7 @@ function sportBoard(m){
  if(m.lastMake&&m.t-m.lastMake.at<.82)info=m.lastMake.kind==='putback'?L('متابعة ساحقة!','PUTBACK'):m.lastMake.kind==='oop'?L('أليوب!','ALLEY-OOP'):m.lastMake.kind==='dunk'?L('دانك!','DUNK'):m.lastMake.kind==='rim'?L('ارتداد وسلّة','BOUNCE IN'):L('سلة نظيفة','SWISH')
  let atk=T(['توازن|Balance','انتشار|Space','اختراق|Cut','حاجز ودوران|Pick & roll'][m.tactic]||'')
  let def=m.zone?L('منطقة','Zone'):L('رجل لرجل','Man')
- return '<div class="broadcast"><div class="strip" dir="ltr"><span class="squad">'+(m.n?team:L('ناجحة','Made'))+'</span><strong>'+(m.n?m.score[0]:m.stats[0].made)+'</strong><div class="timer">'+score+'</div><strong>'+(m.n?m.score[1]:m.stats[0].shots)+'</strong><span class="away">'+(m.n?(m.club?clubName(m.club):m.tryout?athleteName(m.tryout):L('المنافس','AWAY')):L('محاولات','Attempts'))+'</span>'+(m.n?'<em>'+Math.ceil(m.clock)+'</em>':'')+'</div><div class="ticker">'+(m.nightRun?nightStatus(m):m.youth?youthTicker(m):m.clinic?clinicStatus(m):m.tale?taleStatus(m):m.n?(m.team?'◀ ':'')+def+'　/　'+atk+(m.team?'':' ▶'):L('أفضل سلسلة ','Best streak ')+bestRun)+'</div></div>'+(info?'<div class="feedback">'+info+'</div>':'')
+ return '<div class="broadcast"><div class="strip" dir="ltr"><span class="squad">'+(m.n?team:L('ناجحة','Made'))+'</span><strong>'+(m.n?m.score[0]:m.stats[0].made)+'</strong><div class="timer">'+score+'</div><strong>'+(m.n?m.score[1]:m.stats[0].shots)+'</strong><span class="away">'+(m.n?(m.duo==='vs'?L('لاعب 2','P2'):m.club?clubName(m.club):m.tryout?athleteName(m.tryout):L('المنافس','AWAY')):L('محاولات','Attempts'))+'</span>'+(m.n?'<em>'+Math.ceil(m.clock)+'</em>':'')+'</div><div class="ticker">'+(m.nightRun?nightStatus(m):m.youth?youthTicker(m):m.clinic?clinicStatus(m):m.tale?taleStatus(m):m.n?(m.team?'◀ ':'')+def+'　/　'+atk+(m.team?'':' ▶'):L('أفضل سلسلة ','Best streak ')+bestRun)+'</div></div>'+(info?'<div class="feedback">'+info+'</div>':'')
 }
 function skillTag(m){
  let p=m.user

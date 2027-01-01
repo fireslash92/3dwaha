@@ -70,7 +70,7 @@ function paint(dt){
  let u=smooth((seq-.6)/4.2),v=smooth((seq-5.8)/1.65),w=smooth((seq-8)/2)
  x=65+230*u+108*v-116*w;y=-448+495*u+17*v-20*w;span=1500-955*u-160*w
  }else if(mode==='home'){
- x=(opt.en?-92:92)+Math.sin(t*.15)*22;y=-295;span=wide<1?1060:1690;people=[{...g.hero,color:g.color,x:1,y:-2,face:.4,bounce:.2+Math.abs(Math.sin(t*5))*.88}]
+ x=(opt.en?-92:92)+Math.sin(t*.15)*22;y=-295;span=wide<1?1060:1690;people=[{...g.hero,color:g.color,x:1,y:-2,face:1.0,bounce:.2+Math.abs(Math.sin(t*5))*.88}]
  }else{
  people=[g.hero,...residents()]
  let A=project(g.hero.x,g.hero.y);x=A[0];y=A[1]-48;span=820;if(room){x=0;y=-77;span=1060}else if(lane){span=1120;y=A[1]-132;x+=62;if(tourPin?.kind==="lantern"&&!opt.still){const go=smooth(1-dist(g.hero,tourPin)/9);span-=go*390;y+=go*76;x-=go*48}}

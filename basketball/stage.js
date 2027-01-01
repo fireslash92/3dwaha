@@ -33,25 +33,25 @@ function paint3D(dt,v){
  if(mode==='intro'){const u=smooth((seq-.4)/5);shot={x:-3+7.6*u,y:4.4-3.0*u,z:-3+2.6*u,pitch:9+3*u,yaw:.95-.30*u,width:(W/H<1?.55:1)*(34-25.5*u),fov:28};if(seq>5.8){const q=smooth((seq-5.8)/1.7);shot.x+=2.4*q;shot.width+=3.2*q*(1-smooth((seq-8)/2));shot.x-=2.6*smooth((seq-8)/2);shot.y+=.55*q*(1-smooth((seq-8)/2))}}
  if(talk&&people.length>1){const [p,q]=people,near=W/H<1?3.6:4.6;const n=npc(+page.slice(4)),x=(g.hero.x+n.x)/2,y=(g.hero.y+n.y)/2,s=v.side,r=.541;const put=(o,d)=>({...o,x:x+Math.cos(r)*d,y:y-Math.sin(r)*d,face:0,vx:0,vy:0});people=[put(p,s*.52),put(q,-s*.52)];v.heads=new Map([[people[0],r-s*1.02],[people[1],r+s*1.02]]);shot={x,y:1.08,z:y,pitch:6,yaw:r,width:near,fov:W/H<1?38:26,near:.42};if(room){shot.pitch=10}}
  const under=m&&!replay&&(m.duel||m.arc||m.coach||m.duo||(!m.team&&!m.delay&&m.cutRun()))?q=>withLens(()=>{q.save();asCam(q);cutMarker(q,m);if(m.duel)duelFloor(q,m);if(m.arc)arcFloor(q,m);if(m.coach)coachFloor(q,m);if(m.duo)duoFloor(q,m);q.restore()}):null
- watchPace();Stage3D.frame({zone,venue:hall,room:room?town().room:0,area:g.area,hour:g.hour,weather:g.weather,culture:g.culture,restored:g.step>0||playing,still:opt.still,t:time,dt,cam,people,heads:v.heads,ball:b,net,focus:ring,
+ watchPace();mangaWatch(m,dt);Stage3D.frame({zone,venue:hall,room:room?town().room:0,area:g.area,hour:g.hour,weather:g.weather,culture:g.culture,restored:g.step>0||playing,still:opt.still,t:time,dt,cam:mangaCam(),people,heads:v.heads,ball:b,net,focus:ring,
   energy:m?.n&&mode==='play'&&!m.entry?focus.energy:null,fans,under,shot:v.shot||shot,event:replay?replay.view?.event:m?.reaction,clock:replay?.view?.time??m?.t??0,hype:m?.entry?.85:m&&m.ball.mode==='shot'?.35:0})
  c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,W,H);if(m?.outro)return
  withLens(()=>{
   c.save();asCam(c)
   paintFX(c,m)
-  for(const p of people)if(p.power>0&&!opt.still){const [x,y]=project(p.x,p.y);c.fillStyle=p.team?'#ff9152':'#ffdc64';for(let i=0;i<9;i++)c.fillRect(x+Math.cos(t*5+i*2.44)*25,y-(i*12+t*68)%75,2,6)}
-  if(lane&&town().bike===g.day){const [x,y]=project(g.hero.x,g.hero.y);c.save();c.translate(x,y);bikeArt(c,g.hero);c.restore()}
+  c.restore();if(m)mangaTrail(c,b);c.save();asCam(c)
+    if(lane&&town().bike===g.day){const [x,y]=project(g.hero.x,g.hero.y);c.save();c.translate(x,y);bikeArt(c,g.hero);c.restore()}
   c.restore()
   if(ring&&!m?.duo){const [x,y]=Stage3D.at(ring.x,ring.y,Stage3D.headOf(ring)+.26),s=bound(cam.k*7,5,11);c.fillStyle='#0b1c30a0';c.beginPath();c.moveTo(x-s*1.35,y-s*1.75);c.lineTo(x+s*1.35,y-s*1.75);c.lineTo(x,y+s*.35);c.fill();c.fillStyle='#62ffdb';c.beginPath();c.moveTo(x-s,y-s*1.5);c.lineTo(x+s,y-s*1.5);c.lineTo(x,y);c.fill()}
  })
- grade(c,hall,room)
+ grade(c,hall,room);mangaOver(c,m,people)
  // A quick dip hides the walk back to the next possession, like a broadcast cut.
  if(m?.n&&!replay&&!m.entry&&!m.freeThrow){const since=m.t-(m.cut??-9),dip=Math.max(m.delay>0&&m.delay<.16&&!m.done?1-m.delay/.16:0,since<.24?1-since/.24:0);if(dip>0){c.fillStyle='rgba(8,18,32,'+(.9*dip).toFixed(3)+')';c.fillRect(0,0,W,H)}}
 }
 // Lens falloff only; colour comes from the lights.
 function grade(c,hall,room){
  if(opt.quality<1)return
- const e=c.createRadialGradient(W*.5,H*.47,Math.min(W,H)*.42,W*.5,H*.5,Math.hypot(W,H)*.60);e.addColorStop(0,'#07142400');e.addColorStop(1,hall||room?'#050d1a96':'#0a142a66');c.fillStyle=e;c.fillRect(0,0,W,H)
+ const e=c.createRadialGradient(W*.5,H*.47,Math.min(W,H)*.42,W*.5,H*.5,Math.hypot(W,H)*.60);e.addColorStop(0,'#07142400');e.addColorStop(1,hall||room?'#050d1a96':'#1a124a3d');c.fillStyle=e;c.fillRect(0,0,W,H)
 }
 function closure3D(c,m,dt){
  const s=m.outro,u=s.age,rise=smooth((u-2.1)/1.05),team=s.final?+!s.won:0,line=m.players.filter(p=>p.team===team),joy=s.final||s.won,people=[],heads=new Map,cx=0,cz=1.4,r=.35

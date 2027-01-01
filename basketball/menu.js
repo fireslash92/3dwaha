@@ -1,7 +1,7 @@
 function home(){
  reset();mode='home';quickOnly=false;activeEvent=-1;game=fresh();match=null;veil.className='home';veil.back=null
  let has=[1,2,3].some(n=>read(n))
- veil.innerHTML='<div class="hero"><b>◆ &nbsp; '+L('البريمي  /  عُمان','AL BURAIMI  /  OMAN')+'</b><h1>فوق السلة</h1><div class="brand" dir="ltr">ABOVE THE RIM　/　0.30</div>'+(has?B(L('متابعة','Continue'),()=>slots(false),'primary'):'')+B(L('قصة سالم','Story mode'),()=>has?slots(true):begin(),has?'':'primary')+B(L('العب الآن','Quick play'),quick)+(read('coached')?'':B(coachTitle(),()=>coachStart(),'coachBtn'))+B(duelTitle(),duelIntro,'duelBtn')+B(goalTitle(),()=>goalsPage(home),'goalBtn')+B(L('الإعدادات','Settings')+' • '+L('English','العربية'),settings)+'</div>'
+ veil.innerHTML='<div class="hero"><b>◆ &nbsp; '+L('البريمي  /  عُمان','AL BURAIMI  /  OMAN')+'</b><h1>فوق السلة</h1><div class="brand" dir="ltr">ABOVE THE RIM　/　0.31</div>'+(has?B(L('متابعة','Continue'),()=>slots(false),'primary'):'')+B(L('قصة سالم','Story mode'),()=>has?slots(true):begin(),has?'':'primary')+B(L('العب الآن','Quick play'),quick)+(read('coached')?'':B(coachTitle(),()=>coachStart(),'coachBtn'))+B(duelTitle(),duelIntro,'duelBtn')+B(goalTitle(),()=>goalsPage(home),'goalBtn')+B(L('الإعدادات','Settings')+' • '+L('English','العربية'),settings)+'</div>'
 }
 function slots(newGame=false,manual=false){show(L('ملفات الحفظ','Save slots'),()=>menu(...[1,2,3].flatMap(n=>{
  let g=read(n),b=read(n+'b')

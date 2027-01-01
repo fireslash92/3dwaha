@@ -7,7 +7,7 @@ const M={}
 let tx={}
 export async function loadEnv(urls){
  await Promise.all(Object.entries(urls).map(async([k,u])=>{const im=new Image;im.src=u;await im.decode();const t=new T.Texture(im);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(k.endsWith('_d'))t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;tx[k]=t}))
- const std=(k,rep,rough,ns=1,o={})=>{const d=tx[k+'_d'].clone(),n=tx[k+'_n'].clone();for(const t of[d,n]){t.repeat.set(rep,rep);t.needsUpdate=true}return new T.MeshStandardMaterial({map:d,normalMap:n,normalScale:new T.Vector2(ns,ns),roughness:rough,vertexColors:true,...o})}
+ const std=(k,rep,rough)=>{const d=tx[k+'_d'].clone();d.repeat.set(rep,rep);d.needsUpdate=true;return new T.MeshStandardMaterial({map:d,roughness:rough,vertexColors:true,defines:{STANDARD:'',PAINTED:''}})}
  M.plaster=std('plaster',.34,.93,1.2);M.adobe=std('adobe',.4,.95,1.5);M.paving=std('paving',.28,.86);M.herring=std('paver2',.42,.88,1.3);M.sand=std('sand',.12,.98,1.2);M.asphalt=std('asphalt',.2,.93)
  M.wood=std('wood',.55,.68,.8)
  M.plank=std('wood',.2,.5,.5)

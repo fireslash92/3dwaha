@@ -4,13 +4,14 @@ import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.j
 import {load,Actor,heading,crowdMesh,canvasTex} from './cast.js'
 import {loadEnv,courtSet,streetSet,arenaSet,roomSet,clearSet,wind,gust,night,wet,netKick,mirror,mirrorOn,screen} from './world3d.js'
 import {Sky} from './sky.js'
+import {ink,wave,penLines} from './anime.js'
 const {sin,cos,tan,atan2,hypot,PI,max,min,abs,floor}=Math,clamp=(x,a=0,b=1)=>min(b,max(a,x)),sm=x=>{x=clamp(x);return x*x*(3-2*x)}
 export const S={on:false,scale:1.1}
 let R,scene,cam,sky,sun,fill,hemi,spots,set,dyn,overlay,ball,blobs,glowPts,pools,ring,rain,dust,decal,decalCv,decalTx,mirrorRT,envRoom,pm,envSky,cv,out={},key='',lightKey='',time=0,Q=2,W=1,H=1,dpr=1,cup
 const inv=(u,v)=>[(22*u+24*v)/1192,(40*v-13*u)/1192]
 export async function boot(canvas,data){
  cv=canvas
- R=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.setClearColor(0,0)
+ R=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.NeutralToneMapping;R.setClearColor(0,0)
  await Promise.all([load(data),loadEnv(data.env)])
  scene=new T.Scene;scene.fog=new T.Fog('#fff',40,230);cam=new T.PerspectiveCamera(26,1,.4,700);sky=new Sky(scene)
  pm=new T.PMREMGenerator(R);envRoom=pm.fromScene(new RoomEnvironment,.04).texture
@@ -61,6 +62,7 @@ function dress(o){
   const res=min(R.capabilities.maxTextureSize,Q>2?4096:Q>1?3072:2048),g=min(...[o.area]);out=o.venue?arenaSet(set,o,res):o.zone==='room'?roomSet(set,o):o.zone==='lane'?streetSet(set,o,res):courtSet(set,o,res)
   for(const h of set.children.slice())if(h.isGroup&&h.children.length&&h.position.x&&abs(abs(h.position.x)-12.4)<.01){h.userData.hoop=1}
   if(o.venue){let i=0;const n=[90,170,420,640][Q],seats=out.seats,step=seats.length/n,L=[];for(let j=0;j<n;j++){const s=seats[floor((j+.5*sin(j*91.7)*.9+.5)*step)%seats.length];L.push({x:s[0],y:s[1]-.02,d:s[2]+.02,ry:s[3],v:[0,1,2,0,4,1,3,0][j*5%8],tint:['#13878a','#c8443a','#f2ead8','#e8b13e','#31507c','#5fae95','#d8d2c4'][(j*7+(j>>3))%7],side:s[0]>4?1:s[0]<-4?0:j%2,ph:(j*.618)%1,s:.98+.1*((j*.37)%1)})}crowd.push(new Crowd(L,true))}
+  if(Q>0)penLines(set)
   lightKey=''
   const P=out.glow;glowPts.geometry.dispose();glowPts.geometry=new T.BufferGeometry;glowPts.geometry.setAttribute('position',new T.Float32BufferAttribute(P.flatMap(p=>p.slice(0,3)),3))
   const m=new T.Matrix4;let n=0;if(o.zone!=='room'&&!o.venue)for(const p of P)if(p[1]<6&&n<40){pools.setMatrixAt(n++,m.makeScale(6.5,1,6.5).setPosition(p[0],.03,p[2]+.4))}pools.count=n;pools.instanceMatrix.needsUpdate=true
@@ -68,13 +70,13 @@ function dress(o){
  const L=[o.zone,o.venue,o.hour,o.weather,Q].join('|');if(L===lightKey)return;lightKey=L
  const inside=o.venue||o.zone==='room',r=sky.set(o.hour,o.weather);sky.group.visible=!inside;set.visible=true
  night.value=inside?(o.venue?1:r.night?1:.15):r.night?1:o.hour>=17?.35:0;wet.value=!inside&&o.weather===3?1:0;gust.value=o.weather===2?2.2:1
- R.toneMappingExposure=inside?1.02:r.exp
+ R.toneMappingExposure=inside?1.16:r.exp
  sun.shadow.mapSize.setScalar(Q>2?3072:Q>1?2048:1024);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.radius=2.2;sun.castShadow=Q>0
  if(envSky)envSky.dispose(),envSky=null
  if(o.venue){scene.environment=envRoom;scene.environmentIntensity=.42;scene.background=new T.Color('#0a1424');scene.fog.color.set('#0c1829');scene.fog.near=40;scene.fog.far=95;sun.color.set('#fff6e4');sun.intensity=2.9;out.dir=new T.Vector3(-.28,1,.30).normalize();fill.color.set('#9cc4ff');fill.intensity=.7;hemi.color.set('#dce9ff');hemi.groundColor.set('#8a5f3c');hemi.intensity=.5}
  else if(o.zone==='room'){scene.environment=envRoom;scene.environmentIntensity=.5;scene.background=new T.Color('#0f1b2a');scene.fog.near=60;scene.fog.far=200;scene.fog.color.set('#0f1b2a');sun.color.set(r.night?'#ffd9a0':'#fff0d6');sun.intensity=r.night?1.9:2.7;out.dir=new T.Vector3(.5,.95,.62).normalize();fill.color.set('#ffc98a');fill.intensity=.5;hemi.color.set('#fff');hemi.groundColor.set('#b07a4c');hemi.intensity=.5}
- else{scene.background=null;const keep=sky.group.parent,s=new T.Scene;s.add(sky.group);R.toneMapping=T.NoToneMapping;envSky=pm.fromScene(s,.02,1,900).texture;R.toneMapping=T.ACESFilmicToneMapping;keep.add(sky.group);scene.environment=envSky;scene.environmentIntensity=r.env;scene.fog.color.copy(r.fogC);scene.fog.near=o.weather===2?26:o.weather===3?34:48;scene.fog.far=o.weather===2?120:o.weather===3?160:250
-  sun.color.set(r.sun);sun.intensity=r.si;out.dir=r.dir.clone();fill.color.set(r.night?'#7ea6ff':'#a9cdf5');fill.intensity=r.night?.55:.35;hemi.color.copy(sky.u.mid.value);hemi.groundColor.set(r.ground);hemi.intensity=r.hemi}
+ else{scene.background=null;const keep=sky.group.parent,s=new T.Scene;s.add(sky.group);R.toneMapping=T.NoToneMapping;envSky=pm.fromScene(s,.02,1,900).texture;R.toneMapping=T.NeutralToneMapping;keep.add(sky.group);scene.environment=envSky;scene.environmentIntensity=r.env;scene.fog.color.copy(r.fogC);scene.fog.near=o.weather===2?26:o.weather===3?34:48;scene.fog.far=o.weather===2?120:o.weather===3?160:250
+  sun.color.set(r.sun);sun.intensity=r.si;out.dir=r.dir.clone();fill.color.set(r.night?'#7ea6ff':'#a9cdf5');fill.intensity=r.night?.55:.35;hemi.color.set(r.amb);hemi.groundColor.set(r.ground);hemi.intensity=r.hemi}
  for(const s of spots){const q=!inside&&r.night&&o.zone==='court';s.visible=q;s.intensity=q?42:0}
  glowPts.visible=inside?true:r.night||o.hour>=17;glowPts.material.opacity=inside?.35:r.night?.8:.3;glowPts.material.size=o.venue?2.6:1.9;pools.visible=!inside&&r.night
  rain.visible=!inside&&o.weather===3&&Q>0;dust.visible=!inside&&o.weather!==3&&Q>1;dust.material.uniforms.c.value.set(r.night?'#9fc4ff':'#ffdfa6')
@@ -126,10 +128,11 @@ export function frame(o){
  const ext=clamp(wv*.62+3,6,Q>1?24:19),sc=sun.shadow.camera;if(abs(sc.right-ext)>.6){Object.assign(sc,{left:-ext,right:ext,top:ext,bottom:-ext,near:1,far:90});sc.updateProjectionMatrix()}
  const st=2*ext/sun.shadow.mapSize.x*8;sun.target.position.set(Math.round(tx/st)*st,0,Math.round(tz/st)*st);sun.position.copy(sun.target.position).addScaledVector(out.dir,42);fill.target.position.copy(sun.target.position);fill.position.set(tx+sin(yaw+.9)*20,9,tz+cos(yaw+.9)*20)
  rain.material.uniforms.o.value.set(tx,0,tz);dust.material.uniforms.px.value=dpr*max(1.2,pxPerM*.03)
+ wave.value=o.t%1000;ink.value=clamp(1.5/pxPerM,.0016,.016)
  // people
  const seen={},m=new T.Matrix4;let n=0,holder=null
  for(const p of o.people){const A=actor(p,seen),h=o.heads?.get(p)??heading(p.face||0);A.root.visible=true;attend(A,p,o);A.update(p,o.t,A.fresh===stamp-1?o.dt:0,h);A.fresh=stamp;A.lod(Q>1&&pxPerM*1.8>(Q>2?230:330)?0:1);if(p.has)holder=A
-  for(const q of A.meshes)if(q.name!=='brow'&&q.name!=='lash')q.castShadow=Q>1||q.name!=='eyes'
+  A.flame(p.power>0&&!o.still?p.team?2:1:0);for(const q of A.inks)q.visible=Q>0||p.power>0
   if(n<64){const z=p.z||0,s=1.15+z*.9;blobs.setMatrixAt(n++,m.makeScale(s,1,s).setPosition(p.x,.024,p.y))}
   if(p.cupLift!=null)showCup(A,p.cupLift);A.p=p}
  if(cup&&!o.people.some(p=>p.cupLift!=null))cup.visible=false
@@ -177,7 +180,7 @@ export function sprite(c,p,t){
  a.pose=null;a.update({...p,x:0,y:0,z:0},t,0,(()=>{const q=p.face??1.57;return PI/2-q})());a.lod(h>330?0:1)
  const E=[a.root];if(p.cupLift!=null){showCup(a,p.cupLift);E.push(cup)}if(p.has){a.heldWorld(ball.position);E.push(ball);ball.visible=true}for(const e of E)pScene.add(e)
  const top=118/U,bot=-24/U,hw=UW/2/U;Object.assign(pCam,{left:-hw,right:hw,top:(top-bot)/2,bottom:-(top-bot)/2});pCam.position.set(0,(top+bot)/2+1.2,8);pCam.lookAt(0,(top+bot)/2,0);pCam.updateProjectionMatrix()
- const ex=R.toneMappingExposure;R.toneMappingExposure=1.05;R.setViewport(0,cv.height-h,w,h);R.setScissor(0,cv.height-h,w,h);R.setScissorTest(true);const sh=R.shadowMap.enabled;R.shadowMap.autoUpdate=false;R.clear();R.render(pScene,pCam);R.shadowMap.autoUpdate=true;R.setScissorTest(false);R.toneMappingExposure=ex;R.setViewport(0,0,cv.width,cv.height)
+ const ik=ink.value;ink.value=clamp(1.35*UW/U/w,.0016,.012);const ex=R.toneMappingExposure;R.toneMappingExposure=1.05;R.setViewport(0,cv.height-h,w,h);R.setScissor(0,cv.height-h,w,h);R.setScissorTest(true);const sh=R.shadowMap.enabled;R.shadowMap.autoUpdate=false;R.clear();R.render(pScene,pCam);R.shadowMap.autoUpdate=true;R.setScissorTest(false);ink.value=ik;R.toneMappingExposure=ex;R.setViewport(0,0,cv.width,cv.height)
  c.drawImage(cv,0,0,w,h,-UW/2,-118-(p.z||0)*40,UW,UH)
  pScene.remove(a.root);if(E.includes(cup)){dyn.add(cup);cup.visible=false}if(E.includes(ball))dyn.add(ball);return true
 }

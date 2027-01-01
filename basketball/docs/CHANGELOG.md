@@ -1,3 +1,10 @@
+# 0.31 • Drawn like an anime
+
+- New look everywhere: light falls in flat steps, characters and streets carry ink lines, photographs of walls and ground turn into washes of paint, and the sky has painted cumulus for day, sunset and night.
+- Every face is drawn: large eyes in each character's own colour and eight expressions that follow the play. Hair is sculpted into locks, curls and fringes.
+- Manga on court: speed lines on a drive, impact words for dunks, blocks, steals and threes, a close-up strip when a signature move starts, a burning outline while it lasts, and a ribbon behind the ball. "Reduce motion" turns the movement off.
+- The scanned skin, hair and normal-map pictures are gone, so the game is about 2 MB smaller.
+
 # 0.30 • Bring a friend, come back tomorrow
 
 - Two players on one screen, against each other (1v1 to 3v3) or on the same side (2v2, 3v3). Player 1: WASD, Space. Player 2: arrows, Enter, or a gamepad. Each has a colour, a number and a stamina bar, and the camera keeps both in view.

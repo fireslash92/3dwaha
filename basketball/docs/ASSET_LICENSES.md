@@ -1,8 +1,8 @@
 # 3D stage (0.26)
 | Source | Used for | Licence |
 |---|---|---|
-| MakeHuman / MPFB2 (github.com/makehumancommunity/mpfb2) | body mesh, skeleton, weights, face and body shapes, skin and hair textures | CC0 1.0 for the assets. The program itself (GPL) is not included |
-| HumanGenWeb (github, browser port of MPFB2) | converted MakeHuman meshes, targets and textures read by gfx/tools/bake.py | CC0 1.0 for the data, MIT for its code (not included) |
+| MakeHuman / MPFB2 (github.com/makehumancommunity/mpfb2) | body mesh, skeleton, weights, face and body shapes. Since 0.31 the faces, hair and skin tones are made by the game's own code | CC0 1.0 for the assets. The program itself (GPL) is not included |
+| HumanGenWeb (github, browser port of MPFB2) | converted MakeHuman meshes, targets read by gfx/tools/bake.py | CC0 1.0 for the data, MIT for its code (not included) |
 | Poly Haven: white_plaster_rough_01, patterned_clay_plaster, square_brick_paving, herringbone_pavement, sand_01, asphalt_02, wood_floor_deck | wall, ground and floor textures, recoloured and resized | CC0 1.0 |
 | three.js 0.188 | renderer | MIT (docs/Three-LICENSE.txt) |
 | meshoptimizer | build-time mesh reduction only | MIT |

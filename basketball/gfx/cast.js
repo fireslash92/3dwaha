@@ -1,5 +1,6 @@
 // The cast: MakeHuman-derived bodies, garment shaders and a procedural basketball rig.
 import * as T from 'three'
+import {patchLight,inkMaterial,shapeHead,faceGeometry,faceMaterial,hairGeometry,hairColor,farEyes,mood} from './anime.js'
 const {sin,cos,PI,atan2,hypot,abs,max,min,sqrt,sign}=Math
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ease=(a,b,v)=>{const x=clamp((v-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k
 let man,buf,tex={},geoCache=new Map,sharedCache=new Map
@@ -7,7 +8,7 @@ export let ready=false
 const TY={'<i2':Int16Array,'<u2':Uint16Array,'<u4':Uint32Array,'|i1':Int8Array,'|u1':Uint8Array}
 const arr=([o,n,t])=>new TY[t](buf,o,n)
 export async function load(data){
- man=data.man;buf=data.bin
+ patchLight();man=data.man;buf=data.bin
  await Promise.all(Object.entries(data.tex).map(async([k,url])=>{
   const im=new Image;im.src=url;await im.decode()
   const t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.flipY=true;t.anisotropy=4;t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true;tex[k]=t
@@ -30,7 +31,8 @@ function geometry(ch,part,skin){
  if(skin&&geoCache.has(ch+'/'+part+'/any')){const o=geoCache.get(ch+'/'+part+'/any');for(const k in o.attributes)g.setAttribute(k,o.attributes[k]);g.morphAttributes=o.morphAttributes;g.morphTargetsRelative=true}
  else{
   const p=arr(P.pos),f=new Float32Array(p.length);for(let i=0;i<f.length;i++)f[i]=p[i]/10000
-  g.setAttribute('position',new T.BufferAttribute(f,3));g.setAttribute('normal',new T.BufferAttribute(arr(P.nrm),3,true))
+  const N=part==='body'?shapeHead(ch,f,arr(P.nrm),Float32Array.from(arr(C.parts.eyes.pos),x=>x/10000)):null
+  g.setAttribute('position',new T.BufferAttribute(f,3));if(N)g.setAttribute('aInk',new T.BufferAttribute(N.ink,1));g.setAttribute('normal',N?new T.BufferAttribute(N,3):new T.BufferAttribute(arr(P.nrm),3,true))
   g.setAttribute('uv',P.uv?uvAttr(P.uv):S.uv);g.setAttribute('skinIndex',S.skinIndex);g.setAttribute('skinWeight',S.skinWeight)
   if(P.edge){const e=arr(P.edge),n=e.length/(f.length/3),q=new Float32Array(e.length);for(let i=0;i<q.length;i++)q[i]=e[i]/100000;g.setAttribute(n===2?'aField':'aEdge',new T.BufferAttribute(q,n))}
   if(P.beard)g.setAttribute('aBeard',new T.BufferAttribute(arr(P.beard),1,true))
@@ -53,17 +55,17 @@ const hex=c=>new T.Color(c)
 function inject(m,key,vert,vertMain,frag,fragMain,uniforms={}){
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,uniforms)
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+vert).replace('#include <begin_vertex>','#include <begin_vertex>\n'+vertMain)
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+frag).replace('#include <map_fragment>','#include <map_fragment>\n'+fragMain[0]).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(fragMain[1]||'')).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+(fragMain[2]||'')).replace('#include <opaque_fragment>',(fragMain[3]||'')+'\n#include <opaque_fragment>')}
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+frag).replace('#include <map_fragment>','#include <map_fragment>\n'+fragMain[0]).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(fragMain[1]||'')).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+(fragMain[2]||'')).replace('#include <lights_fragment_begin>',key==='skin'?T.ShaderChunk.lights_fragment_begin.replaceAll('&& receiveShadow','&& receiveShadow && vI > .5'):'#include <lights_fragment_begin>').replace('#include <opaque_fragment>',(fragMain[3]||'')+'\n#include <opaque_fragment>')}
  m.customProgramCacheKey=()=>key;return m
 }
 const NOISE='float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}'
-const RIM='{float fr=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=diffuseColor.rgb*fr*RIMC;}'
+const RIM='{float fr=smoothstep(.70,.74,1.-saturate(dot(normal,normalize(vViewPosition))))*smoothstep(-.1,.3,normal.y)*.55;outgoingLight+=diffuseColor.rgb*fr*RIMC;}'
 function skinMaterial(skin,tint,look){
- const m=new T.MeshStandardMaterial({map:tex['skin_'+skin],color:new T.Color(...tint),roughness:.56,envMapIntensity:.75})
- return inject(m,'skin','attribute vec2 aField;attribute float aBeard;varying vec2 vF;varying float vB;varying vec3 vR;','vF=aField;vB=aBeard;vR=position;',
- 'varying vec2 vF;varying float vB;varying vec3 vR;uniform vec3 uSock,uTrim,uSleeve,uBeard;uniform vec2 uOn;float cl;'+NOISE,
- [`cl=0.;{float b=vB*uOn.y;b=smoothstep(.10,.62,b+.22*(vn(vR.xy*700.)-.5)*step(.02,b));diffuseColor.rgb=mix(diffuseColor.rgb,uBeard*(.6+.8*vn(vR.xy*vec2(900.,260.))),b*.93);
-  if(vF.x>0.){diffuseColor.rgb=uSock*(.9+.1*sin(vR.y*900.));if(vF.x<.055&&vF.x>.035)diffuseColor.rgb=uTrim;cl=1.;}
+ const m=new T.MeshStandardMaterial({color:hex(tint),roughness:.9,envMapIntensity:.75})
+ return inject(m,'skin','attribute vec2 aField;attribute float aBeard,aInk;varying float vI;varying vec2 vF;varying float vB;varying vec3 vR;','vI=aInk;vF=aField;vB=aBeard;vR=position;',
+ 'varying float vI;varying vec2 vF;varying float vB;varying vec3 vR;uniform vec3 uSock,uTrim,uSleeve,uBeard;uniform vec2 uOn;float cl;'+NOISE,
+ [`cl=0.;{float b=vB*uOn.y;b=smoothstep(.13,.16,b);diffuseColor.rgb=mix(diffuseColor.rgb,uBeard,b);
+  if(vF.x>0.){diffuseColor.rgb=uSock;if(vF.x<.055&&vF.x>.035)diffuseColor.rgb=uTrim;cl=1.;}
   if(vF.y>0.&&uOn.x>0.){diffuseColor.rgb=uSleeve;if(vF.y<.012||(vF.y>.13&&vF.y<.14))diffuseColor.rgb=uTrim;cl=1.;}}`,
  '','roughnessFactor=mix(roughnessFactor,.92,max(cl,vB*uOn.y));',RIM.replace('RIMC','vec3(.62,.36,.24)*(1.-cl)')],
  {uSock:{value:hex(look.sock)},uTrim:{value:hex(look.trim)},uSleeve:{value:hex(look.sleeve||'#fff')},uBeard:{value:hex(look.beard)},uOn:{value:new T.Vector2(look.sleeve?1:0,1)}})
@@ -78,15 +80,14 @@ function clothMaterial(o){
  [`if(vE<0.)discard;{float w=max(fwidth(vE),.0004);
   if(uOpt.z>.5){float s=1.-smoothstep(.115,.125,vU.x);float s2=1.-smoothstep(.080,.090,vU.x);diffuseColor.rgb=mix(diffuseColor.rgb,uTrim,s);diffuseColor.rgb=mix(diffuseColor.rgb,uSide,s2);}
   float tr=(1.-smoothstep(uOpt.x-w,uOpt.x+w,vE))${o.map?'*smoothstep(1.06,1.14,vR.y)':''};diffuseColor.rgb=mix(diffuseColor.rgb,uTrim,tr*uOpt.y);
-  float weave=vn(vR.xy*vec2(1500.,1500.)+vR.z*900.);diffuseColor.rgb*=.93+.11*weave;
+  
   if(!gl_FrontFacing)diffuseColor.rgb*=.42;}`,
- `{vec2 q=vec2(vR.x*9.+vR.z*7.,vR.y*3.2);float a=vn(q+vn(q*1.7)*1.4),b=vn(q+vec2(.08,0.)+vn(q*1.7)*1.4),c=vn(q+vec2(0.,.08)+vn(q*1.7)*1.4);normal=normalize(normal+uOpt.w*vec3(a-b,a-c,0.)*4.);}`,'',
+ `{vec2 q=vec2(vR.x*9.+vR.z*7.,vR.y*3.2);float a=vn(q+vn(q*1.7)*1.4),b=vn(q+vec2(.08,0.)+vn(q*1.7)*1.4),c=vn(q+vec2(0.,.08)+vn(q*1.7)*1.4);normal=normalize(normal+uOpt.w*vec3(a-b,a-c,0.)*6.);}`,'',
  RIM.replace('RIMC','vec3(.35)')],
  {uSway:o.uSway||{value:new T.Vector3},uTrim:{value:hex(o.trim||'#fff')},uSide:{value:hex(o.side||'#fff')},uOpt:{value:new T.Vector4(o.trimW??.011,o.trimA??1,o.stripe?1:0,o.fold??.5)}})
  if(o.edge)m.userData.depth=inject(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide}),'clothdepth','attribute float aEdge;varying float vE;','vE=aEdge;','varying float vE;',['if(vE<0.)discard;'])
  return m
 }
-const cutout=(map,color,a=.35,o={})=>new T.MeshStandardMaterial({map,color:hex(color),alphaTest:a,side:T.DoubleSide,roughness:.72,envMapIntensity:.6,...o})
 const canvasTex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t}
 const lum=c=>{const k=hex(c);return .3*k.r+.6*k.g+.1*k.b}
 const jerseys=new Map
@@ -97,7 +98,7 @@ function jerseyTex(color,number,trim){
   c.fillStyle=color;c.fillRect(0,0,w,h)
   for(const x of[w*.25,w*.75]){c.fillStyle=dark;c.beginPath();c.moveTo(x-54,h);c.lineTo(x-30,h*.42);c.lineTo(x+30,h*.42);c.lineTo(x+54,h);c.fill();c.fillStyle=trim;c.fillRect(x-60,h*.42,0,0)
    c.strokeStyle=trim;c.lineWidth=7;for(const s of[-1,1]){c.beginPath();c.moveTo(x+s*56,h);c.lineTo(x+s*32,h*.42);c.stroke()}}
-  c.globalAlpha=.10;c.fillStyle='#000';for(let i=0;i<w;i+=8)c.fillRect(i,0,1.5,h);c.globalAlpha=1
+  
   c.textAlign='center';c.lineJoin='round'
   const put=(s,x,y,f,l)=>{c.font=f;c.lineWidth=l;c.strokeStyle=ink==='#fff6e2'?'#0e1c30':'#fff6e2';c.strokeText(s,x,y);c.fillStyle=ink;c.fillText(s,x,y)}
   for(const x of[0,w])put('البريمي',x,h*.375,'bold 46px rim,Arial',6),put(String(number),x,h*.70,'900 190px "Arial Black",Impact,Arial',16)
@@ -110,8 +111,7 @@ const kumma=()=>kummaT??=canvasTex(512,128,(c,w,h)=>{c.fillStyle='#fbf6ea';c.fil
 const massar=()=>bandT.m??=canvasTex(512,256,(c,w,h)=>{c.fillStyle='#8a3038';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=32){c.fillStyle=y%64?'#d9a14a':'#f0dcb4';c.fillRect(0,y,w,5);c.fillStyle='#5b1c2a';for(let x=0;x<w;x+=24){c.beginPath();c.moveTo(x,y+18);c.lineTo(x+8,y+11);c.lineTo(x+16,y+18);c.lineTo(x+8,y+25);c.fill()}}})
 // ------------------------------------------------------------------ who is who
 const BY={0:'salem',1:'mazen',2:'rashid',3:'hamad',4:'nasser',5:'yusuf',6:'maryam',7:'dad'}
-const TONE={salem:[1.95,1.62,1.42],mazen:[.68,.50,.39],rashid:[.62,.45,.36],hamad:[.68,.50,.41],nasser:[1.35,1.08,.94],yusuf:[1.02,.84,.76],maryam:[.80,.60,.48],dad:[.62,.45,.36],ath1:[1.7,1.38,1.2],ath2:[.66,.48,.38],kid1:[2.0,1.66,1.45],kid2:[.74,.56,.45]}
-const HAIR={salem:'#2a2422',mazen:'#7a4a30',rashid:'#4a4240',nasser:'#26201f',yusuf:'#1d1a1a',ath1:'#2b2523',ath2:'#3a2d27',kid1:'#2a2422',kid2:'#4a3022'}
+const TONE={salem:'#e0a878',mazen:'#c68a5c',rashid:'#a86e48',hamad:'#bd8558',nasser:'#9a6040',yusuf:'#7c4a34',maryam:'#e3b08a',dad:'#b87e54',ath1:'#d29a6c',ath2:'#a06a46',kid1:'#e6b184',kid2:'#b47a50'}
 function look(p){
  const id=+p.id||0,i=id%8,civil=!p.color
  let ch=BY[id];const robe=civil&&[0,3,6,7].includes(i)
@@ -124,6 +124,7 @@ const TEAMS=c=>lum(c)>.5?'#173049':'#ffe7b8'
 const tmp=new T.Vector3,Q=new T.Quaternion,X=new T.Vector3(1,0,0),Y=new T.Vector3(0,1,0),Z=new T.Vector3(0,0,1)
 const eul=new T.Euler
 const qe=(x,y,z,o='YXZ')=>new T.Quaternion().setFromEuler(eul.set(x,y,z,o))
+const inkOf=[],auraOf=[]
 // ------------------------------------------------------------------ actor
 export class Actor{
  constructor(p){
@@ -135,17 +136,14 @@ export class Actor{
   this.root.add(this.list[0]);this.root.updateMatrixWorld(true)
   this.skeleton=new T.Skeleton(this.list,this.J.map(v=>new T.Matrix4().makeTranslation(-v.x,-v.y,-v.z)))
   this.W=man.bones.map(()=>new T.Quaternion);this.P=this.J.map(v=>v.clone())
-  this.uSway={value:new T.Vector3};this.meshes=[];this.morphs=[];this.pose=null;this.last=null
+  this.uSway={value:new T.Vector3};this.meshes=[];this.inks=[];this.morphs=[];this.pose=null;this.last=null
   const trim=p.color?(L.id===2?'#f3c06a':TEAMS(p.color)):'#f3e6c8',kit=p.color||['#f5efe0','#d9a13c','#7d3b49','#f5efe0','#2c8f88','#3a4a78','#26262f','#efe9db'][L.i]
   const sock='#f3efe6',sleeve=p.color&&(L.i===1||L.i===5)?(L.i===1?'#1d2c44':'#f2ead6'):null
-  const body=skinMaterial(C.skin,TONE[L.ch],{sock:L.robe?'#6a4b38':sock,trim:p.color||'#c96b3a',sleeve,beard:['hamad','dad'].includes(L.ch)?'#8f8880':HAIR[L.ch]||'#241d1b'})
+  const body=skinMaterial(C.skin,TONE[L.ch],{sock:L.robe?'#6a4b38':sock,trim:p.color||'#c96b3a',sleeve,beard:['hamad','dad'].includes(L.ch)?'#a7a09a':hex(hairColor(L.ch)).multiplyScalar(.5)})
   const outfit=L.robe?'robe':p.color?'kit':'tee'
   if(L.robe){body.userData.robe=1}
   this.add('body',body,outfit)
-  this.add('eyes',new T.MeshStandardMaterial({map:tex.eye,alphaTest:.5,color:new T.Color(1.15,1.15,1.15),roughness:.12,envMapIntensity:1.1}))
-  this.add('teeth',new T.MeshStandardMaterial({color:'#efe6d6',roughness:.4}))
-  this.add('brow',cutout(tex[C.brow],['hamad','dad'].includes(L.ch)?'#a59c92':'#332a28',.22,{polygonOffset:true,polygonOffsetFactor:-2}),null,false)
-  this.add('lash',cutout(tex[L.ch==='maryam'?'lashf':'lashm'],'#1a1514',.3),null,false)
+  this.cell={value:0};this.head(faceGeometry,'face',faceMaterial(L.ch,this.cell),false)
   const cl=(part,o)=>this.add(part,clothMaterial({uSway:this.uSway,edge:!!C.parts[part].edge,...o}))
   if(outfit==='kit'){
    cl('jersey',{map:jerseyTex(p.color,p.number??L.id+1,trim),trim,sway:'torso',kind:1,fold:.42})
@@ -159,13 +157,17 @@ export class Actor{
    cl('skirt',{color:c,sway:'robe',kind:5,fold:.55,edge:false,rough:.78})
   }
   const shoe=L.robe?(L.ch==='maryam'?'#2c2a33':null):p.color?(L.id%3===1?'#ffb46b':L.id%3===2?'#c9d6e6':'#ffffff'):'#d9d4cc'
-  if(shoe)this.add('shoes',new T.MeshStandardMaterial({map:tex.shoes05,color:hex(shoe).multiplyScalar(1),roughness:.6}))
+  if(shoe)this.add('shoes',new T.MeshStandardMaterial({color:hex(shoe),roughness:.5,envMapIntensity:.9}))
   if(L.ch==='maryam')cl('hijab',{color:'#2f2d3a',trim:'#5fd6c0',trimW:.006,kind:6,fold:.35,sway:'none'})
   else if(L.robe&&(L.i===3||L.i===0||L.ch!=='dad')){if(L.i===7)cl('massar',{map:massar(),kind:7,fold:.3,edge:false});else cl('kumma',{map:kumma(),kind:7,fold:0,edge:false})}
   else if(L.robe)cl('massar',{map:massar(),kind:7,fold:.3,edge:false})
-  else if(C.hair)this.add('hair',cutout(tex[C.hair],HAIR[L.ch]===undefined?'#fff':C.hair==='short01'||C.hair==='short02'||C.hair==='afro01'?hex(HAIR[L.ch]).multiplyScalar(2.6):hex(HAIR[L.ch]).multiplyScalar(4.5),.38))
+  const hat=L.robe||L.ch==='maryam',hm=hat&&L.ch==='maryam'?null:new T.MeshStandardMaterial({color:hex(['hamad','dad'].includes(L.ch)?'#8f8882':hairColor(L.ch)),roughness:.85,envMapIntensity:.8})
+  // a band of shine across the crown, the way hair is inked
+  if(hm)this.head((c,b)=>hairGeometry(c,b,hat),hat?'hairline':'hair',inject(hm,'hair','varying vec3 vH;varying vec2 vQ;','vH=normal;vQ=uv;','varying vec3 vH;varying vec2 vQ;',['','','','{float z=vH.y+.10*sin(atan(vH.x,vH.z)*14.);outgoingLight+=diffuseColor.rgb*(smoothstep(.62,.65,z)-smoothstep(.76,.79,z))*.85;}'+RIM.replace('RIMC','vec3(.5)')]),!hat)
   const band=p.color?{0:'#4fd9bd',4:'#f3b64e',18:'#ff7243',19:'#e2f6ff',2:'#26304a',10:trim,13:trim}[L.id]:null
   if(band)cl('band',{color:band,kind:8,fold:0,edge:false,rough:.9})
+  // every part wears its own ink line
+  for(const m of this.meshes.slice()){if(m.name==='face'||m.name==='hairline')continue;const o=new T.SkinnedMesh(m.geometry,inkOf[m.geometry.attributes.aEdge?1:m.geometry.attributes.aInk?2:0]??=inkMaterial(m.geometry.attributes.aEdge?1:m.geometry.attributes.aInk?2:0));o.bind(this.skeleton,new T.Matrix4);o.name='ink';o.userData.kind=m.geometry.attributes.aEdge?1:m.geometry.attributes.aInk?2:0;o.userData.of=m;m.userData.ink=o;this.root.add(o);this.inks.push(o)}
   this.root.traverse(o=>{if(o.isMesh)o.frustumCulled=false})
   this.scale=p.junior?1.02:1;this.root.scale.setScalar(this.scale)
  }
@@ -177,6 +179,12 @@ export class Actor{
   if(mat.userData.depth)m.customDepthMaterial=mat.userData.depth
   if(g.morphAttributes.position){m.updateMorphTargets();this.morphs.push(m)}
   m.name=part;this.root.add(m);this.meshes.push(m);return m
+ }
+ // While a signature move is on, the ink burns
+ flame(n){if(this.lit===n)return;this.lit=n;for(const o of this.inks){const k=o.userData.kind;o.material=n?auraOf[n*3+k]??=inkMaterial(k,n>1?'#ff5136':'#ffc42e'):inkOf[k]}}
+ head(make,part,mat,shadow){
+  const id=this.look.ch+'/'+part;let g=geoCache.get(id);if(!g){g=make(this.look.ch,this.idx.head);geoCache.set(id,g)}
+  const m=new T.SkinnedMesh(g,mat);m.bind(this.skeleton,new T.Matrix4);m.castShadow=shadow;m.receiveShadow=part!=='face';m.name=part;if(part==='face')m.renderOrder=3;this.root.add(m);this.meshes.push(m);return m
  }
  dispose(){for(const m of this.meshes)m.material.dispose();this.skeleton.dispose()}
  // -------- targets. x: wearer's left, y: up, z: forward; metres in the actor's own frame
@@ -333,12 +341,12 @@ export class Actor{
   // garments trail the acceleration
   const sway=this.uSway.value,tx=-this.vel.x*sp*.006,tz=-this.vel.z*sp*.007-.003;sway.x+=(tx-sway.x)*min(1,dt*9||1);sway.z+=(tz-sway.z)*min(1,dt*9||1);sway.y=t*7+(p.gait||0)*2
   this.solve(o);root.updateMatrixWorld(true)
-  for(const m of this.morphs){m.morphTargetInfluences[0]=o.face[0];m.morphTargetInfluences[1]=o.face[1];m.morphTargetInfluences[2]=o.face[2];m.morphTargetInfluences[3]=o.face[3]}
+  this.cell.value=mood(o.face,A)
  }
  // Level of detail: 0 portrait, 1 play. Each level shares every vertex buffer.
  lod(n){
   if(this.level===n)return;this.level=n
-  for(const m of this.meshes){m.userData.full??=m.geometry;const f=m.userData.full;m.geometry=n?lodGeometry(f,n):f;if(m.name==='teeth'||m.name==='lash')m.visible=!n}
+  for(const m of this.meshes){m.userData.full??=m.geometry;const f=m.userData.full;m.geometry=n?lodGeometry(f,n):f;if(m.userData.ink)m.userData.ink.geometry=m.geometry}
  }
  heldWorld(out){const b=this.ballLocal;return this.root.localToWorld(out.set(b[0],b[1],b[2]))}
  solve(o){
@@ -363,6 +371,7 @@ export class Actor{
    const f=o['f'+sd],an=I('foot_'+sd),ankle=[f[0],f[1]+J[an].y+max(0,sin(f[3]))*.13,f[2]+J[an].z-.02-(1-cos(f[3]))*.05];this.limb('thigh_'+sd,'calf_'+sd,'foot_'+sd,ankle,[j*.16,.1,1],1)
    W[an].copy(qe(f[3],j*.14,0));const b=I('ball_'+sd);P[b].copy(J[b]).sub(J[an]).applyQuaternion(W[an]).add(P[an]);W[b].copy(qe(f[3]>0?f[3]*.35:f[3],j*.14,0))
   }
+  this.B.head.scale.setScalar(1.12)
   const inv=new T.Quaternion
   this.list.forEach((b,i)=>{const u=par[i];if(u<0){b.quaternion.identity();return}b.quaternion.copy(inv.copy(W[u]).invert()).multiply(W[i]);if(i===pel)b.position.copy(P[i]).sub(P[u])})
  }
@@ -391,14 +400,15 @@ function flat(tx,uv,i,out){
 }
 export function crowdMesh(p,rest){
  const a=new Actor({...p,number:0}),P=[],Q2=[],N=[],C=[],M=[],v=new T.Vector3,col=new T.Color
- const shots=[rest,'cheer'].map(action=>{a.pose=null;a.update({...p,x:0,y:0,z:0,speed:0,phase:.4,action,hand:1},action==='cheer'?.2:1,0,0);a.skeleton.update()
-  return a.meshes.map(m=>{if(/eyes|teeth|lash|brow/.test(m.name))return null;const g=m.geometry,ix=g.userData.lod[2],o=[];for(let i=0;i<ix.count;i++){const k=ix.getX(i);v.fromBufferAttribute(g.attributes.position,k);m.applyBoneTransform(k,v);o.push(v.x,v.y,v.z)}return o})})
+ const E=[];const shots=[rest,'cheer'].map(action=>{a.pose=null;a.update({...p,x:0,y:0,z:0,speed:0,phase:.4,action,hand:1},action==='cheer'?.2:1,0,0);a.skeleton.update();const hm=new T.Matrix4().fromArray(a.skeleton.boneMatrices,a.idx.head*16);E.push(farEyes(a.look.ch).map(q=>new T.Vector3(...q).applyMatrix4(hm)))
+  return a.meshes.map(m=>{if(/face|hairline/.test(m.name))return null;const g=m.geometry,ix=g.userData.lod[2],o=[];for(let i=0;i<ix.count;i++){const k=ix.getX(i);v.fromBufferAttribute(g.attributes.position,k);m.applyBoneTransform(k,v);o.push(v.x,v.y,v.z)}return o})})
  a.meshes.forEach((m,j)=>{const A=shots[0][j],B=shots[1][j];if(!A)return
   const g=m.geometry,ix=g.userData.lod[2],e=g.attributes.aEdge,cloth=/jersey|tee|robe|skirt|shorts/.test(m.name),mc=m.material.color
   for(let t=0;t<ix.count;t+=3){if(e&&(e.getX(ix.getX(t))<0&&e.getX(ix.getX(t+1))<0))continue
    for(let q=0;q<3;q++){const i=t+q,k=ix.getX(i);P.push(A[i*3],A[i*3+1],A[i*3+2]);Q2.push(B[i*3],B[i*3+1],B[i*3+2])
     if(m.name==='jersey')col.setRGB(1,1,1);else flat(m.material.map,g.attributes.uv,k,col).multiply(mc)
     C.push(col.r,col.g,col.b);M.push(cloth?1:0)}}})
+ E[0].forEach((q,i)=>{P.push(q.x,q.y,q.z);const k=E[1][i];Q2.push(k.x,k.y,k.z);C.push(.012,.007,.02);M.push(0)})
  const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('aCheer',new T.Float32BufferAttribute(Q2,3));g.setAttribute('aSkin',new T.Float32BufferAttribute(C,3));g.setAttribute('aCloth',new T.Float32BufferAttribute(M,1));g.computeVertexNormals();a.dispose();return g
 }
 // Floaters use the one-hand lift of a layup

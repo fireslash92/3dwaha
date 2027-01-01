@@ -3,9 +3,9 @@ import * as T from 'three'
 import {rng} from './kit.js'
 const {sin,cos,PI,max,min}=Math,c=x=>new T.Color(x)
 const LOOK={
- day:{top:'#2f7fc4',mid:'#8cc4e2',low:'#f3e3c4',sun:'#fff3dc',si:3.6,env:.85,hemi:.6,ground:'#d9ab78',fog:'#e9d6b8',m:['#b9a294','#a08373'],exp:1.08},
- dusk:{top:'#33649f',mid:'#e7a47c',low:'#ffd79a',sun:'#ffcf9c',si:4.0,env:.95,hemi:.7,ground:'#d79a68',fog:'#f0b98a',m:['#b0798a','#8a5a6b'],exp:1.18},
- night:{top:'#070f26',mid:'#1b2b52',low:'#5a4a6a',sun:'#ffe6bf',si:1.55,env:.5,hemi:.5,ground:'#2f2b40',fog:'#2a2f4e',m:['#2b3052','#1f2442'],exp:1.02}}
+ day:{top:'#1668cf',mid:'#5ab8f0',low:'#d8f1f2',sun:'#fff4dc',si:3.5,env:.55,hemi:1.0,ground:'#b9a0c8',amb:'#b9b6ff',fog:'#cfe6ec',m:['#a79bc0','#7f86b4'],exp:1.2},
+ dusk:{top:'#3a4fb0',mid:'#ff8f78',low:'#ffd884',sun:'#ffc07c',si:3.9,env:.5,hemi:1.0,ground:'#b07aa8',amb:'#b48be0',fog:'#ffb48c',m:['#a8689a','#74508f'],exp:1.24},
+ night:{top:'#0a1240',mid:'#26408f',low:'#6a56a8',sun:'#cfdcff',si:1.5,env:.5,hemi:.75,ground:'#3a3566',amb:'#6f7fe0',fog:'#2f3a78',m:['#333c80','#222a63'],exp:1.2}}
 export const sunDir=(hour)=>{const n=hour>=19||hour<5;if(n)return new T.Vector3(-.62,.78,-.30).normalize();const a=(hour-12)*PI/14;return new T.Vector3(-sin(a)*.95-.12,max(.40,cos(a)*1.05),.50-.30*Math.abs(sin(a))).normalize()}
 export class Sky{
  constructor(scene){
@@ -13,9 +13,19 @@ export class Sky{
   const m=new T.ShaderMaterial({uniforms:this.u,side:T.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
    fragmentShader:`varying vec3 d;uniform vec3 top,mid,low,gnd,sun,sc;uniform float cl,st,t;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float a=0.,k=.5;for(int i=0;i<5;i++){a+=k*n(p);p=p*2.03+7.;k*=.5;}return a;}
+vec3 hi0(vec3 l,float s,vec3 m){return mix(mix(vec3(1.),l,.2),m*1.5,s);}
+// Positive inside a heap of circles whose height follows heap
+float puff(vec2 p,float heap){float d=-1.;vec2 g=floor(p*3.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 i=g+vec2(x,y);float r=h(i+.3);vec2 q=(i+.5+.5*vec2(r-.5,h(i+7.)-.5))/3.;float top=heap-abs(q.y)*(1.1+.5*r);d=max(d,min(top*1.5,.20+.12*r)-length(p-q));}return d;}
 void main(){vec3 v=normalize(d);float y=v.y;vec3 c=mix(low,mid,smoothstep(-.01,.20,y));c=mix(c,top,smoothstep(.12,.72,y));
- float s=max(dot(v,sun),0.);c+=sc*(pow(s,900.)*6.*(1.-st)+pow(s,24.)*.28+pow(s,5.)*.13)*(1.-.8*st);
- if(y>.01){vec2 p=v.xz/(y+.16)*1.2+vec2(t*.006,0.);float q=fb(p),w=fb(p+sun.xz*.16);float a=smoothstep(.62-cl*.38,.92-cl*.24,q)*smoothstep(.01,.2,y);vec3 k=mix(mix(low,vec3(1.),.6),mix(mid,top,.35)*.75,clamp((w-q)*3.+q-.2,0.,1.));k=mix(k,mix(mid,top,.5)*1.3,st);c=mix(c,k,a*(.9-.55*st));}
+ float s=max(dot(v,sun),0.);c+=sc*(smoothstep(.9982,.9986,s)*5.*(1.-st)+smoothstep(.985,.987,s)*.16+pow(s,24.)*.24+pow(s,5.)*.10)*(1.-.8*st);if(st>.01){float mo=dot(v,normalize(vec3(.35,.34,-.87)));c=mix(c,vec3(1.5,1.42,1.15),smoothstep(.9990,.9992,mo)*st);c+=vec3(.25,.28,.42)*smoothstep(.975,1.,mo)*st;}
+ // Painted cumulus: heaps of round puffs on flat bases, lit from the sun's side, in three tones.
+ if(y>-.01){for(int i=0;i<3;i++){float f=float(i),sc2=2.6+f*1.7;vec2 p=vec2(atan(v.x,-v.z)*sc2+t*(.004+.002*f)+f*3.7,(y-.05-.10*(2.-f))*sc2*1.5);
+   float heap=(fb(vec2(p.x*.55+f*9.,f*4.))-.50+cl*.34)*2.3*(1.-.16*f);vec2 o=vec2(.03,.075);
+   float a=puff(p,heap),b=puff(p+o,heap),g=puff(p+o*2.3,heap);float e=.007;float m=smoothstep(-e,e,a)*smoothstep(-.02,.03,p.y+.06+.05*n(p*3.));
+   vec3 hi=mix(mix(vec3(1.),low,.18),mid*1.9,st),md=mix(mix(vec3(1.),mid,.42),mid*1.35,st),dk=mix(mix(mid,top,.28),mix(mid,top,.3)*1.25,st);
+   vec3 k=mix(hi,md,smoothstep(.02-e,.02+e,b));k=mix(k,dk,smoothstep(.06-e,.06+e,g));c=mix(c,k,m*(.96-.25*st));}
+  // thin brushed streaks high up
+  vec2 q=v.xz/(y+.22);float w=fb(vec2(q.x*.7+q.y*.5,q.y*4.5-q.x*3.)+t*.003);c=mix(c,mix(c,hi0(low,st,mid),.55),smoothstep(.60,.64,w)*smoothstep(.34,.6,y)*.7);}
  if(st>.01&&y>.02){vec2 g=floor(v.xz/(y+.35)*150.);float r=h(g);c+=vec3(.9,.95,1.)*step(.9965,r)*st*(.5+.5*sin(t*2.+r*900.))*smoothstep(.02,.3,y);}
  c=mix(gnd,c,smoothstep(-.03,.0,y));gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>

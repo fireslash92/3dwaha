@@ -40,7 +40,7 @@ function render(){
   marketDrawables(d=>scratch.push(d));
   for(const pk of PICKUPS)if(pk.scene===scene.id&&pickupActive(pk))scratch.push({y:pk.y,x:pk.x,draw:g2=>drawPickup(g2,pk,t)});
   {const f=follower();if(f)scratch.push({y:f.y,x:f.x,draw:g2=>drawPerson(g2,f.x,f.y,f.dir,LOOKS.aisha,t,hero.moving,hero.phase*.9)});}
-  scratch.push({y:hero.y+.01,x:hero.x,draw:g2=>isMon()?monArt2D(g2,P.mon.form,hero.x,hero.y,30+FORMS[P.mon.form].tier*6,hero.dir==='left'):drawHero(g2,hero.x,hero.y,hero.dir,hero.phase,hero.moving,t,time>hero.blinkAt)});
+  scratch.push({y:hero.y+.01,x:hero.x,draw:g2=>asAisha()?drawPerson(g2,hero.x,hero.y,hero.dir,LOOKS.aisha,t,hero.moving,hero.phase):isMon()?monArt2D(g2,P.mon.form,hero.x,hero.y,30+FORMS[P.mon.form].tier*6,hero.dir==='left'):drawHero(g2,hero.x,hero.y,hero.dir,hero.phase,hero.moving,t,time>hero.blinkAt)});
   scratch.sort((a,b)=>a.y-b.y||a.x-b.x);
   for(const d of scratch)d.draw(g,t);
   drawFishWorld(g,t);

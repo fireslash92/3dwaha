@@ -19,6 +19,8 @@ function stickMove(e){
   knob.style.transform=`translate(${dx}px,${dy}px)`;
   stick.dx=dx/stick.R;stick.dy=dy/stick.R;
 }
+// the zone is hidden on the title screen and has no height there: set the stick down again once it gets one
+if(window.ResizeObserver)new ResizeObserver(()=>{if(!stick.active&&zone.clientHeight)stickHome(true);}).observe(zone);
 function releaseStick(){stick.active=false;stick.id=null;stick.dx=stick.dy=0;stickHome(false);}
 zone.addEventListener('pointerdown',e=>{
   e.preventDefault();

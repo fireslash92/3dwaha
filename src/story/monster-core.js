@@ -28,7 +28,7 @@ function monStatOf(form,k){
   let v=(MON_BASE[k]+MON_GROW[k]*(levelOf(P.xp)-1))*FORMS[form].k[k];
   for(const n of TREE)if(n.bonus&&n.bonus[k]&&P.mon.nodes[n.id])v+=n.bonus[k];
   if(k==='atk'||k==='def')v+=townLv('craft')*2;
-  if(P.mon.treaty)v+=treatyBonus(k);v+=beadBonus(k);
+  if(P.mon.treaty)v+=treatyBonus(k);v+=beadBonus(k);if(k==='mp')v+=townLv('cradle')*5;
   if(P.mon.nodes.c5)v*=1.08;if(P.mon.nodes.c7)v*=1.07;
   return Math.max(1,Math.floor(v));
 }
@@ -43,7 +43,7 @@ function buyNode(id){
 }
 
 /* ---------- forms ---------- */
-const monChapter=()=>P.flags.m14_told?14:P.flags.m13_told?13:P.flags.m12_told?12:P.flags.c10boss?11:10;
+const monChapter=()=>P.flags.m15_told?15:P.flags.m14_told?14:P.flags.m13_told?13:P.flags.m12_told?12:P.flags.c10boss?11:10;
 const formBefore=f=>f.tier===1?null:f.tier===2?FORMS.dabling:Object.values(FORMS).find(q=>q.path===f.path&&q.tier===f.tier-1);
 function formState(id){
   const f=FORMS[id],nd=TIER_NEED[f.tier],pv=formBefore(f);

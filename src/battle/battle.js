@@ -200,7 +200,7 @@ function rollDmg(base){return Math.max(1,Math.round(base*(.9+Math.random()*.2)))
 async function runRound(){
   if(!B||B.busy)return;
   B.busy=true;showCmds('main');B.round++;fearRound();
-  const cm=B.cmds;
+  const cm=B.cmds;if(B.stare&&await stareHit(cm.hero))return;if(!B||B.ended)return;if(await aishaHand())return;if(!B||B.ended)return;
   members().forEach(id=>{B.m[id].guard=!!cm[id]&&(cm[id].kind==='defend'||cm[id].kind==='talk');});   // he talks from behind his paws
   const order=[];
   members().forEach(id=>{if(alive(id)&&(cm[id]||B.st[id].sleep>0))order.push({id,agi:mStat(id,'agi')+Math.random()*4+(cm[id]&&['flee','defend'].includes(cm[id].kind)?99:0)});});
@@ -209,7 +209,7 @@ async function runRound(){
   order.sort((a,b)=>b.agi-a.agi);
   for(const o of order){
     if(B.ended)break;
-    if(o.id){if(alive(o.id)){if(B.st[o.id].sleep>0){B.st[o.id].sleep--;await say(`${NAMES[o.id]} ${o.id==='hero'?'نائم':'نائمة'}…`,700);}else if(cm[o.id])await memberAction(o.id,cm[o.id]);}}
+    if(o.id){if(alive(o.id)){if(B.st[o.id].sleep>0){B.st[o.id].sleep--;sleepHeal(o.id);await say(`${NAMES[o.id]} ${o.id==='hero'?'نائم':'نائمة'}…`,700);}else if(cm[o.id])await memberAction(o.id,cm[o.id]);}}
     else if(o.pet){if(B[o.pet]&&B[o.pet].hp>0)await petAction(o.pet);}
     else if(o.e.alive)await enemyAction(o.e);
     renderParty();

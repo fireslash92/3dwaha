@@ -4,11 +4,11 @@
 /* =========================================================
    THE HERDS OF THE PLAINS
    ========================================================= */
-Object.assign(PG,{hyena:{body:'#b8845a',dark:'#4a2c22',belly:'#f0d0a0',eye:'#ffb02a'},lynx:{body:'#c86a4a',dark:'#5a2420',belly:'#ffe0c0',eye:'#a8ff6a',spot:'#4a1a1a'},vult:{body:'#4a2c34',belly:'#e8c8a8',wing:'#6a3038',dark:'#24141c',eye:'#ffcc33',beak:'#f0c86a'},
+Object.assign(PG,{hyena:{body:'#b8845a',dark:'#4a2c22',belly:'#f0d0a0',eye:'#ffb02a'},lynx:{body:'#c86a4a',dark:'#5a2420',belly:'#ffe0c0',eye:'#a8ff6a',spot:'#4a1a1a'},marrow:{body:'#4a2c34',belly:'#e8c8a8',wing:'#6a3038',dark:'#24141c',eye:'#ffcc33',beak:'#f0c86a'},
   ram:{body:'#a8705a',dark:'#4a2a26',belly:'#f0d8c0',eye:'#ff8a3a',horn:'#e8d0a0'},bannerman:{body:'#8a2a2e',light:'#ffcf7a',dark:'#2e141a',belly:'#f0dcc0',eye:'#ffcf5a',cloth:'#b8262e',metal:'#d8b070',trim:'#ffcf5a',skin:'#c8906a',head:'#5a2a2a',weapon:'#f0e0c0',shield:'#b8443c'},dustw:{core:'255,200,140',glow:'255,120,70',eye:'#4a1410'}});
 {const keep=BEAST_ORDER.slice(),W=(id,o)=>{makeMonster(id,Object.assign({extra:{gold:0}},o));ENEMIES[id].sparks=o.sparks||1+Math.floor(o.lv/4);ENEMIES[id].clan='fang';MON_WILD.push(id);};
   W('ghhyena',{name:'ضبع السهول',art:'beast',pal:PG.hyena,opt:{},lv:23,role:'swift',hpK:1.5,weak:'fire',move:['ضحكة ونهشة',.35,1.5],drop:['bone',.8],sfx:'growl'});
-  W('ghvult',{name:'نسر العظام',art:'flyer',pal:PG.vult,opt:{},lv:23,role:'swift',fly:true,hpK:1.45,weak:'sand',ai:'drain',move:['نقرة النخاع',.35,1.1],drop:['bone',.7]});
+  W('ghmarrow',{name:'نسر العظام',art:'flyer',pal:PG.marrow,opt:{},lv:23,role:'swift',fly:true,hpK:1.45,weak:'sand',ai:'drain',move:['نقرة النخاع',.35,1.1],drop:['bone',.7]});
   W('ghlynx',{name:'وشق الصخور',art:'beast',pal:PG.lynx,opt:{spots:true},lv:24,role:'swift',hpK:1.45,weak:'sand',move:['وثبة من فوق',.35,1.55],drop:['moss',.7],sfx:'growl'});
   W('ghram',{name:'كبش الصدام',art:'beast',pal:PG.ram,opt:{horns:'curl'},lv:25,role:'brute',hpK:1.55,weak:'fire',move:['نطحة',.35,1.6],drop:['bstone',.8]});
   W('ghdust',{name:'عرّافة الغبار',art:'spirit',pal:PG.dustw,opt:{},lv:25,role:'caster',fly:true,hpK:1.45,weak:'sand',resist:'fire',ai:'magic',move:['رؤيا الهزيمة',.45,1],drop:['dewcup',.5]});
@@ -35,10 +35,10 @@ TREE.push(
   {id:'p6',br:'pack',ch:14,x:4,y:6,cost:130,req:['p5'],name:'راية القطيع',icon:'flame',desc:'رفاقك يضربون أقوى ١٥٪، ومن يحرس راية يصمد أكثر.'},
   {id:'c7',br:'core',ch:14,need:'c14boss',x:3,y:6,cost:150,req:['c6'],name:'قلب شجاع',icon:'heart',desc:'كل خصائصك +٧٪. ولا ترتجف أبدًا.'});
 TOWN.push({id:'drum',flag:'m14_drum',name:'طبل الحرب',icon:'sword',col:'#ff6a4a',x:745,y:775,c:{bone:7,moss:6},eff:l=>l?`حرّاس الرايات أصمد ${AR(l*8)}٪، ورفاقك يضربون أقوى ${AR(l*3)}٪`:'يسمعه كل من يحرس راية، ويشدّ قلب القطيع'});
-TREATY.push({id:'fang',name:'قطعان السهول',lv:5,n:8,types:['ghhyena','ghvult','ghlynx','ghram','ghdust','ghbanner','ghtusk'],give:'الهجوم +١٠ والصحة +٣٠',b:{atk:10,hp:30},gift:'ghtusk'});
+TREATY.push({id:'fang',name:'قطعان السهول',lv:5,n:8,types:['ghhyena','ghmarrow','ghlynx','ghram','ghdust','ghbanner','ghtusk'],give:'الهجوم +١٠ والصحة +٣٠',b:{atk:10,hp:30},gift:'ghtusk'});
 Object.assign(MON_SAY,{
   ghhyena:[['proud','نحن نضحك قبل القتال! …وبعده، إن بقي أحد.'],['fear','إن عدت بلا غنيمة ستنظر إليّ. فقط تنظر. هذا يكفي.']],
-  ghvult:[['curious','أنت حيّ بعد؟ سأعود لاحقًا. متى يناسبك؟'],['sad','الكل يسكت حين أنزل. أنا فقط أريد أن أجلس.']],
+  ghmarrow:[['curious','أنت حيّ بعد؟ سأعود لاحقًا. متى يناسبك؟'],['sad','الكل يسكت حين أنزل. أنا فقط أريد أن أجلس.']],
   ghlynx:[['proud','سمعت خطوتك قبل أن تقرر أن تخطوها.'],['anger','هذه الصخرة لي! وتلك! وظلّها أيضًا!']],
   ghram:[['anger','رأسي أو رأسك! لا يوجد خيار ثالث!'],['curious','هل يؤلمك رأسك أيضًا؟ أم أنا فقط؟']],
   ghdust:[['fear','رأيت النهاية في الغبار… وكنتُ فيها وحدي.'],['curious','في الغبار وجهك يتغيّر كل مرة. أي واحد أنت؟']],
@@ -69,7 +69,7 @@ const packK=()=>isMon()?(hasNode('p6')?1.15:1)*(1+townLv('drum')*.03):1;
 const FLAGS14=[
   {id:'thorn',name:'راية الشوك',x:560,y:300,g:['ghhyena','ghhyena']},
   {id:'rock',name:'راية الصخرة',x:1120,y:250,g:['ghlynx','ghram']},
-  {id:'marrow',name:'راية النخاع',x:760,y:1010,g:['ghvult','ghbanner','ghvult']},
+  {id:'marrow',name:'راية النخاع',x:760,y:1010,g:['ghmarrow','ghbanner','ghmarrow']},
   {id:'wind',name:'راية الريح',x:1440,y:940,g:['ghtusk','ghdust']}];
 const ALLY14=[{id:'frog',name:'حرس النقيق',pic:'ghfrog',f:'m14_frog',p:9},{id:'shade',name:'حرس الظُّلّة',pic:'ghcamel',f:'m14_shade',p:10},{id:'souq',name:'حرس السوق',pic:'ghlant',f:'m14_souq',p:10}];
 const warOf=()=>P.mon.war=P.mon.war||{},heldFlag=id=>!!P.flags['m14_f_'+id],petBusy=p=>!!(p&&(p.trip||p.post));

@@ -200,7 +200,7 @@ function glPeople(dt,t){
     else if(typeof npcAct==='function'&&!(tn===n))npcAct(f,n,t,n.moving);
   }
   for(const [id,f] of W3.people)if(!seen.has(id))f.root.setEnabled(false);
-  let fo=follower();if(fo&&tn&&SPEAK.n!==TALKERS.aisha&&cineBlocks(fo.x,fo.y)){fo=null;if(W3.fol)W3.fol.root.setEnabled(false);}
+  let fo=asAisha()?{x:hero.x,y:hero.y,dir:hero.dir}:follower();if(fo&&!asAisha()&&tn&&SPEAK.n!==TALKERS.aisha&&cineBlocks(fo.x,fo.y)){fo=null;if(W3.fol)W3.fol.root.setEnabled(false);}
   const foR=fo&&typeof rigSlot==='function'&&rigSlot('follower','aisha');
   if(foR){if(W3.fol)W3.fol.root.setEnabled(false);rigPerson(foR,fo.x,fo.y,fo.dir,hero.moving,hero.phase*.9,dt,t,{speed:Math.max(.6,heroSpeed()/95),me:TALKERS.aisha,look:tn&&tn!==TALKERS.aisha?(sameOne(SPEAK.n,TALKERS.hero)?hero:tn):null});rigSeen.add('follower');}
   else if(fo){if(!W3.fol){W3.fol=makeFigure(LOOKS.aisha,'','follower');W3.fol.yaw=DIR_YAW[fo.dir]||0;}W3.fol.root.setEnabled(true);poseFigure(W3.fol,fo.x,fo.y,fo.dir,hero.moving,hero.phase*.9,dt,t,3);}

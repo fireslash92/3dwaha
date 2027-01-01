@@ -42,6 +42,7 @@ let ASPR=null;
 function areaSprites(){
   const S=view.S;if(ASPR&&ASPR.S===S)return ASPR;
   const R=mulberry(9090),A={S,houses:{}};
+  A.puff=[0,1,2].map(i=>makeSprite(S,64,70,32,64,g=>{g.fillStyle='#a88ad0';g.fillRect(-3,-26,6,28);g.fillStyle=['#ffd0ec','#e4dcff','#fff0d8'][i];for(const [x,y,r] of [[-13,-32,12],[13,-32,12],[0,-42,15]]){g.beginPath();g.arc(x,y,r,0,7);g.fill();}}));
   A.pencil=[0,1,2].map(i=>makeSprite(S,40,124,20,118,g=>{const c=['#e0584a','#3aa0a0','#ffcf5a'][i];g.fillStyle=c;g.fillRect(-9,-84,18,86);g.fillStyle='#f0cfa0';g.beginPath();g.moveTo(-9,-84);g.lineTo(0,-108);g.lineTo(9,-84);g.fill();g.fillStyle=c;g.beginPath();g.moveTo(-3,-99);g.lineTo(0,-108);g.lineTo(3,-99);g.fill();g.fillStyle='#fff0d0';g.fillRect(-9,-28,18,7);}));
   A.gdead=[0,1,2].map(i=>makeSprite(S,90,112,45,104,g=>{   // a bare tree of the land of mist
     g.strokeStyle='#3a2a30';g.lineCap='round';const br=(x,y,a,l,w,n)=>{const x2=x+Math.cos(a)*l,y2=y+Math.sin(a)*l;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();if(n)for(const d of [-.62,.1,.58])br(x2,y2,a+d+((i*7+n*3)%5-2)*.07,l*(.6+((i+n)%3)*.06),w*.6,n-1);};br(0,0,-Math.PI/2+(i-1)*.08,34,8,3);}));

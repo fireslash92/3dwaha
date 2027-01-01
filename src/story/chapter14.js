@@ -54,7 +54,7 @@ defineArea({id:'m_fangs',name:'سهول الأنياب',kind:'field',biome:'ghfa
     {kind:'chest',id:'m_fangs',x:1900,y:1060,loot:[['warsoup',3],['dream',10]],col:12}],
   exits:[{edge:'n',x:300,y:0,r:52,to:'m_bones',at:{x:900,y:870},dir:'up'}],
   keep:[...FLAGS14.map(f=>[f.x,f.y,150]),[1930,600,190],[1900,1060,60],[900,860,90],[1380,330,80]],density:34,rockShare:.5,inn:{x:310,y:90},innName:'سهول الأنياب',mist:()=>.08,
-  enc:{groups:[['ghhyena'],['ghvult'],['ghlynx'],['ghram'],['ghhyena','ghhyena'],['ghlynx','ghvult'],['ghram','ghhyena'],['ghdust','ghhyena'],['ghtusk'],['ghbanner','ghhyena']]}});
+  enc:{groups:[['ghhyena'],['ghmarrow'],['ghlynx'],['ghram'],['ghhyena','ghhyena'],['ghlynx','ghmarrow'],['ghram','ghhyena'],['ghdust','ghhyena'],['ghtusk'],['ghbanner','ghhyena']]}});
 ['m_den1','m_den2'].forEach((id,i)=>defineArea({id,name:['عرين الأنياب','عرين الأنياب، قاعة الرايات'][i],kind:'dungeon',biome:'ghden',W:1300,H:920,seed:[509,521][i],rooms:7,
   enc:{groups:[['ghhyena','ghhyena'],['ghbanner'],['ghtusk'],['ghlynx','ghlynx'],['ghdust','ghbanner'],['ghram','ghram'],['ghtusk','ghdust']]},features:[],
   place(sc){const F=sc.area.features;
@@ -110,7 +110,7 @@ Object.assign(TOPICS,{m_pup:[['هل أنت وحدك هنا؟',['كان معي أ
 const HASA_14=['اجلس. …سمعتَه؟ دُمّ. دُمّ. من جنوب سهل العظام. ثلاث ليالٍ وهو يقترب.','ملكة الأنياب جمعت القطعان كلها. تقول: من لا ينحني تُؤكل قريته.','يداك. …مخالبك ترتجف يا بني. لم أرها ترتجف أمام جامع الأسماء، ولا أمام ظلّك.','الذين يسقطون في الشقّ يفقدون أشياء لا يعرفون أسماءها. أظنك فقدت شجاعتك. وأظنني أعرف من يلبسها.','لن تقف وحدك. أرسلتُ إلى القرى الثلاث، ورسلها عند النار. اسمع ما يطلبونه.'];
 const HASA_OATH=['ثلاث قرى حول نار واحدة. لم أرَ هذا منذ كنت حصاة صغيرة.','دُمّ… دُمّ… إنهم هنا. الليلة.','ترتجف؟ وأنا أيضًا. قف بجانبي، ونرتجف معًا وأسناننا ظاهرة!'];
 const HASA_END14=['عدتَ. ومخالبك… ما زالت ترتجف؟','ها! إذًا هي شجاعة حقيقية. النوع الآخر لا يرتجف، لأنه لا يرى.','الليلة يتناول الأنياب عشاءهم في قريتنا. جلسوا على الأرض ولم يكسروا شيئًا. تقريبًا.','لكن… أحد الحرّاس لم ينم منذ سبع ليالٍ. ولا جاره. يقولون: كلما أغمضوا أعينهم رأوا عينًا تنظر إليهم.','وأنت يا بني، متى آخر مرة حلمتَ؟ لا في الماء. في النوم.'];
-function startFangNight(){if(state!=='play')return;P.hp=null;P.mp=null;healPets();MON_RUN={kind:'raid',i:0,w:[['ghhyena','ghhyena'],['ghlynx','ghvult','ghhyena'],['ghtusk','ghhyena']],end(){P.flags.m14_raid=1;P.flags.m14_drum=1;monSpark(20);SFX.play('fanfare');
+function startFangNight(){if(state!=='play')return;P.hp=null;P.mp=null;healPets();MON_RUN={kind:'raid',i:0,w:[['ghhyena','ghhyena'],['ghlynx','ghmarrow','ghhyena'],['ghtusk','ghhyena']],end(){P.flags.m14_raid=1;P.flags.m14_drum=1;monSpark(20);SFX.play('fanfare');
     openCard('ليلة الطبول','انكسرت الموجة عند السور','تركوا خلفهم طبلًا بحجم بيت، وآثارًا كثيرة تتجه جنوبًا.<br>قال جلجل: «طبل جيد. صار لنا.»<br>+٢٠ شرر.',()=>{notify('مهمة: سهول الأنياب<small>من جنوب سهل العظام</small>',4);notify('صفحة جديدة: الحرب، ومبنى جديد: طبل الحرب<small>في جنوب شرق القرية</small>',4.4);});}};
   SFX.play('bossIntro');openCard('ليلة الطبول','القطعان على السور','ثلاث موجات متتالية، ولا فرار.<br>بين كل موجة وأخرى ترد عليك النار نصف صحتك.'+(townLv('wall')?`<br>السور يُضعف المهاجمين ${AR(townLv('wall')*10)}٪.`:''),()=>raidWave());}
 {const L0=ELDER.linesFn,M0=ELDER.mark,S0=ELDER.onSaid,E=()=>!!P.flags.m13_end,all=()=>F14('frog')&&F14('shade')&&F14('souq');

@@ -39,12 +39,12 @@ function mwPut(key,type,x,y,dir,s,moving,phase,dt,t,face){
 const heroMonSize=()=>FORM_SIZE[FORMS[P.mon.form].tier]*(P.mon.form==='ggolem'||P.mon.form==='gobsid'||P.mon.form==='gscorp'?.82:1);
 function monWorld(dt,t,show,tn){
   mwSync();GL.mwFrame=(GL.mwFrame||0)+1;
-  if(isMon()&&show)mwPut('me',P.mon.form,hero.x,hero.y,hero.dir,heroMonSize(),hero.moving,hero.phase,dt,t,tn);
+  if(isMon()&&show&&!asAisha())mwPut('me',P.mon.form,hero.x,hero.y,hero.dir,heroMonSize(),hero.moving,hero.phase,dt,t,tn);
   for(const n of NPCS)if(n.scene===scene.id&&n.look&&n.look.mon)mwPut(n.id,n.look.mon,n.x,n.y,n.dir,(n.look.s||1)*.66,n.moving,n.phase,dt,t,tn===n?hero:null);
   if(inGhabash())for(const f of scene.area.features)if(f.pris&&f.on())mwPut('cg_'+f.id,f.pris,f.x,f.y,'down',.5,false,0,dt,t);
   // the pack brother trots behind
   const walk=(key,p,back,sx)=>{if(!p||trail.length<=2)return;const q=trail[Math.max(0,trail.length-back)],side=q.dir==='up'||q.dir==='down'?24*sx:0;if(Math.hypot(q.x-hero.x,q.y-hero.y)>14)mwPut(key,p.type,q.x+side,q.y+(side?0:7*sx),q.dir,.44,hero.moving,hero.phase*.9+back,dt,t);};
-  if(isMon()&&show&&!tn){walk('pet',activePet(),15,1);walk('pet2',activePet2(),activePet2()?24:15,-1);}
+  if(isMon()&&show&&!tn&&!asAisha()){walk('pet',activePet(),15,1);walk('pet2',activePet2(),activePet2()?24:15,-1);}
   for(const o of MW.m.values())if(o.seen!==GL.mwFrame&&o.m)o.m.root.setEnabled(false);
 }
 

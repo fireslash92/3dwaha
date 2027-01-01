@@ -6,6 +6,7 @@ const MON_TABS=[
   {id:'tree',name:'الشجرة',ic:'<circle cx="12" cy="4" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><path d="M11 6 7 10M13 6l4 4M7 14l4 4M17 14l-4 4"/>'},
   {id:'town',name:'القرية',ic:'<path d="M3 20c0-7 4-11 9-11s9 4 9 11z"/><path d="M9 20c0-3 1-5 3-5s3 2 3 5"/><path d="M12 3v3"/>'},
   {id:'pack',name:'القطيع',ic:'<circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="7" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M12 12c-4 0-6 3-6 5s2 3 6 3 6-1 6-3-2-5-6-5z"/>'},
+  {id:'dreams',flag:'m15_link',name:'الأحلام',ic:'<path d="M19 14a8 8 0 1 1-8-11 6.5 6.5 0 0 0 8 11z"/><path d="M17 4h4l-4 4h4"/>'},
   {id:'war',flag:'m14_raid',name:'الحرب',ic:'<path d="M6 21V3M6 4h12l-3 4 3 4H6"/>'},
   {id:'trade',flag:'m13_shop',name:'التجارة',ic:'<path d="M12 4v16M6 20h12M5 7h14"/><path d="M5 7l-3 7h6zM19 7l-3 7h6z"/>'},
   {id:'mbag',name:'الزاد',ic:'<path d="M8 4h8l-2 4h-4z"/><path d="M10 8c-5 2-6 6-6 8 0 3 3 5 8 5s8-2 8-5c0-2-1-6-6-8"/>'},
@@ -35,7 +36,7 @@ function tabForm(){
 
 /* ---------- the tree: drawn as a real tree of light, one touch to read a node, one to open it ---------- */
 function tabTree(){
-  const T=treeNow(),wide=T.length<TREE.length?404:458,CX=x=>40+x*54,CY=y=>420-y*88,top=P.flags.m14_told?-160:P.flags.m12_told?-72:0,s=treeSel&&nodeOf(treeSel)||T.find(n=>nodeState(n)==='open')||T[0],st=nodeState(s);treeSel=s.id;
+  const T=treeNow(),wide=T.length<TREE.length?404:458,CX=x=>40+x*54,CY=y=>420-y*88,top=P.flags.m15_told?-248:P.flags.m14_told?-160:P.flags.m12_told?-72:0,s=treeSel&&nodeOf(treeSel)||T.find(n=>nodeState(n)==='open')||T[0],st=nodeState(s);treeSel=s.id;
   let lines='',dots='';
   for(const n of T)for(const r of n.req||[]){const q=nodeOf(r),on=P.mon.nodes[r],own=P.mon.nodes[n.id];
     lines+=`<path d="M${CX(q.x)} ${CY(q.y)}C${CX(q.x)} ${CY(q.y)-44} ${CX(n.x)} ${CY(n.y)+44} ${CX(n.x)} ${CY(n.y)}" stroke="${TREE_BR[n.br][1]}" class="${own?'own':on?'open':''}"/>`;}
@@ -46,7 +47,7 @@ function tabTree(){
   return `<div class="treebox"><svg class="tree" viewBox="0 ${top} ${wide} ${484-top}" role="group" aria-label="شجرة المهارات"><path class="trunk" d="M202 484C196 430 206 380 202 300S198 120 202 40"/>${lines}${dots}${names}</svg>
   <aside class="treeinfo"><p class="big"><b>${AR(P.mon.sparks)}</b> شرارة</p><p class="muted">فتحت ${AR(own)} من ${AR(T.length)}</p>
     <div class="quest"><h4 style="margin-top:0">${s.name} <span class="chip">${TREE_BR[s.br][0]}</span></h4><p>${s.desc}</p>${s.ab?`<p class="muted">تكلّف ${AR(s.ab.mp)} طاقة في المعركة.</p>`:''}
-    ${st==='own'?'<span class="chip up">مفتوحة</span>':st==='shut'?`<p class="muted">${s.req.some(r=>!P.mon.nodes[r])?'افتح قبلها: '+s.req.filter(r=>!P.mon.nodes[r]).map(r=>nodeOf(r).name).join('، '):s.need==='c12boss'?'تُفتح حين يعود إليك ظلّك.':s.need==='c14boss'?'تُفتح حين تعود إليك شجاعتك.':'تُفتح حين يعود إليك صوتك.'}</p>`:`<button type="button" class="btn" data-buy="${s.id}"${P.mon.sparks<s.cost?' disabled':''}>افتح بـ${AR(s.cost)} شرارة</button>`}</div>
+    ${st==='own'?'<span class="chip up">مفتوحة</span>':st==='shut'?`<p class="muted">${s.req.some(r=>!P.mon.nodes[r])?'افتح قبلها: '+s.req.filter(r=>!P.mon.nodes[r]).map(r=>nodeOf(r).name).join('، '):s.need==='c12boss'?'تُفتح حين يعود إليك ظلّك.':s.need==='c14boss'?'تُفتح حين تعود إليك شجاعتك.':s.need==='c15boss'?'تُفتح حين يعود إليك نومك.':'تُفتح حين يعود إليك صوتك.'}</p>`:`<button type="button" class="btn" data-buy="${s.id}"${P.mon.sparks<s.cost?' disabled':''}>افتح بـ${AR(s.cost)} شرارة</button>`}</div>
     <p class="muted">الشرر يأتي من كل وحش تهزمه، ومن الجمرات المضيئة في الطريق (تعود كل يوم)، وثلاث شرارات مع كل مستوى${townLv('shrine')?'، ومن حجر الشرر في القرية':''}.</p></aside></div>`;
 }
 
@@ -83,6 +84,14 @@ function tabPack(){
   ${ring?'':'<p class="muted" style="margin-top:8px">ابنِ ساحة التدريب في القرية لتقوّي القطيع.</p>'}`;
 }
 let packFree=null;
+
+/* ---------- the dreams: what she sends through the mirror, and what the two of them have dreamt ---------- */
+function tabDreams(){
+  const g=giftNow(),k=Math.round((giftK()-1)*100),D=[['حلم الأغنية','خمسة أجراس، وتهويدة أمها.'],['حلم السطوح','ست نجوم سقطت، وكفّ واحدة تكفيها.'],['حلم البيت','«نصفه لك، ونصفه أكلته أنا. تأخرتَ!»']];
+  return `<h3>يد عائشة</h3>${note()}<p class="muted">تصل إليك في المعركة كل ${giftEvery()===2?'جولتين':AR(giftEvery())+' جولات'}${k?`، وهديتها أقوى ${AR(k)}٪`:''}. اختر ما ترسله:</p>
+  <div class="tpicks">${GIFT15.map(q=>{const on=P.flags[q.flag];return `<button type="button" class="tpick gift15${q===g?' on':''}" data-gift15="${q.id}"${on?'':' disabled'}>${icon(q.icon,q.col)}<b>${on?q.name:'؟؟؟'}</b><small>${on?q.desc:'تُفتح مع حلم آخر'}</small></button>`;}).join('')}</div>
+  <h3 style="margin-top:14px">ما حلمتما به <span class="chip">${AR(lamps15())} من ٣</span></h3><ul class="check">${D.map(([n,t],i)=>{const on=F15('d'+(i+1));return `<li class="${on?'done':''}"><i>${on?'✓':''}</i><span class="grow"><b>${on?n:'حلم لم يأتِ بعد'}</b><br><span class="muted">${on?t:['سرير الغيم في غرب هضبة السهر','سرير الغيم في شرقها','سرير الغيم في جنوبها'][i]}</span></span></li>`;}).join('')}</ul>`;
+}
 
 /* ---------- the war: four banners, who guards each, and how likely it is to stand ---------- */
 let warSel=null;
@@ -126,7 +135,7 @@ function tabMbag(){
 }
 function tabJourney(){
   const Q=monQuest(),back=MON_ARC.map(([n,t,got],i)=>{const done=!!P.flags[`c${10+i}boss`],now=!done&&i===(monPart()-10);return `<li class="${done?'done':''}"><i>${done?'✓':''}</i><span class="grow"><b>${done||now?t:'؟؟؟'}</b><br><span class="muted">الفصل ${n}${done||now?` · ${done?'عاد إليك':'تبحث عن'}: ${got}`:''}</span></span></li>`;}).join('');
-  return `<h3>${['الفصل العاشر: الضُّبيب','الفصل الحادي عشر: صوت بلا فم','الفصل الثاني عشر: ظلّ يمشي وحده','الفصل الثالث عشر: سوق الأحلام','الفصل الرابع عشر: حرب القطعان'][monPart()-10]}</h3><div class="quest${Q.every(q=>q[0])?' done':''}"><ul class="check one">${Q.map(([ok,t])=>`<li class="${ok?'done':''}"><i>${ok?'✓':''}</i><span class="grow"><b>${t}</b></span></li>`).join('')}</ul></div>
+  return `<h3>${['الفصل العاشر: الضُّبيب','الفصل الحادي عشر: صوت بلا فم','الفصل الثاني عشر: ظلّ يمشي وحده','الفصل الثالث عشر: سوق الأحلام','الفصل الرابع عشر: حرب القطعان','الفصل الخامس عشر: العين التي لا تنام'][monPart()-10]}</h3><div class="quest${Q.every(q=>q[0])?' done':''}"><ul class="check one">${Q.map(([ok,t])=>`<li class="${ok?'done':''}"><i>${ok?'✓':''}</i><span class="grow"><b>${t}</b></span></li>`).join('')}</ul></div>
   <h3>الطريق إلى وجهك</h3><p class="muted">عشرة فصول، وفي كل فصل يعود إليك شيء مما فقدته.</p><ul class="check">${back}</ul>`;
 }
 function tabWild(){
@@ -136,7 +145,7 @@ function tabWild(){
     const weak=d.weak&&lore[d.weak]?`<span class="chip up">ضعيف أمام ${EL_NAMES[d.weak]}</span>`:'',res=d.resist&&lore[d.resist]?`<span class="chip down">يقاوم ${EL_NAMES[d.resist]}</span>`:'';
     return `<div class="skill">${monPicTag(k)}<div class="grow"><b>${d.name}</b>${d.boss?' <span class="chip">زعيم</span>':''}<div class="meta"><span class="chip">المستوى ${AR(d.lv)}</span><span class="chip">الصحة ${AR(d.hp)}</span><span class="chip">الشرر ${AR(d.sparks)}</span>${n?`<span class="chip">هزمته ${AR(n)}</span>`:''}${pc[k]?`<span class="chip up">صالحته ${AR(pc[k])}</span>`:''}${Object.keys((P.mon.moods||{})[k]||{}).map(m=>`<span class="chip mood">إن كان ${MON_MOODS[m][0]}ًا: ${MON_MOODS[m][1]}</span>`).join('')}</div><div class="meta">${weak}${res}${d.drop?`<span class="chip">يترك ${ITEMS[d.drop[0]].name}</span>`:''}</div></div></div>`;}).join('')}</div>`;
 }
-const MON_TAB_FN={form:tabForm,tree:tabTree,town:tabTown,pack:tabPack,trade:tabTrade,war:tabWar,mbag:tabMbag,journey:tabJourney,wild:tabWild,settings:()=>tabSettings()+monSettings()};
+const MON_TAB_FN={form:tabForm,tree:tabTree,town:tabTown,pack:tabPack,trade:tabTrade,war:tabWar,dreams:tabDreams,mbag:tabMbag,journey:tabJourney,wild:tabWild,settings:()=>tabSettings()+monSettings()};
 
 /* ---------- the head of the menu ---------- */
 function monHead(){
@@ -162,6 +171,7 @@ menuEl.addEventListener('click',e=>{
   if(d.train!=null)return ok(trainPack(+d.train),'confirm');
   if(d.rank!=null)return ok(rankPack(+d.rank),'levelUp');
   if(d.free!=null){const i=+d.free;if(packFree!==i){packFree=i;return ok(true,'tap');}packFreeAt(i);packFree=null;return ok(true,'unequip','عاد إلى الغبش حرًّا.');}
+  if(d.gift15)return ok(giftPick(d.gift15),'equip','وصلتها. ستمدّ يدها بها.');
   if(d.guard){const [id,...w]=d.guard.split(':');return ok(setGuard(id,w.join(':')),'shield','الحارس في مكانه.');}
   if(d.wf){warSel=d.wf;return ok(true,'tap');}
   if(d.tr){const [k,val]=d.tr.split(':');TRK[k]=k==='p'?+val:val;return ok(true,'tap');}

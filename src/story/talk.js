@@ -152,7 +152,7 @@ function remarkFor(n){
 /* ---------- turning a character's lines into a scene ---------- */
 let talkShow=[],talkAsked=[];
 const talkEntry=(n,l)=>typeof l==='string'?{n,t:l}:{n:l[0]==='me'?n:TALKERS[l[0]],t:l[1]};
-const canSpeak=w=>w!=='aisha'||!!P.flags.aisha;
+const canSpeak=w=>asAisha()?w==='aisha':w!=='aisha'||!!P.flags.aisha;
 function stageTalk(n,ls){
   const L=[];talkAsked=[];
   // an ordinary chat opens with a remark about the day; never over a quest, a story beat or a shopkeeper's counter

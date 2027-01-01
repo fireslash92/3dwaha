@@ -45,3 +45,5 @@
 0.25 | Chromium relayFull25: completed 2–9, one assist, pennant saved. relay25: exhibition isolation, failed objective, retry, one-time bonus. All CJS tests and district, triangle24, horse23, controls22, devices and prior save migration passed. Physical iPhone and Windows untested.
 
 0.26 | 3D stage. All seven CJS suites passed. All 27 browser suites passed in Chromium with software rendering, 3D active (contact22 needs the game path as argument). Real GPU frame rate, physical phones and Safari untested.
+
+0.27 | Movement and play. All eight CJS suites passed, including the new `tests/moves26.cjs`. All 27 browser suites passed in Chromium with software rendering. `arena` needed a longer screenshot timeout and `relay25` a longer click timeout in this slow renderer (0.26 fails `arena` the same way with the old limit). Suites not touched by the last pump-fake scope fix were not repeated after it. Not tested on a physical phone, Safari or a hardware GPU.

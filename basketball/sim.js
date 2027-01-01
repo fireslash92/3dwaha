@@ -1,3 +1,5 @@
+// Radians of stride per metre: short steps when walking, long strides at a sprint.
+const strideRate=v=>{const u=Math.max(0,Math.min(1,(v-.8)/6));return 4.2-1.8*u*u*(3-2*u)};
 // Court measurements in metres. All input edges, clocks and motion live at 120 Hz.
 class Match {
  constructor(opts={}){
@@ -60,8 +62,9 @@ class Match {
    p.x=(team?-1:1)*(this.practice?8.2:(p.team===team?[initial?6:1,8,9,3,4]:[initial?9:6,9,10,6,7])[p.slot]);
    p.y=[0,-4,4,5.8,-5.8][p.slot];
    p.vx=p.vy=p.speed=p.z=p.wait=p.lock=p.cool=p.think=p.guard=0;
-   p.face=Match.angle(p.dir,0);p.action='idle';p.energy=Math.min(1,p.energy+.025);
+   p.face=Match.angle(p.dir,0);p.action='idle';p.glide=p.style=null;p.energy=Math.min(1,p.energy+.025);
   }
+  this.cut=initial?-9:this.t;
   this.user=this.players[0]; this.clock=18;this.delay=0;
   this.give(this.players[team*this.n],false);this.attach();
  }
@@ -91,14 +94,34 @@ class Match {
  shoot(p,timing){
   if(p.lock>.01){this.meter=-1;return;}
   const d=Math.hypot(12.4*p.dir-p.x,p.y);
-  p.quality=timing;
-  this.act(p,d<1.05||d<1.65&&p.energy>.23&&(p.speed>3||p.id===5)?'dunk':d<2.25?'layup':'shoot',.67);
-  this.meter=-1;
+  p.quality=timing;this.meter=-1;
+  const tx=12.4*p.dir-p.x,ty=-p.y,run=(p.vx*tx+p.vy*ty)/(d||1);
+  // How crowded is the last stretch to the rim?
+  let gate=9;
+  for(const q of this.players)if(q.team!==p.team){
+   const u=Match.clamp(((q.x-p.x)*tx+(q.y-p.y)*ty)/(d*d||1),0,1);
+   if(u>.08)gate=Math.min(gate,Math.hypot(q.x-p.x-tx*u,q.y-p.y-ty*u));
+  }
+  const fresh=p.energy>.23,flyer=p.id===5||p.id===1||p.power>0;
+  const dunk=d<1.05||fresh&&(d<1.65&&(p.speed>3||p.id===5)||d<(flyer?3.15:2.75)&&run>4.4&&gate>.85);
+  const layup=!dunk&&(d<2.25||d<3.5&&run>2.6);
+  const floater=!dunk&&!layup&&d<5.1&&run>3&&gate<1.5;
+  this.act(p,dunk?'dunk':layup?'layup':'shoot',.67);
+  p.style=dunk?(p.power>0&&run>3?'windmill':p.id===5||p.id===3?'two':run>3?'tomahawk':'one'):layup?(gate<1.1&&run>2.6?'euro':'roll'):floater?'floater':p.fade>this.t?'fade':null;
+  // Carry the run-up into the finish instead of stopping dead before the jump.
+  const keep=dunk?.62:layup?.98:0;
+  if(keep&&d>keep){
+   let ex=tx*(1-keep/d),ey=ty*(1-keep/d);
+   if(p.style==='euro'){const side=(p.hand<0?-1:1)*.55;ex-=ty/d*side;ey+=tx/d*side}
+   p.glide={x:p.x+ex,y:p.y+ey};
+  }else p.glide=floater?{x:p.x+tx/d*1.05,y:p.y+ty/d*1.05}:run>2?{x:p.x+p.vx*.085,y:p.y+p.vy*.085}:null;
  }
  release(p){
   const b=this.ball,o=this.o,d=Math.hypot(12.4*p.dir-p.x,p.y);
   const feed=this.link;
   this.launch(p,'shot');
+  // Three straight makes light the shooter up. A miss puts the fire out.
+  const heat=p.heat||0;if(!this.freeThrow){b.heat=heat;p.heat=0}else b.heat=-1;
   this.ball.helper=feed&&feed.to===p&&this.t-feed.at<=2.4&&!this.freeThrow?feed.from:null;
   const green=Math.abs(p.quality-.72)<(!p.team&&o.assist?.155:.082);
   this.shotFeedback={timing:p.quality,d,perfect:green,pressure:0,team:p.team};
@@ -121,11 +144,14 @@ class Match {
   if(p.power>0&&(p.id===0||p.id===2&&d>=6.75))spread*=.76;
   if(p.junior)spread*=1-.08*p.level;
   if(p.id===4)spread*=1-.045*p.level;
+  if(heat>=3)spread*=.84;
+  if(p.style==='fade')spread*=1.07;
+  if(p.style==='floater')spread*=.9;
   if(d<2.25)spread*=.62;
   if(p.action==='dunk')spread*=.35;
   const a=Math.random()*6.283,r=spread*(.64+Math.random()*.62);
   let x=12.4*p.dir+r*Math.cos(a),y=r*Math.sin(a);
-  const flight=p.action==='dunk'?.21:.57+Math.min(d*.071,1.43);
+  const flight=p.action==='dunk'?.21:p.style==='floater'?.86:.57+Math.min(d*.071,1.43);
   // Mirror the target off the board for angled layups.
   if(p.action==='layup'&&Math.abs(p.y)>.85&&p.x*p.dir<12.35){x=13.56*p.dir;b.bank=true}
   b.vx=(x-b.x)/flight;b.vy=(y-b.y)/flight;
@@ -154,7 +180,8 @@ class Match {
    const space=Match.dist(a,this.near(a,this.players.filter(w=>w.team!==p.team)));
    const cut=p.team?Math.min(3,space)*.74-Math.hypot(12.4*p.dir-a.x,a.y)*.16:0;
    const bonus=this.cutRun()?.from===a&&clearance>1.07&&!ix&&!iy&&space>1.1?4:0;
-   const s=cut+bonus+Math.min(2,clearance)*(kind==="lob"?.7:1.6)+((a.x-p.x)*ix+(a.y-p.y)*iy)/d*6+a.x*p.dir*.32+Math.min(4,Match.dist(a,this.near(a,this.players.filter(w=>w.team!==p.team))))-.16*d;
+   const rim=Math.hypot(12.4*p.dir-a.x,a.y),oop=kind==='lob'&&!ix&&!iy&&rim<4.6&&space>.9?3.5-rim*.4:0;
+   const s=oop+cut+bonus+Math.min(2,clearance)*(kind==="lob"?.7:1.6)+((a.x-p.x)*ix+(a.y-p.y)*iy)/d*6+a.x*p.dir*.32+Math.min(4,Match.dist(a,this.near(a,this.players.filter(w=>w.team!==p.team))))-.16*d;
    if(s>best){best=s;q=a}
   }
   return q;
@@ -166,7 +193,15 @@ class Match {
   const leadCut=kind==='lead'&&this.cutRun()?.from===q;
   this.launch(p,'pass');this.act(p,'pass',.31);this.stats[p.team].passes++;this.o.sfx('pass');
   const b=this.ball,T=leadCut?.105+Match.dist(p,q)/20:.14+Match.dist(p,q)/16;
-  b.target=q;b.kind=kind;
+  b.target=q;b.kind=kind;b.oop=null;
+  // A lob to a team-mate near the rim is an alley-oop: meet the ball in the air and finish.
+  const rim=Math.hypot(12.4*q.dir-q.x,q.y);
+  if(kind==='lob'&&this.n&&rim<4.6&&q.energy>.25&&!q.lock&&q.x*q.dir<12.3){
+   const k=Math.min(1,.78/(rim||1)),x=12.4*q.dir-(12.4*q.dir-q.x)*k,y=q.y*k,z=2.78;
+   const T=Match.clamp(Math.max(.42+Math.hypot(x-b.x,y-b.y)/15,Math.hypot(x-q.x,y-q.y)/6.4+.16),.55,1.15);
+   b.oop={x,y,T};b.vx=(x-b.x)/T;b.vy=(y-b.y)/T;b.vz=(z-b.z)/T+4.905*T;
+   return;
+  }
   b.vx=(q.x-b.x)/T+q.vx*.53;b.vy=(q.y-b.y)/T+q.vy*.53;
   b.vz=kind==='bounce'?(.12-b.z)/(.56*T)+4.905*.56*T:(1.24-b.z)/T+4.905*T+(kind==='lob'?2:leadCut?1.1:0);
  }
@@ -217,18 +252,67 @@ class Match {
  drive(p,x,y,pace,dt,look){
   if(this.freeThrow)return;
   const norm=Math.hypot(x,y)||1;
+  const finish=['shoot','dunk','layup'].includes(p.action)&&p.lock>0;
+  if(finish&&p.glide){
+   // Steer so that the release happens at the planned spot, then float down.
+   const left=Math.max(.045,(.58-p.phase)*p.length),on=p.phase<.58;
+   const gx=on?(p.glide.x-p.x)/left:p.vx*.2,gy=on?(p.glide.y-p.y)/left:p.vy*.2,g=Math.hypot(gx,gy),cap=Math.min(1,8.4/(g||1)),k=Math.min(1,dt*(on?15:5));
+   p.vx+=(gx*cap-p.vx)*k;p.vy+=(gy*cap-p.vy)*k;
+   p.speed=Math.hypot(p.vx,p.vy);p.gaitRatio=strideRate(p.speed);p.gait+=dt*p.speed*p.gaitRatio*(p.z>.05?.25:1);
+   p.x+=p.vx*dt;p.y+=p.vy*dt;
+   const to=Match.angle(p.dir*12.4-p.x,-p.y),delta=Math.atan2(Math.sin(to-p.face),Math.cos(to-p.face));
+   if(Math.hypot(12.4*p.dir-p.x,p.y)>.3)p.face+=Match.clamp(delta*(1-Math.exp(-dt*18)),-dt*9,dt*9);
+   return;
+  }
   let s=pace*(p.power>0?(p.id===1?1.18:p.id===4?1.1:p.id===0||p.id===5||p.id===2?1:1.07):1)*Math.min(1,norm)*(.81+.19*p.energy)*(p.id===1?1.045+.015*p.level:1);
   if(['shoot','dunk','layup'].includes(p.action))s=0;
-  const k=Math.min(1,dt*(this.o.weather===3?10:16));
+  // Bodies need a beat to build speed and plant hard to lose it.
+  const k=Math.min(1,dt*(this.o.weather===3?9:(x||y)&&s>p.speed+.3?12.5:16.5));
   p.vx+=(x/norm*s-p.vx)*k;p.vy+=(y/norm*s-p.vy)*k;
   p.speed=Math.hypot(p.vx,p.vy);
-  p.gait+=dt*p.speed*3.18;
+  p.gaitRatio=strideRate(p.speed);
+  p.gait+=dt*p.speed*p.gaitRatio;
   p.energy=Match.clamp(p.energy+(p.junior?.004*p.level*dt:0)+(p.id===19&&p.speed>5.15?.009+.005*p.level:0)*dt+(p.speed>5.15?-(this.o.weather===2?.065:.048):p.speed>3?-.009:.024)*dt,0,1);
   p.x+=p.vx*dt;p.y+=p.vy*dt;
   let to=look?Match.angle(look.x-p.x,look.y-p.y):p.speed>.4?Match.angle(p.vx,p.vy):p.face;
   if(['shoot','layup','dunk'].includes(p.action))to=Match.angle(p.dir*12.4-p.x,-p.y);
   const delta=Math.atan2(Math.sin(to-p.face),Math.cos(to-p.face));
   if(Math.abs(delta)>.016)p.face+=Match.clamp(delta*(1-Math.exp(-dt*23)),-dt*11,dt*11);
+ }
+ // A handle move freezes or topples the defender who is leaning the wrong way.
+ shake(p){
+  const q=this.near(p,this.players.filter(a=>a.team!==p.team));
+  if(!q||this.freeThrow||Match.dist(p,q)>1.95)return false;
+  const d=Math.hypot(12.4*p.dir-p.x,p.y)||1,side=(p.hand<0?-1:1)*p.dir;
+  const lean=(q.vx*p.y/d+q.vy*(12.4*p.dir-p.x)/d)*side; // defender's speed along the side the ball is going to
+  q.think=Math.max(q.think,.16);
+  if(q===this.user||q.lock||q.z>0)return false;
+  const level=q.team?this.o.difficulty:1;
+  const odds=.05+(lean<-.8?.2:0)+(p.id===4?.05+.03*(p.level||0):0)+(p.power>0?.12:0)+(p.action==='stepback'&&q.speed>3?.1:0)-.02*level;
+  if(this.t-(this.broke?.at??-20)<11||Math.random()>odds*(p===this.user?1:.45))return false;
+  q.fell=this.t;this.act(q,'stumble',.82);this.broke={by:p,at:this.t};
+  this.o.sfx('squeak');this.o.notify(p.team?'كسر التوازن!':'كسرت الكاحل!',p.team?'Crossed up!':'Ankle breaker!');
+  return true;
+ }
+ // Show the ball without leaving the floor. Nearby defenders may jump at it.
+ fake(p){
+  this.act(p,'fake',.36);p.guard=Math.max(p.guard,.3);this.meter=-1;this.o.sfx('squeak');
+  const again=this.t-(p.faked??-9)<4;p.faked=this.t;
+  for(const q of this.players)if(q.team!==p.team&&q!==this.user&&!q.lock&&Match.dist(p,q)<2.15){
+   const level=q.team?this.o.difficulty:1;
+   if(Math.random()<[.72,.52,.36][level]*(again?.4:1)){this.act(q,'block',.58);q.think=.5}
+  }
+ }
+ // Footwork that overrides normal running. Shared by the player and the computer.
+ special(p,dt){
+  if(p.action==='stepback'&&p.has){
+   const dx=p.x-12.4*p.dir,dy=p.y,d=Math.hypot(dx,dy)||1;
+   p.fade=this.t+.55;
+   this.drive(p,dx/d,dy/d,6.35*Math.sin(Math.PI*p.phase),dt,{x:12.4*p.dir,y:0});return true;
+  }
+  if(p.action==='fake'){this.drive(p,p.vx,p.vy,.5,dt,{x:12.4*p.dir,y:0});return true}
+  if(p.action==='stumble'){const u=Math.max(0,1-p.phase*1.6);this.drive(p,p.vx,p.vy,2.3*u,dt,this.owner||this.ball);return true}
+  return false;
  }
  activate(p){
   if(p.rest>0||p.energy<.18||this.freeThrow)return false
@@ -253,21 +337,21 @@ class Match {
     this.act(p,'hesitate',.52);p.guard=.78;p.energy-=.055;this.o.sfx('squeak')
    }
    if(hit('KeyJ')&&!p.lock&&p.guard<=0&&p.energy>.12&&this.meter<0){
-    this.act(p,'stepback',.39);p.guard=.83;p.energy-=.085;this.o.sfx('squeak')
+    this.act(p,'stepback',.39);p.guard=.83;p.energy-=.085;this.o.sfx('squeak');this.shake(p)
    }
    if(p.action==='hesitate'&&p.phase>.46&&p.lock&&hit('KeyQ')&&p.energy>.12){
     p.hand*=-1;p.energy-=.08;p.guard=.56;this.act(p,'cross',.33);
-    p.burstUntil=this.t+.34;this.o.sfx('squeak')
+    p.burstUntil=this.t+.34;this.o.sfx('squeak');this.shake(p)
    }
    if(!p.lock&&(hit('KeyQ')||hit('KeyR')||hit('KeyC'))&&p.guard<=0){
-    p.hand*=-1;p.guard=p.id===4?(p.power>0?1.25:.92):.74;if(K.KeyC){p.beat=.5;this.act(p,'behind',.47)}else this.act(p,K.KeyQ?'cross':'spin',K.KeyQ?.31:.46);this.o.sfx('squeak');
+    p.hand*=-1;p.guard=p.id===4?(p.power>0?1.25:.92):.74;if(K.KeyC){p.beat=.5;this.act(p,'behind',.47)}else this.act(p,K.KeyQ?'cross':'spin',K.KeyQ?.31:.46);this.o.sfx('squeak');this.shake(p);
    }
    if(hit('KeyE')||hit('KeyZ')||hit('KeyX'))this.pass(p,K.KeyZ?'bounce':K.KeyX?'lob':'lead',x,y);
    if(K.Space&&p.has&&!p.lock){
     if(this.meter<0)this.meter=0;
     this.meter=Math.min(1,this.meter+dt*1.35);
    }
-   if(this.meter>=0&&!K.Space&&p.has)this.shoot(p,this.meter);
+   if(this.meter>=0&&!K.Space&&p.has){if(this.meter<.17&&!p.lock&&this.n&&!this.duel&&!this.arc)this.fake(p);else this.shoot(p,this.meter)}
   }else{
    if(hit('KeyE')&&this.team===1)this.user=this.near(this.ball,this.players.filter(q=>q.team===0&&q!==p))||p;
    if(hit('Space')&&!p.lock)this.act(p,this.owner?'block':'rebound',.6);
@@ -280,10 +364,7 @@ class Match {
    const side=p.hand,forward=x||y?x:.78,lateral=x||y?y:side*.63;
    this.drive(p,forward,lateral,8.9,dt,{x:12.4*p.dir,y:0});return
   }
-  if(p.action==='stepback'){
-   const dx=p.x-12.4*p.dir,dy=p.y,d=Math.hypot(dx,dy)||1;
-   this.drive(p,dx/d,dy/d,6.35*Math.sin(Math.PI*p.phase),dt,{x:12.4*p.dir,y:0});return
-  }
+  if(this.special(p,dt))return;
   this.drive(p,x,y,s,dt,guard?this.ball:null);
  }
  cutRun(){
@@ -296,6 +377,14 @@ class Match {
   const d=Math.hypot(12.4*dir-p.x,p.y);
   const style=p.team?this.club:0
   let x=p.x,y=p.y,s=5.2,look=null;
+  if(this.special(p,dt))return;
+  // Time the jump so that hands and ball meet beside the rim.
+  if(!q&&b.mode==='pass'&&b.oop&&p===b.target){
+   const left=b.oop.T-b.age;
+   if(!p.lock&&left<.31){this.act(p,'dunk',.67);p.style='oop';p.quality=.72+(Math.random()-.5)*.16;p.glide={x:b.oop.x,y:b.oop.y}}
+   const far=Math.hypot(b.oop.x-p.x,b.oop.y-p.y);
+   this.drive(p,b.oop.x-p.x,b.oop.y-p.y,Math.min(7.6,far/Math.max(.05,left-.04)),dt,left<.5?{x:12.4*dir,y:0}:null);return;
+  }
   if(p.has){
    const defender=this.near(p,this.players.filter(a=>a.team!==p.team)),gap=Match.dist(p,defender);
    const wing=p.slot%2?1:-1;
@@ -304,11 +393,20 @@ class Match {
    if(!p.lock&&p.think<=0){
     p.think=.48-.12*level;
     const outlet=gap<1.65&&p.wait>.47&&d>2.3&&this.clock>2&&this.time>2&&this.players.some(a=>a!==p&&a.team===p.team&&this.lane(p,a)>1.1&&Match.dist(a,this.near(a,this.players.filter(w=>w.team!==p.team)))>2.1&&Math.hypot(a.x-12.4*dir,a.y)<d+1);
-    if(outlet)this.pass(p,'lead');
+    const high=level&&this.n>1&&p.wait>.35&&d>2.6&&d<9.5&&Math.random()<.5&&this.players.some(a=>a!==p&&a.team===p.team&&Math.hypot(a.x-12.4*dir,a.y)<4.2&&a.energy>.3&&Match.dist(a,this.near(a,this.players.filter(w=>w.team!==p.team)))>1.05);
+    if(high)this.pass(p,'lob');
+    else if(outlet)this.pass(p,'lead');
     else if(this.clock<1.2||this.time<1||p.wait>.68&&((d<(style===3?8.2:p.id===8?7.45:4.7)&&gap>1.55)||d<1.9||p.wait>3.65)){
      this.shoot(p,.72+(Math.random()-.5)*.53);
     }else if(this.n>1&&p.wait>(style===4?.55:1.04)&&gap<(style===4?4:2.75)&&Math.random()<(style===4?.84:.43))this.pass(p,'lead');
-    else if(gap<1.5&&p.guard<=0){p.hand*=-1;this.act(p,'cross',.27);p.guard=.85}
+    else if(gap<1.6&&p.guard<=0){
+     // Mix the handle so that defenders and viewers see more than one move.
+     const r=Math.random();
+     if(r<.2&&d>4.2&&d<8.4){this.act(p,'stepback',.39);p.guard=.83;p.think=.34}
+     else if(r<.32&&p.wait>.6&&d<8){this.fake(p);p.think=.3}
+     else{p.hand*=-1;this.act(p,r<.72?'cross':r<.87?'behind':'spin',r<.72?.29:.45);if(p.action==='behind')p.beat=.5;p.guard=.85}
+     this.shake(p);
+    }
    }
    if(p.guard>0)y+=p.hand*2;
   }else if(!q){
@@ -399,14 +497,17 @@ class Match {
   const b=this.ball,p=b.shooter;
   const helper=b.helper;
   if(helper){helper.assists++;this.stats[p.team].assists++;b.helper=null}
-  this.lastMake={at:this.t,kind:b.hit?'rim':p.action==='dunk'?'dunk':'clean'}
+  this.lastMake={at:this.t,kind:p.action==='dunk'?p.style==='oop'?'oop':'dunk':b.hit?'rim':'clean'}
+  if(b.heat>=0)p.heat=b.heat+1;
   b.mode='scored';b.vx*=.12;b.vy*=.12;b.vz*=.56;this.net[p.team?0:1]=1;
   this.scoring??=[]
   this.scoring.push({team:p.team,time:this.time,value:b.value,total:this.score[p.team]+b.value})
   this.reaction={team:p.team,at:this.t,big:!!helper||b.value===3||this.time<10||this.score[p.team]+b.value>=this.o.target};
   this.score[p.team]+=b.value;p.points+=b.value;this.stats[p.team].made++;
   this.o.sfx('swish');this.o.sfx('cheer');
-  if(helper)this.o.notify('+'+b.value+'  •  تمريرة حاسمة من رقم '+helper.number,'+'+b.value+'  •  Assist #'+helper.number);
+  if(p.heat===3&&b.heat===2)this.o.notify('مشتعل! ثلاث سلال متتالية لرقم '+p.number,'On fire! Three straight for #'+p.number);
+  else if(this.lastMake.kind==='oop')this.o.notify('أليوب! تمريرة رقم '+(helper?.number??''),'Alley-oop! Pass by #'+(helper?.number??''));
+  else if(helper)this.o.notify('+'+b.value+'  •  تمريرة حاسمة من رقم '+helper.number,'+'+b.value+'  •  Assist #'+helper.number);
   else this.o.notify((b.value===1?'رمية حرة ناجحة!':b.value===3?'ثلاثية!':'نقطتان!')+(p.team?' للخصم':''),(p.team?'Opponent +':'Bucket! +')+b.value);
   this.delay=.88;this.next=1-p.team;
   for(let a of this.players)this.act(a,a.team===p.team?'celebrate':'sad',.95);
@@ -481,13 +582,15 @@ class Match {
   }
   if(b.mode==='pass'&&b.age>1.65)b.mode='loose';
   if(b.mode==='shot')return;
-  const nearest=this.near(b,this.players.filter(a=>b.z<1.85+a.z+(a.action==='rebound'?.49:0)&&!(a===b.last&&b.age<.24)));
+  const nearest=this.near(b,this.players.filter(a=>b.z<1.85+a.z+(a.action==='rebound'?.49:b.oop&&a===b.target?a.z>.3?.55:-.6:0)&&!(a===b.last&&b.age<.24)));
   if(nearest&&Match.dist(nearest,b)<(nearest===b.target?1.23:.91+(b.mode==='loose'&&nearest.id===5?.06*nearest.level:0))){
    if(b.mode==='pass'&&nearest.team===b.last.team&&nearest!==b.last)b.last.completed++;
    if(b.mode==='pass'&&nearest.team!==b.last.team){nearest.takeaways++;this.stats[nearest.team].steals++;o.notify('اعتراض التمريرة','Intercepted')}
    else if(b.mode==='loose'){nearest.boards++;this.stats[nearest.team].rebounds++;this.clock=14}
    const from=b.mode==='pass'&&nearest.team===b.last.team&&nearest!==b.last&&!this.practice?b.last:null;
-   this.give(nearest);
+   const oop=b.mode==='pass'&&b.oop&&nearest===b.target&&nearest.action==='dunk'&&nearest.lock>0;
+   b.oop=null;this.give(nearest,!oop);
+   if(oop&&nearest.phase>.5){nearest.phase=.5;nearest.lock=nearest.length*.5}
    if(from){
     const side=nearest.y>0?1:-1;
     this.link={from,to:nearest,at:this.t,side};
@@ -504,7 +607,7 @@ class Match {
     if(p.has&&old<.55&&p.phase>=.55&&['shoot','layup','dunk'].includes(p.action))this.release(p);
    }
   }
-  if(!p.lock){p.phase=p.z=0;p.action=p.energy<.12?'tired':'idle'}
+  if(!p.lock){p.glide=p.style=null;p.phase=p.z=0;p.action=p.energy<.12?'tired':'idle'}
   const phase=p.beat;
   p.beat=(phase+dt*(p.action==='behind'?1/p.length:1.63+p.speed*.114))%1;
   p.bounce=.17+(.85-.14*Math.min(1,p.speed/6))*(1-4*Math.pow(p.beat-.5,2));
@@ -518,7 +621,11 @@ class Match {
   if(this.delay>0){
    if(this.ball.mode==='scored')this.loose(dt);
    this.delay-=dt;
-   for(let p of this.players){p.speed=0;p.z=Math.max(0,p.z-dt*4.8);p.phase=Math.min(1,p.phase+dt)}
+   for(let p of this.players){
+    // Run out of the play rather than freezing in mid-stride.
+    const f=Math.exp(-dt*5);p.vx*=f;p.vy*=f;p.speed=Math.hypot(p.vx,p.vy);if(p.speed<.05)p.vx=p.vy=p.speed=0;
+    p.gaitRatio=strideRate(p.speed);p.gait+=dt*p.speed*p.gaitRatio;p.x=Match.clamp(p.x+p.vx*dt,-13.9,13.9);p.y=Match.clamp(p.y+p.vy*dt,-7.4,7.4);
+    p.z=Math.max(0,p.z-dt*4.8);p.phase=Math.min(1,p.phase+dt)}
    if(this.delay<=0){
     if(this.practice){this.give(this.user);this.user.lock=0;this.attach()}
     else if(Math.max(...this.score)>=this.o.target||(this.time<=0&&this.score[0]!==this.score[1]))this.done=true;
@@ -559,6 +666,8 @@ class Match {
     if(d<=.001){a.x-=.416;b.x+=.416}else if(d<.83){
      const f=(.83-d)*.5/d,u=(a.x-b.x)*f,v=(a.y-b.y)*f;
      a.x+=u;b.x-=u;a.y+=v;b.y-=v;
+     // A body in the way takes some speed off the drive.
+     const h=a.has?a:b.has?b:null;if(h&&a.team!==b.team&&!h.glide){h.vx*=.985;h.vy*=.985}
     }
    }
    if(!this.practice&&a.has&&a===human&&(Math.abs(a.x)>14||Math.abs(a.y)>7.5)){

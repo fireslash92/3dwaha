@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="application-name" content="Above the Rim Buraimi v0.26.0"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>فوق السلة • Buraimi</title>
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="application-name" content="Above the Rim Buraimi v0.27.0"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>فوق السلة • Buraimi</title>
 <style>
 @font-face{font-family:rim;src:url(data:font/ttf;base64,FONT)}
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -86,7 +86,9 @@ progress{accent-color:#ff8341;width:100%}input{max-width:60%;user-select:text}
 .youthBtn{background:linear-gradient(110deg,#165d65,#23496b);border:1px solid #f6c269;color:#ffe4a0;margin-block:.5em;width:100%}
 @media(max-width:540px){.ace{top:12%}.broadcast{top:1%}.strip span{max-width:16vw}.tools{top:12%}}
 #touch .pressed{background:#50ccaf;color:#092632;box-shadow:0 0 0 3px #9dffe155;transform:scale(.94)}
-#touch [data-key=KeyL]{grid-column:2}#touch [data-key=KeyL],#touch [data-key=KeyJ]{font-size:clamp(10px,1.5vw,14px);border-color:#eec080;color:#ffda99;background:#183144eb}
+#touch [data-key=KeyL]{grid-column:2}#touch .acts [data-key=KeyC],#touch .acts [data-key=KeyV],#touch .acts [data-key=KeyZ],#touch .acts [data-key=KeyX]{font-size:clamp(9px,1.35vw,13px)}
+#touch [data-key=KeyL],#touch [data-key=KeyJ]{font-size:clamp(10px,1.5vw,14px);border-color:#eec080;color:#ffda99;background:#183144eb}
+#touch .acts [data-key=Space]:not(:only-child){grid-column:3}
 #touch [data-key].pressed{background:#50ccaf;color:#092632}
 .hero{width:min(84vw,26rem);padding:1.3em 1.55em;background:linear-gradient(128deg,#0d2036ed,#0c2234cc);border:1px solid #ffffff29;border-inline-start:5px solid #ff9a52;border-radius:18px;box-shadow:0 18px 40px #08162859}
 .hero h1{font-size:clamp(2.4rem,min(6vw,9vh),5rem);letter-spacing:0;margin:.12em 0}

@@ -45,6 +45,8 @@ function paint3D(dt,v){
   if(ring){const [x,y]=Stage3D.at(ring.x,ring.y,Stage3D.headOf(ring)+.26),s=bound(cam.k*7,5,11);c.fillStyle='#0b1c30a0';c.beginPath();c.moveTo(x-s*1.35,y-s*1.75);c.lineTo(x+s*1.35,y-s*1.75);c.lineTo(x,y+s*.35);c.fill();c.fillStyle='#62ffdb';c.beginPath();c.moveTo(x-s,y-s*1.5);c.lineTo(x+s,y-s*1.5);c.lineTo(x,y);c.fill()}
  })
  grade(c,hall,room)
+ // A quick dip hides the walk back to the next possession, like a broadcast cut.
+ if(m?.n&&!replay&&!m.entry&&!m.freeThrow){const since=m.t-(m.cut??-9),dip=Math.max(m.delay>0&&m.delay<.16&&!m.done?1-m.delay/.16:0,since<.24?1-since/.24:0);if(dip>0){c.fillStyle='rgba(8,18,32,'+(.9*dip).toFixed(3)+')';c.fillRect(0,0,W,H)}}
 }
 // Lens falloff only; colour comes from the lights.
 function grade(c,hall,room){

@@ -126,12 +126,13 @@ def cloth(v,n,J,kind,sleeve=None,off=.012,hem=None,leg=None,slope=.16,iters=14):
         below=P[:,1]<cy
         en=np.where(below,(np.sqrt((P[:,0]/rx)**2+((P[:,1]-cy)/ry)**2)-1)*np.minimum(rx,ry)*1.1,np.abs(P[:,0])-rx)
         E=np.minimum(E,en)
+        if sleeve==2:E=np.minimum(E,np.where(arm<.5,cy+.004-P[:,1],9))
         for sd,sg in(('l',1),('r',-1)):
             sh=j('upperarm_'+sd);el=j('lowerarm_'+sd);ax=el-sh;L=np.linalg.norm(ax);ax/=L
             if sleeve is None:
-                c=sh+np.array([0,-.035,0]);ell=(np.sqrt(((P[:,1]-c[1])/.108)**2+((P[:,2]-c[2])/.088)**2)-1)*.095
+                c=sh+np.array([0,-.035,0]);ell=(np.sqrt(((P[:,1]-c[1])/np.where(P[:,1]>c[1],.19,.108))**2+((P[:,2]-c[2])/.088)**2)-1)*.095
                 e=np.maximum(ell,(abs(sh[0])-.026)-P[:,0]*sg)
-                e=np.where(armW[sd]>.72,-.06,e)
+                e=np.where(armW[sd]>.9,-.06,e)
             else:
                 e=sleeve*L*(1 if sleeve<=1 else 1)-((p-sh)@ax)
                 wr=j('hand_'+sd)
@@ -172,10 +173,19 @@ def skirt(v,J,P,ny=40,nt=48,flare=.16,bot=.03):
     m=(arm<.12)&(p[:,1]<ytop+.03)&(p[:,1]>an[1])&(footW<.4)
     th=np.arctan2(p[:,0],p[:,2]-zc);at=hang(th[m],p[m,1],np.hypot(p[m,0],p[m,2]-zc)+.004,-flare*.10,ytop+.03,ny=90,sm=7)
     ys=np.linspace(ytop,an[1]-.045+bot,ny);ts=np.linspace(-np.pi,np.pi,nt+1)
+    near=(arm<.6)&(p[:,1]>ytop-.26)&(p[:,1]<ytop+.05);pt=p[near];tt=np.arctan2(pt[:,0],pt[:,2]-zc);rt=np.hypot(pt[:,0],pt[:,2]-zc)
+    def skin_r(y):
+        o=np.zeros(nt+1)
+        for k,a in enumerate(ts):
+            g=np.exp(-(((tt-a+np.pi)%(2*np.pi)-np.pi)/.10)**2-((pt[:,1]-y)/.014)**2)+1e-12;o[k]=(g*rt).sum()/g.sum()
+        o=o[:-1]
+        for _ in range(2):o=(o*2+np.roll(o,1)+np.roll(o,-1))/4
+        return np.r_[o,o[0]]
     pos=[];uv=[];w=np.zeros((ny*(nt+1),len(bones)));e=[]
     st=[('spine_03',j('spine_03')[1]+.05),('spine_02',j('spine_02')[1]+.05),('spine_01',j('spine_01')[1]+.04),('pelvis',pel[1])]
     for i,y in enumerate(ys):
         r=at(ts,np.full(nt+1,max(y,an[1]+.01)));r[-1]=r[0]
+        if y>ytop-.24:f=ss(ytop-.03,ytop-.24,y);r=(skin_r(y)-.006+.012*ss(ytop-.03,ytop-.11,y))*(1-f)+r*f
         d=max(0,(pel[1]+.05-y)/(pel[1]-an[1]));r=r*(1+.035*np.cos(ts*7+.6)*d+.02*np.cos(ts*11)*d)+flare*.22*d
         for k in range(nt+1):
             a=i*(nt+1)+k;pos.append([np.sin(ts[k])*r[k],y,zc+np.cos(ts[k])*r[k]]);uv.append([k/nt*4,i/ny*4]);e.append(1)
@@ -188,7 +198,7 @@ def skirt(v,J,P,ny=40,nt=48,flare=.16,bot=.03):
             w[a,BI['pelvis']]=1-t
             for sd,q in(('l',left),('r',1-left)):w[a,BI['thigh_'+sd]]=t*q*(1-c);w[a,BI['calf_'+sd]]=t*q*c
     return np.array(pos)/S,cylgrid(ny,nt),np.array(uv),w,np.array(e)
-def headshell(v,J,kind,nt=48):
+def headshell(v,J,kind,nt=48,hairv=None):
     p=v[:nb]*S;hd=p[(W[:nb,BI['head']]>.6)];J=J*S
     top=hd[:,1].max();ear=J[BI['head']];sk=hd[hd[:,1]>top-.11];zc=(sk[:,2].min()+sk[:,2].max())/2
     def ring(y,ts,pad):
@@ -201,8 +211,15 @@ def headshell(v,J,kind,nt=48):
         o[-1]=o[0];return o+pad
     ts=np.linspace(-np.pi,np.pi,nt+1);rows=[];w=np.zeros((0,len(bones)));E=None
     if kind=='band':
+        lift=np.zeros(nt+1)
+        if hairv is not None:
+            hv=hairv*S;m=np.abs(hv[:,1]-(top-.082))<.024;q=hv[m];t=np.arctan2(q[:,0],q[:,2]-zc);rr=np.hypot(q[:,0],q[:,2]-zc);base=ring(top-.082,ts,0)
+            o=np.array([max(0,min(.016,(np.percentile(rr[np.abs((t-a+np.pi)%(2*np.pi)-np.pi)<.22],97) if (np.abs((t-a+np.pi)%(2*np.pi)-np.pi)<.22).any() else 0)-b-.002)) for a,b in zip(ts,base)])[:-1]
+            o=np.maximum.reduce([o,np.roll(o,1),np.roll(o,-1)])
+            for _ in range(4):o=(o*2+np.roll(o,1)+np.roll(o,-1))/4
+            lift=np.r_[o,o[0]]
         for dy,pad in((-.022,.004),(-.021,.007),(-.012,.0085),(.006,.0085),(.017,.0075),(.018,.004)):
-            y=top-.082+dy+.012*0;r=ring(y,ts,pad);tilt=-.010*np.cos(ts)*-1
+            y=top-.082+dy;r=ring(y,ts,0)+lift+pad;tilt=-.010*np.cos(ts)*-1
             rows.append(np.c_[np.sin(ts)*r,y+tilt,zc+np.cos(ts)*r])
     if kind=='kumma':
         b=top-.075;r0=ring(top-.075,ts,.010);r1=ring(top-.05,ts,.012);r1=np.maximum(r1,r0*.985)
@@ -321,13 +338,14 @@ def build(name,sp):
     jaw=ss(lip[1]+.010,lip[1]-.016,p[:,1]+np.clip(np.abs(p[:,0])-.030,0,.05)*-.42)*hd*ss(ey-.12,ey-.105,p[:,1])
     m=np.hypot(p[:,0]/.031,(p[:,1]-lip[1])/.0125);jaw=jaw*ss(.8,1.15,m)
     mus=ss(.0,.004,p[:,1]-lip[1]-.008)*(1-ss(.017,.022,p[:,1]-lip[1]))*(1-ss(.026,.034,np.abs(p[:,0])))*hd*(p[:,2]>lip[2]-.025)
-    side=ss(.063,.070,np.abs(p[:,0]))*(p[:,2]>jp[BI['head']][2]-.005)*(1-ss(-.03,-.005,p[:,1]-eyey))*ss(lip[1]-.02,lip[1],p[:,1])*hd
+    er=hd&(np.abs(p[:,1]-eyey+.02)<.03);ix=np.where(er)[0][np.argmax(np.abs(p[er,0]))];earz=p[ix,2];print(name,'ear',p[ix].round(3),'head',jp[BI['head']].round(3))
+    side=ss(.060,.067,np.abs(p[:,0]))*ss(earz+.014,earz+.024,p[:,2])*(1-ss(.0,.012,np.abs(p[:,0])-np.abs(p[ix,0])+.016))*(1-ss(-.03,-.005,p[:,1]-eyey))*ss(lip[1]-.02,lip[1],p[:,1])*hd
     front_=(p[:,2]>jp[BI['head']][2]-.02)
     beard=np.clip(np.maximum.reduce([jaw*front_,mus,side*front_]),0,1)*sp.get('beard',0)
     beard=smooth(beard,np.ones(nb,bool),2)
     J2=cloth(v,n,J,'top',None,.011,pel-.095,slope=.10);SH=cloth(v,n,J,'bottom',off=.010,leg='short')
     TE=cloth(v,n,J,'top',.62,.010,pel-.085,slope=.12);PA=cloth(v,n,J,'bottom',off=.008,leg='long')
-    RB=cloth(v,n,J,'top',2,.019 if male else .024,jp[BI['upperarm_l']][1]-.20,slope=.0 if male else -.03,iters=30 if male else 60)
+    RB=cloth(v,n,J,'top',2,.019 if male else .024,jp[BI['upperarm_l']][1]-.25,slope=.0 if male else -.03,iters=30 if male else 60)
     topy=jp[BI['neck_01']][1];hemy={'jersey':pel-.095,'tee':pel-.085,'robe':pel}
     ath=name not in('hamad','maryam','dad');civ=name not in()
     vis=np.ones(nb,bool)
@@ -377,7 +395,7 @@ def build(name,sp):
     if male or name=='maryam':
         garment('robe',RB,'torso');a=skirt(v,J,RB[0],bot=.05 if male else .012,flare=.14 if male else .24);emit('skirt','skirt',a[0],a[1],a[2],a[3])
     for k in (['band','kumma','massar'] if male else ['hijab']):
-        a=headshell(v,J,k);emit(k,k+('' if k!='hijab' else ''),a[0],a[1],a[2],a[3],edge=a[4])
+        a=headshell(v,J,k,hairv=proxy(v,sp['hair'])[0] if k=='band' and sp['hair'] else None);emit(k,k+('' if k!='hijab' else ''),a[0],a[1],a[2],a[3],edge=a[4])
     def prox(key,path,skey):
         a=proxy(v,path);mor=[proxy(variants[m],path)[0] for m in MORPH] if key in('eyes','brow','teeth','lash') else None
         emit(key,skey,a[0],a[1],a[2],a[3],morph=mor)

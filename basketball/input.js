@@ -61,7 +61,7 @@ function overlay(){
  if(touch.innerHTML&&m&&!m.arc&&!m.duel){touch.querySelector('[data-key=Space]').textContent=m.team?L('صدّ','Block'):L('سدّد','Shot');touch.querySelector('[data-key=KeyE]').textContent=m.team?L('بدّل','Switch'):L('مرّر','Pass')}
  if(!touch.innerHTML&&opt.touch&&['play','explore'].includes(mode)){
  let tile=(k,s)=>'<button data-key="'+k+'" class="'+(k==='Space'||k==='KeyE'?'primary':'')+'">'+s+'</button>'
- touch.innerHTML='<div class=pad>'+(m?tile('KeyJ',L('تراجع','Back')):'<i></i>')+tile('KeyW','▲')+tile('ShiftLeft','»')+tile('KeyA','◂')+tile('KeyS','▼')+tile('KeyD','▸')+(m?tile('KeyL',L('انطلق','Burst')):'')+'</div><div class=acts>'+(m?tile('KeyC','C')+tile('KeyV','V')+tile('KeyZ','Z')+tile('KeyR','↻')+tile('KeyQ','⇄')+tile('Tab','T')+tile('KeyF',L('دفاع','F'))+tile('KeyE',L('مرّر','E'))+tile('Space',L('سدّد','Shot')):'<i></i>'+tile('KeyQ','⇄')+tile('KeyE',L('تفاعل','Talk')))+'</div>'
+ touch.innerHTML='<div class=pad>'+(m?tile('KeyJ',L('تراجع','Back')):'<i></i>')+tile('KeyW','▲')+tile('ShiftLeft','»')+tile('KeyA','◂')+tile('KeyS','▼')+tile('KeyD','▸')+(m?tile('KeyL',L('انطلق','Burst')):'')+'</div><div class=acts>'+(m?tile('KeyC',L('تمهّل','Hesi'))+tile('KeyV',L('منطقة','Zone'))+tile('KeyZ',L('أرضية','Bounce'))+tile('KeyX',L('علوية','Lob'))+tile('KeyR','↻')+tile('KeyQ','⇄')+tile('Tab','T')+tile('KeyF',L('دفاع','F'))+tile('KeyE',L('مرّر','E'))+tile('Space',L('سدّد','Shot')):'<i></i>'+tile('KeyQ','⇄')+tile('KeyE',L('تفاعل','Talk')))+'</div>'
  if(m?.arc||m?.duel)touch.innerHTML='<div class="acts">'+tile('Space',L('سدّد','Shoot'))+'</div>'
  bindTouchButtons()
  }
@@ -113,7 +113,7 @@ function update(dt){
  let a=town(),ride=a.where==='lane'&&a.bike===g.day;let len=Math.hypot(x,y),speed=len?ride?9.7:(K.ShiftLeft||K.ShiftRight||walk?6.8:4):0
  p.speed+=(speed-p.speed)*.16
  if(len){let lim=a.where==='room'?5.35:a.where==='lane'?16.95:17.5,limY=a.where==='room'?3.75:a.where==='lane'?6.95:10;p.x=bound(p.x+p.speed*x/len*dt,-lim,lim);p.y=bound(p.y+p.speed*y/len*dt,-limY,limY);let [px,py]=project(x,y),ang=Math.atan2(py,px)-p.face;p.face+=bound(Math.atan2(Math.sin(ang),Math.cos(ang)),-.091,.091)}
- p.gait=(p.gait||0)+p.speed*dt*2.7;p.phase+=dt*3;if(p.phase>=1)p.action='idle'
+ p.gaitRatio=strideRate(p.speed);p.gait=(p.gait||0)+p.speed*dt*p.gaitRatio;p.phase+=dt*3;if(p.phase>=1)p.action='idle'
  let z=clock;clock+=dt*(4.8+p.speed*.45);p.bounce=.19+.87*Math.abs(Math.sin(clock));if(p.has&&Math.floor(z/Math.PI)!==Math.floor(clock/Math.PI))fx('bounce')
  townStep(dt,p)
  }else if(mode==='play'){

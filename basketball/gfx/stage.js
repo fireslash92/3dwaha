@@ -96,6 +96,16 @@ function showBall(b,holder,dt){
 let view={p:0,yaw:0,t:new T.Vector3,d:20,f:26}
 export function resize(w,h,scale,q){if(!R)return;if(q!==Q){Q=q;key='';lightKey=''}if(w===W&&h===H&&scale===dpr)return;W=w;H=h;dpr=scale;R.setPixelRatio(1);R.setSize(floor(w*scale),floor(h*scale),false);screen.value.set(floor(w*scale),floor(h*scale));mirrorRT?.dispose();mirrorRT=null;cam.aspect=w/h}
 const YAW=.541 // matches the control axes of the original oblique view
+// Who looks where, and whose hands are up
+function attend(A,p,o){
+ const b=o.ball,h=o.people.find(q=>q.has),live=(b||h)&&o.zone==='court'&&p.number!==undefined&&o.people.length>1;A.aim=null;A.alert=0
+ if(o.heads?.get(p)!==undefined)return
+ if(live){
+  if(/shoot|layup|dunk|charge/.test(p.action||'')||b&&b.shooter===p&&p.dir)A.aim={x:12.4*(p.dir||1),y:0,z:3.05}
+  else if(p.has){let q=null,d=3.2;for(const k of o.people)if(k.team!==p.team&&k!==p){const e=Math.hypot(k.x-p.x,k.y-p.y);if(e<d){d=e;q=k}}const near=q?clamp((3.2-d)/1.9):0;A.aim={x:p.x+Math.cos(0)*(p.dir||1)*6,y:p.y*.6,z:1.5,near};if(!p.dir)A.aim=null}
+  else{const q=h||b,d=Math.hypot(q.x-p.x,q.y-p.y);A.aim={x:q.x,y:q.y,z:h?1.15:b.z,near:clamp((3.4-d)/2)};if(p.dir&&!p.lock&&(h?h.team===p.team:b.mode==='pass'&&b.last?.team===p.team))A.alert=b&&b.target===p?2:1}
+ }else if(o.focus&&p!==o.focus){const d=Math.hypot(o.focus.x-p.x,o.focus.y-p.y);if(d<4.5)A.aim={x:o.focus.x,y:o.focus.y,z:1.6}}
+}
 export function frame(o){
  stamp++;time+=o.dt;if(!o.still){wind.value=o.t%1000;sky.u.t.value=o.t%1000}ring.material.uniforms.t.value=o.t
  o={zone:'court',venue:false,...o};dress(o)
@@ -116,7 +126,7 @@ export function frame(o){
  rain.material.uniforms.o.value.set(tx,0,tz);dust.material.uniforms.px.value=dpr*max(1.2,pxPerM*.03)
  // people
  const seen={},m=new T.Matrix4;let n=0,holder=null
- for(const p of o.people){const A=actor(p,seen),h=o.heads?.get(p)??heading(p.face||0);A.root.visible=true;A.update(p,o.t,A.fresh===stamp-1?o.dt:0,h);A.fresh=stamp;A.lod(Q>1&&pxPerM*1.8>(Q>2?230:330)?0:1);if(p.has)holder=A
+ for(const p of o.people){const A=actor(p,seen),h=o.heads?.get(p)??heading(p.face||0);A.root.visible=true;attend(A,p,o);A.update(p,o.t,A.fresh===stamp-1?o.dt:0,h);A.fresh=stamp;A.lod(Q>1&&pxPerM*1.8>(Q>2?230:330)?0:1);if(p.has)holder=A
   for(const q of A.meshes)if(q.name!=='brow'&&q.name!=='lash')q.castShadow=Q>1||q.name!=='eyes'
   if(n<64){const z=p.z||0,s=1.15+z*.9;blobs.setMatrixAt(n++,m.makeScale(s,1,s).setPosition(p.x,.024,p.y))}
   if(p.cupLift!=null)showCup(A,p.cupLift);A.p=p}

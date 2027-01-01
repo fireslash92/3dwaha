@@ -1,3 +1,11 @@
+# 0.27 • Moves that connect
+
+- Finishes keep the run-up: layups, floaters, euro steps and four dunk styles travel to the rim instead of starting from a standstill.
+- Pump fake (tap shoot), fadeaway after a step-back, alley-oop (lob to a cutter), ankle breakers and a three-make hot streak. The CPU uses them too.
+- Stride rate follows speed, players lean into acceleration and turns, heads follow the ball, defenders slide with a contesting hand, and every action blends into the next with the ball on the hands.
+- Quick broadcast dip between possessions. Lob button on touch.
+- Cleaner robes, collars, armholes, headbands and beards.
+
 # 0.26 • Buraimi in three dimensions
 The painted view is replaced by a real-time 3D stage. Sixteen sculpted characters with skinned bodies, facial features, hair, jerseys with names and numbers, dishdasha, kumma and hijab. Modelled court, hoops, shops, palms, lanes, rooms and indoor hall with a seated crowd. Sun, dusk, floodlit night, cloud, dust and rain with reflective ground. New camera work for the title, opening, conversations, line-ups and trophy scene. The hoop stand turns to glass when it would hide the controlled player. Simulation, controls, story and saves are unchanged, and the previous painted view remains as the fallback when WebGL 2 is missing.
 

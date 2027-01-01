@@ -9,7 +9,7 @@ p.goto(pathlib.Path('index.html').resolve().as_uri())
 p.wait_for_function("!document.getElementById('boot')",timeout=60000)
 ev=p.evaluate
 def snap(s):
- p.wait_for_timeout(290);p.screenshot(path='/tmp/'+s+'.jpg',quality=94)
+ p.wait_for_timeout(290);p.screenshot(timeout=120000,path='/tmp/'+s+'.jpg',quality=94)
 if __name__=='__main__':
  p.wait_for_timeout(500)
  snap('home')

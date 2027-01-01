@@ -169,6 +169,7 @@ export class Actor{
   this.root.traverse(o=>{if(o.isMesh)o.frustumCulled=false})
   this.scale=p.junior?1.02:1;this.root.scale.setScalar(this.scale)
  }
+ lean={x:0,z:0,turn:0};gaze={w:0,yaw:0,pitch:0,side:0,near:0}
  static key(p){return [p.id,p.color||'',p.number??'',!!p.junior,!!p.medal].join()}
  add(part,mat,skin,shadow=true){
   const g=geometry(this.look.ch,part,skin);if(!g)return
@@ -180,8 +181,8 @@ export class Actor{
  dispose(){for(const m of this.meshes)m.material.dispose();this.skeleton.dispose()}
  // -------- targets. x: wearer's left, y: up, z: forward; metres in the actor's own frame
  target(p,t,ball){
-  const J=n=>this.J[this.idx[n]],a=p.action||'',v=clamp(p.phase||0),id=+p.id||0,z=p.z||0,pulse=sin(v*PI),H=this.C.height
-  const s=clamp((p.speed||0)/6),run=ease(0,.36,s)*(1-.85*ease(.02,.38,z)),g=p.gait??(t*(p.speed||0)*3.18+id)
+  const J=n=>this.J[this.idx[n]],a=act(p),style=p.style||'',R=this.ready||0,v=clamp(p.phase||0),id=+p.id||0,z=p.z||0,pulse=sin(v*PI),H=this.C.height
+  const s=clamp((p.speed||0)/6),run=ease(0,.17,s)*(1-.85*ease(.02,.38,z)),g=p.gait??(t*(p.speed||0)*3.18+id)
   const shot=/shoot|layup|dunk|shot|charge/.test(a),block=/block|jump|rebound/.test(a),guard=/defen|guard|shuffle/.test(a),low=/stepback|cross|steal|spin|behind/.test(a),sit=a==='sit',sad=/sad|tired|exhaust|disappoint/.test(a),joy=/celebr|cheer|happy|lift/.test(a),talk=a==='talk'
   const h=(p.hand??1)<0?1:-1 // wearer's left is +x; hand 1 dribbles right-handed
   const gather=ease(0,.18,v),load=gather*(1-ease(.18,.41,v)),settle=ease(.72,1,v),lift=shot?ease(.17,.5,v)*(1-settle):block?ease(.02,.34,v)*(1-ease(.62,.98,v)):0
@@ -193,28 +194,37 @@ export class Actor{
   if(guard)crouch=.17;if(low)crouch+=.11*pulse;if(shot)crouch=mix(crouch,.03,gather)+.16*load;if(block)crouch+=.14*ease(0,.09,v)*(1-ease(.09,.22,v));if(a==='catch')crouch+=.06*pulse;if(sad)crouch=.045
   crouch+=.1*ease(.86,.93,v)*(1-ease(.93,1,v))*(shot||block?1:0)
   if(joy)crouch+=.05*abs(sin(t*6+id))
+  const fall=a==='stumble'?ease(0,.24,v)*(1-ease(.66,1,v)):0,idle=(1-run)*(shot||block||sit||low?0:1),shift=sin(t*.62+id*2.4)*idle
+  crouch+=.36*fall+.055*R*(1-run*.5)+(a==='fake'?-.04*pulse:0)
   if(sit)crouch=hipR-.47
-  o.hip=[0,-crouch+run*(.035*s*cos(2*g)*-1)+.004*br*(1-run),sit?-.02:-.02*run]
+  o.hip=[.022*shift*(1-R),-crouch+run*(.035*s*cos(2*g)*-1)+.004*br*(1-run),(sit?-.02:-.02*run)-.16*fall]
   o.pitch=.05+.20*s*run+(p.has&&!shot?.10:0)+(guard?.42:0)+(low?.22*pulse:0)+(a==='pass'?.16*pulse:0)+(sad?.20:0)+(shot?-.05*lift+.16*load:0)+(sit?.04:0)+(a==='stepback'?-.18*pulse:0)
   if(guard)o.pitch=.46
-  o.yaw=run*.10*sin(g)+(p.has&&!shot&&!talk?h*-.16:0);o.roll=run*.05*cos(g)
+  o.pitch+=.13*R*(1-run)-.34*fall+(style==='fade'?-.24*lift:0)+(a==='fake'?-.06*pulse:0)
+  o.yaw=run*.10*sin(g)+(p.has&&!shot&&!talk?h*-.16:0);o.roll=run*.05*cos(g)-.035*shift+.22*fall*sin(v*7)
   o.spitch=(guard?.12:0)+.05*s+(sad?.22:0)+(p.has&&!shot?.06:0)-(shot?.05*lift:0)+(joy?-.08:0)+.012*br
   o.syaw=-run*.30*sin(g)+(shot?h*.18*lift:0);o.sroll=0
   if(a==='hesitate')o.sroll=.16*sin(2*PI*v)
+  o.sroll+=.045*shift+.25*fall*sin(v*9+1)
+  // weight leads the run: lean into acceleration, sit back to brake, bank through turns
+  const L=this.lean;o.pitch+=clamp(L.z*.021,-.17,.17);o.spitch+=clamp(L.z*.010,-.08,.08);o.roll-=clamp(L.x*.017,-.15,.15);o.hip[0]+=clamp(L.x*.006,-.06,.06);o.hip[1]-=min(.05,hypot(L.x,L.z)*.004);o.syaw+=clamp(L.turn*.045,-.3,.3)
   if(/cross|behind/.test(a))o.sroll=h*.14*cos(v*PI)
   o.head=[-o.pitch*.75-o.spitch*.7+(sad?.5:0)+(shot?-.26*gather:0)+(p.has&&!shot?.02:0)+(joy?-.1:0),talk?.10*sin(t*1.1+id):(1-run)*.12*sin(t*.55+id*2.1),talk?.05*sin(t*1.7+id):0]
   if(block)o.head[0]-=.3*lift
+  // eyes follow the play; the neck makes up what the chest does not cover
+  const lk=this.gaze;if(lk.w>.01&&!sad){o.head[1]=mix(o.head[1],clamp(lk.yaw-o.syaw-o.yaw,-1.05,1.05),lk.w);o.head[0]=mix(o.head[0],clamp(-o.pitch*.75-o.spitch*.7+lk.pitch,-1.1,.7),lk.w)}
   // legs: planted feet travel backwards at ground speed, exactly cancelling the root's motion
   const fx=this.vel.x,fz=this.vel.z,ratio=p.gaitRatio||(p.vx!==undefined?3.18:2.7)
   const leg=(j,name)=>{
    const th=atan2(-sin(g)*j,-cos(g)*j),span=1.42-.51*s,air=clamp((abs(th)-span)/(PI-span)),arc=sin(min(1,air)*PI*.5)**2
    const stride=run*(-th+(th<0?-1:1)*PI*ease(0,1,air))/ratio,back=th<0?-1:1
-   const wide=guard?.24:shot||block?.13:.105+.02*(p.has?1:0),stag=guard?.05*j:shot?(j===h?.07:-.05):p.has?(j===h?-.11:.12):talk||!p.speed?j*.035:0
-   const f=[j*wide+fx*stride,arc*run*(.09+.24*s)*(1+.4*(th>0?1:0)),stag*(1-run)+fz*stride]
+   const slide=guard?abs(fx)*run:0,wide=guard?.24+.10*slide:shot||block?.13:.105+.02*(p.has?1:0),stag=guard?.05*j:shot?(j===h?.07:-.05):p.has?(j===h?-.11:.12):talk||!p.speed?j*.035:0
+   const f=[j*wide+fx*stride*(1-.35*slide),arc*run*(.09+.24*s)*(1+.4*(th>0?1:0)),stag*(1-run)+fz*stride]
    let pit=run*(.75*s*ease(.55,1,abs(th)/span)*(th>0?1:-.35)*(1-air)+air*.9*(th>0?1:-.2)*(1-ease(.55,1,air)))
    if(sit){f[2]=.40+.03*j;f[1]=0;f[0]=j*.13;pit=0}
-   if(z>.01){const drive=(a==='layup'||a==='dunk')&&j!==h;f[1]+=ride*(drive?.42:a==='dunk'?.16:.03);f[2]+=ride*(drive?.20:shot?-.06:block?-.14:-.10);pit=mix(pit,drive?.35:.75,ride)}
-   if(joy)f[1]+=0
+   if(z>.01){const drive=(a==='layup'||a==='dunk')&&style!=='two'&&j!==h;f[1]+=ride*(drive?.42:a==='dunk'?.16:.03);f[2]+=ride*(drive?.20:shot?-.06:block?-.14:-.10);pit=mix(pit,drive?.35:.75,ride)}
+   if(fall){f[0]+=j*.10*fall;f[2]+=(j===h?.26:.10)*fall;pit-=.25*fall}
+   if(style==='fade'&&z>.01&&j===h)f[2]+=.16*ride
    o[name]=[f[0],f[1],f[2],pit]
    return arc
   }
@@ -225,18 +235,24 @@ export class Actor{
   const arm=(j,name)=>{
    const holds=p.has&&(j===(/^(cross|spin|behind)$/.test(a)&&v<.5?-h:h)),c=shY-crouch
    let q,elbow=[j*.55,-.75,-.6],curl=.45,palm=0
+   const both=a==='dunk'&&style==='two'
    if(shot){
-    const rel=j===h?1-ease(.80,.99,v):1-ease(.42,.62,v)
+    const rel=j===h||both?1-ease(.80,.99,v):1-ease(.42,.62,v)
     const by=[B[0],B[1],B[2]]
     const up=j===h?[by[0]-h*.0,by[1]-.115,by[2]-.075]:[by[0]+j*.125,by[1]-.02,by[2]-.02]
     const flick=ease(.5,.62,v)
     if(!p.has){up[0]=j===h?h*.10:-h*.14;up[1]=c+(j===h?.52:.40);up[2]=j===h?.30+.08*flick:.26}
     if(a==='dunk'&&!p.has){up[1]=c+.40-.2*ease(.62,.8,v);up[2]=.45}
+    if(both){up[0]=j*.13;up[1]=B[1]-.03;up[2]=B[2]-.03;if(!p.has){up[1]=c+.42-.2*ease(.62,.8,v);up[2]=.42}}
     const rest=[j*(shX+.10),c-.42,.12]
     q=up.map((x,i)=>mix(rest[i],x,(p.has?gather:1)*rel));elbow=[j*.35,-.6*(1-lift)-.1,.9];if(j!==h)elbow=[j*.9,-.4,.4]
     curl=.18+.25*flick;palm=j===h?-1.25*(1-flick)+.75*flick:0
+   }else if(a==='stumble'){const k=fall;q=j===h?[j*mix(.34,.42,k),mix(c-.44,.20,k),mix(.14,-.40,k)]:[j*mix(.34,.62,k),c-mix(.44,.02,k)+.06*sin(v*17),mix(.14,.22,k)];curl=.15;elbow=[j*.6,-.2,-.9]
+   }else if(a==='fake'){q=[B[0]+(j===h?0:j*.13),B[1]-(j===h?.11:.03),B[2]-.05];elbow=[j*.75,-.6,.2];curl=.2;palm=j===h?-.9:0
    }else if(a==='lift'){const k=p.cupLift||0;q=[j*.17,c-.28+.72*k,.27];elbow=[j*.9,-.3,.1];curl=.5}
    else if(a==='celebrate'&&id%2){const punch=ease(.1,.33,v)*(1-ease(.62,.94,v));q=j===h?[j*.24,c-.05+.42*punch,.24]:[j*.30,c-.38,.18];curl=1.25;elbow=[j*.9,-.5,.1]}
+   else if(joy&&id%4===2){const w=abs(sin(t*9+id));q=[j*(.05+.19*w),c-.02,.36];curl=.1;palm=-.5;elbow=[j,-.3,-.1]} // clap
+   else if(joy&&id%4===3){const w=sin(t*3.2+id);q=[j*(.62+.03*w),c+.12+.05*w,.16];curl=.15;elbow=[j*.5,-.9,-.3]} // arms wide
    else if(joy){const w=sin(t*8+j+id);q=[j*(.30+.06*w),c+.40+.05*w,.10];curl=.12;elbow=[j,-.1,.2]}
    else if(block){q=[j*(.16+.05*(1-lift)),mix(c-.32,c+.53,lift),mix(.2,.16,lift)];curl=.08;elbow=[j*.7,-.3,.5];if(a==='block'&&j!==h){q[1]-=.18*lift;q[0]+=j*.1}}
    else if(/pass|catch/.test(a)){
@@ -246,17 +262,19 @@ export class Actor{
    }
    else if(holds){const top=max(B[1]+.115,.70);q=[B[0],min(top,c-.24),B[2]-.05];palm=-.15;curl=.28;elbow=[j*.7,-.25,-.8]}
    else if(/cross|spin|behind/.test(a)){q=[j*(.27+.12*pulse),c-.36+.08*pulse,(a==='behind'?-.10:.20)*pulse+.12]}
-   else if(guard){q=[j*(.56+.02*br),c-.20+.03*sin(t*5+j),.24];curl=.12;palm=-.5;elbow=[j*.4,-.9,-.3]}
+   else if(guard){const up=clamp(j*this.gaze.side*.5+.5),near_=this.gaze.near;q=[j*(.56+.02*br-.12*up*near_),c-.24+.03*sin(t*5+j)+.30*up*near_,.24+.12*up*near_];curl=.12;palm=-.5;elbow=[j*.4,-.9,-.3]}
    else if(a==='steal'){q=j===h?[j*(.25-.2*pulse),c-.36,.28+.30*pulse]:[j*.42,c-.3,.05];curl=.2}
    else if(talk&&(j===h||sin(t*.7+id)>.2)){q=[j*(.23+.05*sin(t*2.3)),c-.30+.06*sin(t*3.1+j)+.03*sin(t*5.3),.30+.05*sin(t*1.9)];curl=.35;palm=-.25;elbow=[j*.45,-.9,-.4]}
    else if(sit){q=[j*.16,.56,.34]}
    else if(sad){q=[j*.20,c-.50,.17];if(a==='tired'&&!p.speed)q=[j*.17,c-.47,.26]}
-   else if(p.has){q=[j*.40,c-.25,.24];curl=.2;palm=-.4;elbow=[j*.7,-.8,-.3]}
+   else if(p.has){const gd=this.gaze.near;q=[j*(.36+.10*gd),c-.27+.10*gd,.20+.12*gd];curl=.2;palm=-.4;elbow=[j*.7,-.8,-.3]}
    else{
     const w=-sin(g)*j*run, // counter-swing
     len=mix(.545,.34,ease(.25,.8,s));
     const base=[j*(shX+.075-.03*run),c-mix(.545,.30,ease(.1,.7,s)*run)*(H/1.8),.045+.03*br*0]
     q=[base[0]-j*.05*max(0,w)*s,base[1]+(.05+.10*max(0,w))*abs(w)*s,base[2]+w*(.18+.20*s)+.04*s];curl=.45+.5*s;elbow=[j*.35,-.3,-1]
+    if(R>.01&&!sad){const k=R*(1-.75*run),hi=this.recv||0;q=q.map((x,i)=>mix(x,[j*mix(.25,.14,hi),c-mix(.30,.10,hi)+.012*sin(t*2.6+id),mix(.27,.38,hi)][i],k));curl=mix(curl,.15,k);elbow=[j*.7,-.6,-.5]}
+    else if(idle>.5&&!talk&&!sad&&id%5===1&&p.still){q=[j*.235,c-.47,.03];curl=1;elbow=[j,-.1,-.45]} // hands on hips
    }
    o[name]=q;o[name+'e']=elbow;o[name+'c']=[curl,palm]
   }
@@ -264,15 +282,30 @@ export class Actor{
   o.face=[talk?.25+.75*abs(sin(t*9.3+id))*abs(sin(t*2.7+id)):joy?.55:shot?.12:s>.7?.22:0,joy?1:talk?.3:sad?0:.22,((t+id*.9)%4.3<.13)?1:joy?.25:0,(guard||shot||block||low||s>.7)?1:sad?.5:0]
   return o
  }
+ // Momentum and attention, both smoothed, in the actor's own frame
+ feel(p,dt,c,s){
+  const sp=p.speed||0,wx=this.dirX*sp,wz=this.dirZ*sp,L=this.lean,G=this.gaze,D=dt>0?dt:0
+  if(!D||this.px===undefined||hypot(p.x-this.px,p.y-this.pz)>1.2){this.sx=wx;this.sz=wz;this.yaw0=this.root.rotation.y;L.x=L.z=L.turn=0;if(!D)G.w=0}
+  const f=1-Math.exp(-D*7.5),ax=(wx-this.sx)*7.5,az=(wz-this.sz)*7.5;this.sx+=(wx-this.sx)*f;this.sz+=(wz-this.sz)*f
+  const e=1-Math.exp(-D*12),tr=D&&p.action!=='spin'?atan2(sin(this.root.rotation.y-this.yaw0),cos(this.root.rotation.y-this.yaw0))/D:0;this.yaw0=this.root.rotation.y
+  L.x+=(ax*c-az*s-L.x)*e;L.z+=(ax*s+az*c-L.z)*e;L.turn+=(clamp(tr,-9,9)-L.turn)*e;this.px=p.x;this.pz=p.y
+  const A=this.aim;let w=0,y=0,pt=0
+  if(A){const dx=A.x-p.x,dz=A.y-p.y,d=hypot(dx,dz);if(d>.25){y=atan2(dx*c-dz*s,dx*s+dz*c);pt=clamp(atan2(this.C.height*.93+(p.z||0)-A.z,d),-.7,.6);w=1-ease(1.9,2.7,abs(y));G.side=mix(G.side,clamp(y*2.2,-1,1),e);G.near=mix(G.near,A.near??0,e)}}
+  const g=D?1-Math.exp(-D*8):1;G.w+=(w-G.w)*g;G.yaw+=(clamp(y,-1.5,1.5)-G.yaw)*g;G.pitch+=(pt-G.pitch)*g
+  this.ready=(this.ready||0)+((this.alert?1:0)-(this.ready||0))*(1-Math.exp(-D*6));this.recv=(this.recv||0)+((this.alert===2?1:0)-(this.recv||0))*(1-Math.exp(-D*12))
+ }
  // Where the held ball sits in the actor's frame
  held(p){
-  const a=p.action||'',v=clamp(p.phase||0),h=(p.hand??1)<0?1:-1,pulse=sin(v*PI),c=this.J[this.idx.upperarm_l].y,s=clamp((p.speed||0)/6)
+  const a=act(p),style=p.style||'',v=clamp(p.phase||0),h=(p.hand??1)<0?1:-1,pulse=sin(v*PI),c=this.J[this.idx.upperarm_l].y,s=clamp((p.speed||0)/6)
   const tr=/^(cross|behind|spin)$/.test(a),side=h*(tr?-cos(v*PI)*.34:.34),b=clamp(((p.bounce??.95)-.16)/.9)
   const d=[side*(1+(a==='behind'?.5*pulse:0)),mix(.13,.92,b)*(tr?.8:1),mix(.36,.24,tr?0:.3)+.12*s-(a==='behind'?.62*pulse:0)]
   if(a==='pass')return [0,c-.15,.24+.2*ease(0,.36,v)]
+  if(a==='fake'){const k=sin(v*PI)**.7;return d.map((x,i)=>mix(mix(x,[h*.07,c-.20,.28][i],min(1,k*2)),[h*.10,c+.20,.27][i],ease(.35,1,k)))}
   if(a==='catch'){const k=ease(.65,1,v);return [mix(0,d[0],k),mix(c-.20,d[1],k),mix(.40-.13*v,d[2],k)]}
   if(/shoot|layup|dunk|shot|charge/.test(a)){
-   const g=ease(0,.18,v),u=ease(.14,.5,v),mid=[h*.06,c-.22,.27],top=a==='dunk'?[h*.17,c+.62,.34+.12*u]:a==='layup'?[h*.16,c+.56,.38]:[h*.115,c+.44,.24]
+   const g=ease(0,.18,v),u=ease(.14,.5,v),mid=[h*.06,c-.22,.27],top=a==='dunk'?style==='two'||style==='oop'?[h*.03,c+.60,.36+.10*u]:style==='tomahawk'?[h*.19,c+.58,mix(-.16,.48,ease(.36,.56,v))]:[h*.17,c+.62,.34+.12*u]:style==='floater'?[h*.13,c+.52,.36]:a==='layup'?[h*.16,c+.56,.38]:[h*.115,c+.44,.24]
+   if(style==='windmill'){const w=ease(.10,.56,v)*2*PI,k=sin(min(1,w/(2*PI))*PI);return d.map((x,i)=>mix(mix(mix(x,mid[i],g),top[i],u),[h*.40,c+.10-.52*cos(w*.5+2.2),.05-.50*sin(w*.5+2.2)][i],k*.85))}
+   if(style==='oop'&&v<.5)return top
    return d.map((x,i)=>mix(mix(x,mid[i],g),top[i],u))
   }
   return d
@@ -284,13 +317,18 @@ export class Actor{
   // travel direction in the actor's frame
   let vx=p.vx,vz=p.vy;const sp=p.speed||0
   if(!(Number.isFinite(vx)&&hypot(vx,vz)>.1)){vx=sin(heading);vz=cos(heading)}else{const l=hypot(vx,vz);vx/=l;vz/=l}
-  this.vel={x:vx*c-vz*s,z:vx*s+vz*c}
+  this.dirX=vx;this.dirZ=vz;this.vel={x:vx*c-vz*s,z:vx*s+vz*c}
+  this.feel(p,dt,c,s)
+  const A=act(p),key=A+(p.has?1:0);if(key!==this.was){this.was=key;this.since=0}else this.since=(this.since??9)+dt
+  const settle_=ease(0,.20,this.since),cont=this.pose&&dt>0
   let ball=[0,1,.3]
-  if(p.has||/shoot|layup|dunk|catch/.test(p.action||''))ball=this.held(p)
-  this.ballLocal=ball
-  const o=this.target(p,t,ball),k=this.pose&&dt>0?1-Math.exp(-dt*26):1,q=this.pose
-  if(q&&k<1)for(const n in o){if(n==='fl'||n==='fr'){const st=1-Math.exp(-dt*60);for(let i=0;i<4;i++)o[n][i]=mix(q[n][i],o[n][i],st)}
-   else if(Array.isArray(o[n])){const kk=(n==='hl'||n==='hr')&&p.has?1-Math.exp(-dt*45):k;for(let i=0;i<o[n].length;i++)o[n][i]=mix(q[n][i],o[n][i],kk)}else o[n]=mix(q[n],o[n],k)}
+  if(p.has||/shoot|layup|dunk|catch/.test(A))ball=this.held(p)
+  // one blended path for the ball; the hands are solved onto it, so they never part
+  if(p.has&&this.ballLocal&&cont&&this.hadBall){const kb=1-Math.exp(-dt*mix(15,60,settle_));ball=ball.map((x,i)=>mix(this.ballLocal[i],x,kb))}
+  this.hadBall=!!p.has;this.ballLocal=ball
+  const o=this.target(p,t,ball),k=cont?1-Math.exp(-dt*mix(11,24,settle_)):1,q=this.pose
+  if(q&&k<1)for(const n in o){if(n==='fl'||n==='fr'){const st=1-Math.exp(-dt*mix(18,75,settle_));for(let i=0;i<4;i++)o[n][i]=mix(q[n][i],o[n][i],st)}
+   else if(Array.isArray(o[n])){const kk=(n==='hl'||n==='hr')&&p.has?1-Math.exp(-dt*mix(20,55,settle_)):k;for(let i=0;i<o[n].length;i++)o[n][i]=mix(q[n][i],o[n][i],kk)}else o[n]=mix(q[n],o[n],k)}
   this.pose=o
   // garments trail the acceleration
   const sway=this.uSway.value,tx=-this.vel.x*sp*.006,tz=-this.vel.z*sp*.007-.003;sway.x+=(tx-sway.x)*min(1,dt*9||1);sway.z+=(tz-sway.z)*min(1,dt*9||1);sway.y=t*7+(p.gait||0)*2
@@ -363,5 +401,7 @@ export function crowdMesh(p,rest){
     C.push(col.r,col.g,col.b);M.push(cloth?1:0)}}})
  const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('aCheer',new T.Float32BufferAttribute(Q2,3));g.setAttribute('aSkin',new T.Float32BufferAttribute(C,3));g.setAttribute('aCloth',new T.Float32BufferAttribute(M,1));g.computeVertexNormals();a.dispose();return g
 }
+// Floaters use the one-hand lift of a layup
+const act=p=>p.style==='floater'&&p.action==='shoot'?'layup':p.action||''
 export const heading=q=>{const a=cos(q),b=sin(q);return atan2(22*a+24*b,40*b-13*a)}
 export {tex,canvasTex,hex,ease,mix,clamp,inject,NOISE}

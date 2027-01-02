@@ -2,7 +2,7 @@
 'use strict';
 
 const VG={st:'#4a5690',st2:'#6a78b8',dk:'#141a40',gold:'#ffd27a',gold2:'#c88a3a',cream:'#fff4de',cloud:'#f4f0ff',cloud2:'#d0c8f8',pink:'#ffb8d8',blue:'#8fc8ff',wood:'#6a4a3a',iris:'#ffb43a',lid:'#6a58b8',lid2:'#8a78d8'};
-const cloudItems=(w,h,d,c=VG.cloud,c2=VG.cloud2)=>[[0,0,1],[-.34,.05,.72],[.34,-.04,.76],[-.16,.3,.62],[.2,.26,.6],[-.48,.28,.44],[.5,.24,.46]].map(([x,z,s],i)=>shp(sph(1,10),i%3?c:c2,x*w,h*.5*s+1,z*d,{s:[w*.56*s,h*s,d*.8*s]}));
+const cloudItems=(w,h,d,c=VG.cloud,c2=VG.cloud2,q=10)=>[[0,0,1],[-.34,.05,.72],[.34,-.04,.76],[-.16,.3,.62],[.2,.26,.6],[-.48,.28,.44],[.5,.24,.46]].map(([x,z,s],i)=>shp(q<6?ico(.5,2):sph(1,q),i%3?c:c2,x*w,h*.5*s+1,z*d,{s:[w*.56*s,h*s,d*.8*s]}));
 const ringT=(d,t,n=26)=>MB().CreateTorus('vt',{diameter:d,thickness:t,tessellation:n},GL.scene);
 BLD3.cradle=(f,at)=>{
   gvMesh(f,[shp(cyl(6,112,120,16),VG.st,0,3,0),shp(cyl(4,98,102,16),VG.st2,0,7,0)]);
@@ -14,9 +14,9 @@ BLD3.cradle=(f,at)=>{
   const g=gvGlow(ringT(54,7),VG.gold,f.x,124,-f.y-26,null,at(5),t=>{g.rotation.y=t*.6;});g.rotation.x=Math.PI/2;
 };
 // a tree of the dream: a short trunk under a cloud, low enough to see over
-const puffProto=v=>protoOf('vgpuff'+v%3,()=>{const c=['#ffd0ec','#e4dcff','#fff0d8'][v%3],k=.85+v%3*.12;return [shp(cyl(34,5,8,7),'#a88ad0',0,16,0),...cloudItems(58*k,40*k,48*k,c,VG.cloud).map(i=>{i.m.position.y+=24;return i;})];},true);
+const puffProto=v=>protoOf('vgpuff'+v%3,()=>{const c=['#ffd0ec','#e4dcff','#fff0d8'][v%3],k=.85+v%3*.12;return [shp(cyl(34,5,8,7),'#a88ad0',0,16,0),...cloudItems(58*k,40*k,48*k,c,VG.cloud,4).map(i=>{i.m.position.y+=24;return i;})];},false);
 Object.assign(MARSH3D,{
-  hush(f,geo,z){geo.add(protoOf('vghush',()=>[shp(sph(1,16),VG.st,0,18,12,{s:[104,96,52]}),shp(sph(1,16),VG.st2,0,24,16,{s:[92,88,48]}),shp(sph(1,14),VG.dk,0,14,-6,{s:[76,64,30]}),...Array.from({length:7},(_,i)=>{const a=(i-3)*.36;return shp(cyl(26,0,5,5),VG.st2,Math.sin(a)*50,24+Math.cos(a)*44,-4,{r:[-.5,0,-a]});}),shp(ringT(84,5),VG.gold2,0,14,-10,{r:[Math.PI/2,0,0],s:[1,1,.9]})],true),f.x,0,z,0,1);
+  hush(f,geo,z){geo.add(protoOf('vghush',()=>[shp(sph(1,9),VG.st,0,18,12,{s:[104,96,52]}),shp(sph(1,9),VG.st2,0,24,16,{s:[92,88,48]}),shp(sph(1,7),VG.dk,0,14,-6,{s:[76,64,30]}),...Array.from({length:7},(_,i)=>{const a=(i-3)*.36;return shp(cyl(26,0,5,5),VG.st2,Math.sin(a)*50,24+Math.cos(a)*44,-4,{r:[-.5,0,-a]});}),shp(ringT(84,5,14),VG.gold2,0,14,-10,{r:[Math.PI/2,0,0],s:[1,1,.9]})],true),f.x,0,z,0,1);
     const g=gvGlow(ringT(f.hide*2,2.2,34),VG.blue,f.x,2,z,null,()=>state!=='battle'&&Math.hypot(hero.x-f.x,hero.y-f.y)<220);g.scaling.z=.87;g.visibility=.45;},
   cbed(f,geo,z){const live=()=>!f.v||!F15('d'+f.v),m=gvMesh(f,[...cloudItems(104,30,62),shp(boxm(22,11,34),VG.cream,-30,34,-2,{r:[0,0,.12]}),shp(boxm(44,5,38),f.v===2?VG.blue:f.v===3?'#c8a0ff':VG.pink,14,32,-2),...[0,1,2].map(i=>shp(sph(1,6),VG.gold,4+i*11,36,-8+(i%2)*9,{s:[5,2,5]}))]);
     W3.dyn.push({m,anim:t=>{m.position.y=5+Math.sin(t*1.2+f.x)*3;}});const g=gvGlow(ringT(112,3),VG.pink,f.x,3,z,null,live);g.visibility=.7;

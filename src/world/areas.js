@@ -267,8 +267,9 @@ function buildAreaGround(sc,S){
         const fg=g.createLinearGradient(0,Y+DT-12,0,Y+DT);fg.addColorStop(0,'#2c3a48');fg.addColorStop(1,'#1a232c');g.fillStyle=fg;g.fillRect(X,Y+DT-12,DT,12);
         g.strokeStyle='rgba(160,200,230,.25)';g.lineWidth=1;g.beginPath();g.moveTo(X+R()*DT,Y+6);g.lineTo(X+R()*DT,Y+DT-14);g.stroke();
         if(R()<.3){g.fillStyle='rgba(220,240,255,.7)';poly(g,[X+8,Y+DT-12,X+11,Y+DT-2,X+14,Y+DT-12]);}
-      }else{g.fillStyle=(x+y)&1?B0.wall[0]:'#202a34';g.fillRect(X,Y,DT,DT);}
+      }else{g.fillStyle=(x+y)&1||DUN[sc.biome]?B0.wall[0]:'#202a34';g.fillRect(X,Y,DT,DT);}
     }
+    dunFloor(g,sc);
     return cv;
   }
   const gr=g.createLinearGradient(0,0,0,sc.H);gr.addColorStop(0,B0.base[0]);gr.addColorStop(.5,B0.base[2]);gr.addColorStop(1,B0.base[1]);g.fillStyle=gr;g.fillRect(0,0,sc.W,sc.H);

@@ -134,10 +134,11 @@ function glBuildScene(sc){
       if(g2[y][x])continue;
       let near=false;for(let dy=-1;dy<=1&&!near;dy++)for(let dx=-1;dx<=1;dx++)if(fl(x+dx,y+dy)){near=true;break;}
       if(!near)continue;
-      const south=fl(x,y+1),d=south?DT-10:DT;
+      const south=fl(x,y+1),d=south?DT-10:DT;if(dunWall(sc,geo,x,y,south))continue;
       geo.box(x*DT+DT/2,0,-(y*DT+d/2),DT,south?30:22,d,front,B0.wall[1]);
     }
   }
+  if(sc.grid)dunDress(sc,geo,own);else fieldDress(sc,geo,own);
   if(typeof glWater==='function')glWater(sc);
   if(sc.area&&sc.area.plaza&&typeof festOf==='function')festDecor3D(sc);
   if(sc.id==='wadi'&&typeof falconPerch3D==='function')falconPerch3D();
@@ -248,6 +249,7 @@ function glLight(t){
     }
   }
   for(;i<W3.glows.length;i++){W3.glows[i].halo.setEnabled(false);W3.glows[i].pool.setEnabled(false);}
+  dunLight();
 }
 
 /* ---------- camera ---------- */

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>From Falaj to Fibre: digital transformation in Oman</title>
+<style>
+@font-face{font-family:Alexandria;src:url(src/alexandria-arabic-wght-normal.woff2);font-weight:100 900;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Alexandria;src:url(src/alexandria-latin-wght-normal.woff2);font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F}
+html,body{margin:0;height:100%;background:#171a2b;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;font-family:Alexandria,sans-serif;color:#2b1f1c}
+canvas{position:absolute;inset:0;width:1920px;height:1080px}
+.cap{position:absolute;left:96px;right:96px;bottom:84px;display:flex;justify-content:space-between;align-items:flex-end;gap:80px;visibility:hidden}
+.cap>div{max-width:940px;font-weight:600;font-size:50px;line-height:1.24;letter-spacing:-.012em}
+.cap .ar{text-align:right;direction:rtl;letter-spacing:0;line-height:1.42}
+.cap.big>div{font-size:66px}
+.ln{display:block;overflow:hidden;padding:.08em 0 .16em;margin-bottom:-.14em}
+.ln>span{display:block}
+.sub{font-weight:400;font-size:.62em;line-height:1.5}
+.night{color:#fdf3df}
+#end{position:absolute;left:96px;top:300px;width:900px;color:#fdf3df;visibility:hidden}
+#end .en{font-weight:700;font-size:104px;line-height:1.06;letter-spacing:-.03em}
+#end .ar{direction:rtl;text-align:left;font-weight:700;font-size:80px;line-height:1.4;margin-top:22px}
+#end .t{font-weight:400;font-size:32px;line-height:1.6;margin-top:30px}
+#src{position:absolute;left:96px;bottom:60px;width:900px;font-size:20px;line-height:1.55;color:#c9bfc0;visibility:hidden}
+.pin{position:absolute;left:0;top:0;color:#fdf3df;font-size:28px;font-weight:500;white-space:nowrap;opacity:0}
+#play{position:fixed;inset:0;margin:auto;width:220px;height:72px;border:0;border-radius:36px;background:#fdf3df;color:#2b1f1c;font:600 26px Alexandria,sans-serif;cursor:pointer;z-index:9}
+</style></head><body>
+<div id="stage"><canvas id="c" width="1920" height="1080"></canvas>
+<div class="cap big" id="k1"><div><span class="ln"><span>Oman built its first</span></span><span class="ln"><span>network out of water</span></span></div><div class="ar"><span class="ln"><span>أول شبكة في عُمان</span></span><span class="ln"><span>كانت من الماء</span></span></div></div>
+<div class="cap" id="k2"><div><span class="ln"><span>aflaj still water</span></span><span class="ln"><span>farms and homes</span></span></div><div class="ar"><span class="ln"><span>فلج ما زالت تسقي</span></span><span class="ln"><span>المزارع والبيوت</span></span></div></div>
+<div class="cap big" id="k3"><div><span class="ln"><span>Now a second network</span></span><span class="ln"><span>carries data</span></span></div><div class="ar"><span class="ln"><span>واليوم شبكة ثانية</span></span><span class="ln"><span>تحمل البيانات</span></span></div></div>
+<div class="cap" id="k4"><div><span class="ln"><span>government services digitised</span></span><span class="ln sub"><span>90% of the 2,523 due by the end of 2025</span></span></div><div class="ar"><span class="ln"><span>خدمة حكومية تمت رقمنتها</span></span><span class="ln sub"><span>90% من 2,523 خدمة مستهدفة بنهاية 2025</span></span></div></div>
+<div class="cap" id="k5"><div><span class="ln"><span>Tahawul programme performance</span></span><span class="ln sub"><span>Up from 73% a year earlier</span></span></div><div class="ar"><span class="ln"><span>أداء برنامج «تحوّل»</span></span><span class="ln sub"><span>بعد أن كان 73% قبل عام</span></span></div></div>
+<div class="cap" id="k6"><div><span class="ln"><span>digital transactions a year</span></span><span class="ln sub"><span>Almost one every second</span></span></div><div class="ar"><span class="ln"><span>معاملة رقمية في السنة</span></span><span class="ln sub"><span>معاملة كل ثانية تقريبًا</span></span></div></div>
+<div class="cap" id="k7"><div><span class="ln"><span>33rd in the world</span></span><span class="ln sub"><span>UN E-Government Development Index, 2026</span></span></div><div class="ar"><span class="ln"><span>المرتبة 33 عالميًا</span></span><span class="ln sub"><span>مؤشر الأمم المتحدة للحكومة الإلكترونية 2026</span></span></div></div>
+<div class="cap night" id="k8"><div><span class="ln"><span>of Oman’s GDP is now digital</span></span><span class="ln sub"><span>National statistics survey, 2026</span></span></div><div class="ar"><span class="ln"><span>من الناتج المحلي اقتصاد رقمي</span></span><span class="ln sub"><span>مسح المركز الوطني للإحصاء والمعلومات 2026</span></span></div></div>
+<div id="pins"></div>
+<div id="end"><div class="en"><span class="ln"><span>From falaj</span></span><span class="ln"><span>to fibre</span></span></div><div class="ar"><span class="ln"><span>من الفلج إلى الألياف</span></span></div><div class="t"><span class="ln"><span>Digital transformation in Oman</span></span><span class="ln"><span>التحول الرقمي في عُمان</span></span></div></div>
+<div id="src">Figures: MTCIT annual report 2025, UN E-Government Survey 2026, NCSI 2026, UNESCO aflaj nomination. Network lines are illustrative.</div>
+</div><script src="app.js"></script></body></html>

@@ -1,0 +1,18 @@
+{
+  "name": "falaj-to-fibre",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --loader:.json=json --outfile=app.js",
+    "audio": "python3 src/score.py",
+    "render": "node src/render.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/alexandria": "*",
+    "gsap": "^3.15.1",
+    "three": "^0.188.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": { "esbuild": "^0.24.2" }
+}

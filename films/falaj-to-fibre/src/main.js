@@ -30,8 +30,8 @@ const K=[
  [36.4,X.tank+3.5,4.1,-4, 43, 3, 8,30],
  [39.8,X.phone+2,4.6,-4, 45, -7, 7, 30],
  [44,  X.phone+4,4.7,-4, 42,-1, 6, 30],
- [47,  X.rank-2,5.4,-4, 48, 7, 7, 30],
- [51.4,X.rank,5.8,-4, 44, -2, 6, 30],
+ [47,  X.rank-2,4.5,-4, 48, 7, 7, 30],
+ [51.4,X.rank,4.6,-4, 44, -2, 6, 30],
  [55,  X.grove-1,5.8,-9, 66, -5,13,30],
  [58.9,X.grove+1,5.9,-9, 72,-2,16,30],
  [61.2,205,3,2, 400, 0, 36,30],
@@ -70,7 +70,7 @@ const rise=(k,t,d=1.1)=>tl.to(st,{[k]:1,duration:d,ease:'power4.out'},t);
 rise('m2',8.4,1.4);tl.to(st,{front:1,duration:5.2,ease:'power1.in'},15.6);
 rise('m4',20.9);tl.to(st,{count:1,duration:5.4,ease:'none'},21.9);
 rise('m5',31);tl.to(st,{spout:1,duration:.3,ease:'power2.in'},32.2).to(st,{tank:94,duration:2.3,ease:'power2.inOut'},32.5).to(st,{spout:0,duration:.35,ease:'power2.out'},34.7);
-rise('m6',38.6);rise('s0',45.6,.9);rise('s1',46.5,.9);tl.to(st,{s2:1,duration:1.2,ease:'back.out(1.25)'},47.8);
+rise('m6',38.6);rise('s0',45.6,.9);rise('s1',46.5,.9);tl.to(st,{s2:1,duration:1.2,ease:'power4.out'},47.8);
 rise('m8',54,1.3);tl.to(st,{gold:1,duration:2,ease:'none'},54.6);tl.to(st,{net:1,duration:3.6,ease:'none'},62.7);
 const caps=[['k1',.7,6.6],['k2',9,14.2],['k3',16.1,19.9],['k4',21.6,29],['k5',31.7,36.6],['k6',39.2,44.2],['k7',47.4,51.9],['k8',55,58.9]];
 for(const[id,a,b]of caps){const e=document.getElementById(id);tl.set(e,{autoAlpha:1},a);

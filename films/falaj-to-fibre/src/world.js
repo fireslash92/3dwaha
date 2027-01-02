@@ -163,7 +163,7 @@ export function build(scene){
   // ---------- rank steps
   W.steps=[];[[50,2022,2.2],[41,2024,5.8],[33,2026,9]].forEach(([n,y,h],i)=>{const G=new THREE.Group();G.position.set(X.rank-9+i*7.4,0,-7);const hex=[0xd6a877,0xe0b686,0x17a59d][i];
      G.add(M(mergeGeometries([box(6.4,h,5.4,0,0,0,hex),box(6.8,.45,5.8,0,h,0,hex)]),vc));
-     const m=new Monument(3.4,{w:1.7,color:i===2?0xffcf5c:C.lime,side:i===2?0xa86a1c:0xa57850,depth:.7});m.set(String(n));m.group.position.set(0,h+.45,.3);G.add(m.group);
+     const m=new Monument(3.4,{w:1.7,color:i===2?0xffcf5c:C.lime,side:i===2?0xa86a1c:0xa57850,depth:.7});m.set(String(n));m.group.position.set(0,h+.45,2.5);G.add(m.group);
      const c=canvas(512,128),q=c.getContext('2d');q.fillStyle=i===2?'#fff':'#4a2f25';q.font='700 96px Alexandria';q.textAlign='center';q.fillText(String(y),256,98);const l=new THREE.Mesh(new THREE.PlaneGeometry(4,1),std({map:tex(c),transparent:true}));l.position.set(0,Math.max(.9,h-1.3),2.72);G.add(l);
      G.userData.h=h+5;scene.add(G);W.steps.push(G)});
 
